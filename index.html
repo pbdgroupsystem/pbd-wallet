@@ -406,26 +406,24 @@
         <section id="eventsBox" class="hidden relative z-10 mx-4 mt-1 space-y-3"></section>
 
 
-        <!-- ===== หน้าแบบบริหาร (ผู้ดูแลระบบ / ผู้บริหาร / ตำแหน่งที่ไม่ใช่ฝ่ายขาย) ===== -->
-        <section data-mode="mgmt" class="hidden relative z-10 mx-4 mt-1 p-5 rounded-3xl wallet-card text-white overflow-hidden border border-red-500/30">
+        <!-- ข้อมูลส่วนตัวของผู้ดูแลระบบ (หน้าหลัก · งานจัดการระบบอยู่ในแท็บ "จัดการ") -->
+        <section id="meCard" data-mode="mgmt" class="hidden relative z-10 mx-4 mt-1 p-5 rounded-3xl wallet-card text-white overflow-hidden border border-red-500/30">
             <div class="absolute right-3 bottom-1 opacity-15 text-5xl font-black italic tracking-wider pointer-events-none select-none">PBD</div>
-            <div class="flex justify-between items-start relative z-10 gap-2">
+            <div class="flex items-center justify-between gap-3 relative z-10">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium text-gray-200">ภาพรวมยอดขายทั้งบริษัท <span id="mgPeriod" class="opacity-80"></span></p>
-                    <div id="mgSalesBox">
-                        <div class="text-3xl font-extrabold tracking-tight mt-0.5 drop-shadow"><span id="mgSold">–</span><span class="text-lg font-semibold opacity-80"> / <span id="mgTarget">–</span> ตัว</span></div>
-                        <div class="mt-2 flex items-center gap-2">
-                            <div class="w-40 h-2.5 bg-white/20 rounded-full overflow-hidden"><div id="mgBar" class="h-full bg-yellow-300 rounded-full transition-all duration-500" style="width:0%"></div></div>
-                            <span id="mgPct" class="text-sm font-extrabold text-yellow-200">–</span>
-                        </div>
-                        <p class="text-[11px] text-gray-200 mt-1">เหลือ <strong id="mgDays">–</strong> วัน · พนักงานขาย <strong id="mgPeople">–</strong> คน</p>
-                    </div>
-                    <p id="mgNoSales" class="hidden text-sm mt-1 text-gray-100">สวัสดีครับ ดูสิทธิประโยชน์และคูปองของคุณได้ด้านล่าง</p>
+                    <p class="text-xs font-medium text-gray-200">ข้อมูลของฉัน</p>
+                    <p id="meName" class="text-2xl font-extrabold leading-tight mt-0.5 truncate drop-shadow">–</p>
+                    <p id="mePos" class="text-xs text-gray-200 mt-0.5 truncate">–</p>
                 </div>
                 <div onclick="openSection('rewardsModal')" class="flex items-center gap-2 cursor-pointer active:scale-95 transition shrink-0">
                     <div class="w-10 h-10 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-400 to-amber-600 border-2 border-yellow-100 flex items-center justify-center shadow-inner"><span class="text-amber-900 font-black text-lg">$</span></div>
-                    <div><div id="mgCoins" class="text-2xl font-extrabold leading-none">–</div><div class="text-[11px] text-yellow-200 mt-0.5">PBD Coin</div></div>
+                    <div><div id="meCoins" class="text-2xl font-extrabold leading-none">–</div><div class="text-[11px] text-yellow-200 mt-0.5">PBD Coin</div></div>
                 </div>
+            </div>
+            <div class="relative z-10 mt-4 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-2xl bg-white/10 border border-white/15 py-2 px-1"><div id="meEmp" class="text-sm font-extrabold leading-none truncate">–</div><div class="text-[10px] text-gray-200 mt-1">รหัสพนักงาน</div></div>
+                <div class="rounded-2xl bg-white/10 border border-white/15 py-2 px-1"><div id="meBranch" class="text-sm font-extrabold leading-none truncate">–</div><div class="text-[10px] text-gray-200 mt-1">สาขา/สังกัด</div></div>
+                <div class="rounded-2xl bg-white/10 border border-white/15 py-2 px-1"><div id="mePend" class="text-sm font-extrabold leading-none text-yellow-200">฿0</div><div class="text-[10px] text-gray-200 mt-1">รอหักของฉัน</div></div>
             </div>
         </section>
         <!-- การ์ดเวลาทำงาน (พนักงานที่ไม่ใช่ฝ่ายขาย + Admin: เวลาทำงานของตัวเอง) -->
@@ -457,42 +455,11 @@
         </section>
 
 
-        <section data-mode="mgmt" class="hidden relative z-10 mx-4">
-            <div class="ribbon-tab w-48 py-1.5 px-4 text-white font-bold text-sm flex items-center gap-2 rounded-tl-xl shadow">
-                <i class="fa-solid fa-briefcase text-base"></i><span>เมนูผู้บริหาร</span>
-            </div>
-            <div class="bg-white rounded-b-2xl rounded-tr-2xl shadow-md border border-gray-200/80 overflow-hidden">
-                <div id="mgmtMenu" class="grid grid-cols-3 text-center qm-grid"></div>
-            </div>
-        </section>
-
-        <section id="mgKpiBox" data-mode="mgmt" class="hidden relative z-10 mx-4 grid grid-cols-3 gap-2">
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">รอหักทั้งระบบ</p><p class="text-base font-extrabold text-red-600">฿<span id="mgPendTotal">0</span></p><p class="text-[10px] text-gray-400"><span id="mgPendCount">0</span> รายการ</p></div>
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">คำขอรอดำเนินการ</p><p id="mgReqCount" class="text-base font-extrabold text-gray-900">0</p><p class="text-[10px] text-gray-400">ลงทะเบียน/ตรวจยอด</p></div>
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">คูปองรอใช้</p><p id="mgCoupons" class="text-base font-extrabold text-gray-900">0</p><p class="text-[10px] text-gray-400">เหรียญแจก <span id="mgCoinsEarned">0</span></p></div>
-        </section>
-
-        <section id="mgFineBox" data-mode="mgmt" class="hidden relative z-10 mx-4">
-            <button onclick="openAllFines()" class="w-full bg-white rounded-2xl shadow-md border border-gray-200/80 p-4 flex items-center justify-between gap-3 text-left active:scale-[.99] transition">
-                <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg"><i class="fa-solid fa-gavel"></i></span>
-                    <span><span class="block text-sm font-bold text-gray-900">ค่าใช้จ่าย / ค่าปรับ ขาด ลา สาย ทุกคน</span><span id="mgFineSub" class="block text-[11px] text-gray-500">พีเรียดนี้</span></span></span>
-                <span class="text-right shrink-0"><span class="block text-[10px] text-gray-500">ค่าปรับรวม</span><strong class="text-red-600">฿<span id="mgFineTotal">0</span></strong></span>
-            </button>
-        </section>
 
 
 
-        <section id="mgBranchBox" data-mode="mgmt" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
-            <div class="flex items-center gap-2 mb-3">
-                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-store"></i></div>
-                <h2 class="text-base font-bold text-gray-900">ยอดขายรายสาขา</h2>
-            </div>
-            <div id="mgBranches" class="space-y-2.5"></div>
-            <div class="grid grid-cols-2 gap-3 mt-4">
-                <div><p class="text-[11px] font-bold text-green-700 mb-1">ทีมนำ (% เป้า)</p><div id="mgTopTeams" class="space-y-1 text-[11px]"></div></div>
-                <div><p class="text-[11px] font-bold text-red-700 mb-1">ทีมที่ต้องเร่ง</p><div id="mgLowTeams" class="space-y-1 text-[11px]"></div></div>
-            </div>
-        </section>
+
+
 
         <!-- Wallet Header Card (ช่างที่มีค่าคอม: แสดงในหน้าแบบพนักงานด้วย — ย้ายไว้เหนือการ์ดเวลาทำงาน) -->
         <section id="walletCard" data-mode="sales" class="relative z-10 mx-4 mt-1 p-5 rounded-3xl wallet-card text-white overflow-hidden border border-red-500/30">
@@ -558,7 +525,7 @@
             <div id="svcLines" class="mt-3 pt-3 border-t border-gray-100 space-y-1.5"></div>
         </section>
         <!-- Quick Access Grid Menu (เพิ่ม Sales Dashboard) -->
-        <section id="quickSec" data-mode="sales staff" class="relative z-10 mx-4">
+        <section id="quickSec" data-mode="sales staff mgmt" class="relative z-10 mx-4">
             <div class="ribbon-tab w-48 py-1.5 px-4 text-white font-bold text-sm flex items-center gap-2 rounded-tl-xl shadow">
                 <i class="fa-solid fa-border-all text-base"></i>
                 <span>เมนูใช้งานด่วน</span>
@@ -676,6 +643,69 @@
     <!-- ========================================================================= -->
     <!-- VIEW 2: หน้ารายการ (LIST VIEW - ย้ายรายการเคลื่อนไหวล่าสุดมาไว้หน้านี้) -->
     <!-- ========================================================================= -->
+    <!-- ========================================================================= -->
+    <!-- VIEW: หน้าจัดการ (เฉพาะผู้ดูแลระบบ/ผู้บริหาร — ภาพรวมบริษัท + เมนูจัดการระบบ) -->
+    <!-- ========================================================================= -->
+    <main id="view-admin" class="hidden space-y-4 mt-2">
+        <!-- ===== หน้าแบบบริหาร (ผู้ดูแลระบบ / ผู้บริหาร / ตำแหน่งที่ไม่ใช่ฝ่ายขาย) ===== -->
+        <section data-mode="mgmt" class="hidden relative z-10 mx-4 mt-1 p-5 rounded-3xl wallet-card text-white overflow-hidden border border-red-500/30">
+            <div class="absolute right-3 bottom-1 opacity-15 text-5xl font-black italic tracking-wider pointer-events-none select-none">PBD</div>
+            <div class="flex justify-between items-start relative z-10 gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-gray-200">ภาพรวมยอดขายทั้งบริษัท <span id="mgPeriod" class="opacity-80"></span></p>
+                    <div id="mgSalesBox">
+                        <div class="text-3xl font-extrabold tracking-tight mt-0.5 drop-shadow"><span id="mgSold">–</span><span class="text-lg font-semibold opacity-80"> / <span id="mgTarget">–</span> ตัว</span></div>
+                        <div class="mt-2 flex items-center gap-2">
+                            <div class="w-40 h-2.5 bg-white/20 rounded-full overflow-hidden"><div id="mgBar" class="h-full bg-yellow-300 rounded-full transition-all duration-500" style="width:0%"></div></div>
+                            <span id="mgPct" class="text-sm font-extrabold text-yellow-200">–</span>
+                        </div>
+                        <p class="text-[11px] text-gray-200 mt-1">เหลือ <strong id="mgDays">–</strong> วัน · พนักงานขาย <strong id="mgPeople">–</strong> คน</p>
+                    </div>
+                    <p id="mgNoSales" class="hidden text-sm mt-1 text-gray-100">สวัสดีครับ ดูสิทธิประโยชน์และคูปองของคุณได้ด้านล่าง</p>
+                </div>
+                <div onclick="openSection('rewardsModal')" class="flex items-center gap-2 cursor-pointer active:scale-95 transition shrink-0">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-400 to-amber-600 border-2 border-yellow-100 flex items-center justify-center shadow-inner"><span class="text-amber-900 font-black text-lg">$</span></div>
+                    <div><div id="mgCoins" class="text-2xl font-extrabold leading-none">–</div><div class="text-[11px] text-yellow-200 mt-0.5">PBD Coin</div></div>
+                </div>
+            </div>
+        </section>
+
+        <section data-mode="mgmt" class="hidden relative z-10 mx-4">
+            <div class="ribbon-tab w-48 py-1.5 px-4 text-white font-bold text-sm flex items-center gap-2 rounded-tl-xl shadow">
+                <i class="fa-solid fa-briefcase text-base"></i><span>เมนูจัดการระบบ</span>
+            </div>
+            <div class="bg-white rounded-b-2xl rounded-tr-2xl shadow-md border border-gray-200/80 overflow-hidden">
+                <div id="mgmtMenu" class="grid grid-cols-3 text-center qm-grid"></div>
+            </div>
+        </section>
+
+        <section id="mgKpiBox" data-mode="mgmt" class="hidden relative z-10 mx-4 grid grid-cols-3 gap-2">
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">รอหักทั้งระบบ</p><p class="text-base font-extrabold text-red-600">฿<span id="mgPendTotal">0</span></p><p class="text-[10px] text-gray-400"><span id="mgPendCount">0</span> รายการ</p></div>
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">คำขอรอดำเนินการ</p><p id="mgReqCount" class="text-base font-extrabold text-gray-900">0</p><p class="text-[10px] text-gray-400">ลงทะเบียน/ตรวจยอด</p></div>
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">คูปองรอใช้</p><p id="mgCoupons" class="text-base font-extrabold text-gray-900">0</p><p class="text-[10px] text-gray-400">เหรียญแจก <span id="mgCoinsEarned">0</span></p></div>
+        </section>
+
+        <section id="mgFineBox" data-mode="mgmt" class="hidden relative z-10 mx-4">
+            <button onclick="openAllFines()" class="w-full bg-white rounded-2xl shadow-md border border-gray-200/80 p-4 flex items-center justify-between gap-3 text-left active:scale-[.99] transition">
+                <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg"><i class="fa-solid fa-gavel"></i></span>
+                    <span><span class="block text-sm font-bold text-gray-900">ค่าใช้จ่าย / ค่าปรับ ขาด ลา สาย ทุกคน</span><span id="mgFineSub" class="block text-[11px] text-gray-500">พีเรียดนี้</span></span></span>
+                <span class="text-right shrink-0"><span class="block text-[10px] text-gray-500">ค่าปรับรวม</span><strong class="text-red-600">฿<span id="mgFineTotal">0</span></strong></span>
+            </button>
+        </section>
+
+        <section id="mgBranchBox" data-mode="mgmt" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-store"></i></div>
+                <h2 class="text-base font-bold text-gray-900">ยอดขายรายสาขา</h2>
+            </div>
+            <div id="mgBranches" class="space-y-2.5"></div>
+            <div class="grid grid-cols-2 gap-3 mt-4">
+                <div><p class="text-[11px] font-bold text-green-700 mb-1">ทีมนำ (% เป้า)</p><div id="mgTopTeams" class="space-y-1 text-[11px]"></div></div>
+                <div><p class="text-[11px] font-bold text-red-700 mb-1">ทีมที่ต้องเร่ง</p><div id="mgLowTeams" class="space-y-1 text-[11px]"></div></div>
+            </div>
+        </section>
+    </main>
+
     <main id="view-list" class="hidden relative z-10 mx-4 mt-2 space-y-4">
         <section id="mgEventsBox" data-mode="mgmt" class="hidden bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
             <div class="flex items-center gap-2 mb-2">
@@ -1077,11 +1107,17 @@
     <!-- 7. Bottom Navigation Bar -->
     <!-- ========================================================================= -->
     <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white rounded-t-3xl shadow-[0_-6px_25px_rgba(0,0,0,0.1)] border-t border-gray-100 px-3 pt-2 pb-3 z-40">
-        <div class="grid grid-cols-5 items-center text-center">
+        <div id="navGrid" class="grid grid-cols-5 items-center text-center">
             <button id="nav-home" type="button" onclick="switchTab('home')" class="nav-item flex flex-col items-center justify-center text-red-600 relative py-1 transition">
                 <i class="fa-solid fa-house text-xl mb-0.5"></i>
                 <span class="text-[11px] font-bold">หน้าหลัก</span>
                 <span id="ind-home" class="nav-indicator w-10 h-1 bg-red-600 rounded-full mt-1"></span>
+            </button>
+
+            <button id="nav-admin" type="button" onclick="switchTab('admin')" class="nav-item hidden flex-col items-center justify-center text-gray-700 hover:text-red-600 relative py-1 transition">
+                <i class="fa-solid fa-sliders text-xl mb-0.5"></i>
+                <span class="text-[11px] font-medium">จัดการ</span>
+                <span id="ind-admin" class="nav-indicator w-10 h-1 bg-transparent rounded-full mt-1"></span>
             </button>
 
             <button id="nav-list" type="button" onclick="switchTab('list')" class="nav-item flex flex-col items-center justify-center text-gray-700 hover:text-red-600 relative py-1 transition">
@@ -1148,6 +1184,8 @@
         // ---------- หน้าแบบบริหาร ----------
         function renderMode() {
             const mg = appState.mode === 'mgmt', md = mg ? 'mgmt' : appState.mode === 'staff' ? 'staff' : 'sales';
+            const na = $id('nav-admin'); if (na) { na.classList.toggle('hidden', !mg); na.classList.toggle('flex', mg); $id('navGrid').classList.toggle('grid-cols-5', !mg); $id('navGrid').style.gridTemplateColumns = mg ? 'repeat(3,minmax(0,1fr)) 84px repeat(2,minmax(0,1fr))' : ''; }
+            if (!mg && $id('view-admin') && !$id('view-admin').classList.contains('hidden')) switchTab('home');
             document.querySelectorAll('[data-mode]').forEach(el => el.classList.toggle('hidden', el.getAttribute('data-mode').split(' ').indexOf(md) < 0));
             if (md !== 'sales') renderWork();
             renderService(md);
@@ -1155,7 +1193,10 @@
             if (showWc) { wc.classList.remove('hidden'); if (wk && wc.nextElementSibling !== wk) wk.parentNode.insertBefore(wc, wk); }
             document.querySelectorAll('.wk-coin').forEach(e => e.classList.toggle('hidden', mg || showWc));   // Admin / ช่าง มี Coin ในการ์ดด้านบนแล้ว
             const pill = $id('wkPill'); if (pill) pill.classList.toggle('hidden', showWc);   // ช่าง: รอหัก/ค่าปรับ อยู่ในการ์ดยอดเงินสุทธิแล้ว
-            if (mg) $id('workCard').classList.toggle('hidden', !(appState.work && (appState.work.days || []).length));   // Admin: แสดงเมื่อมีเวลาสแกนหน้าของตัวเอง
+            if (mg) $id('workCard').classList.toggle('hidden', !(appState.work && (appState.work.days || []).length));
+            if (mg) { const t = (id, x) => { const e = $id(id); if (e) e.textContent = x; };
+                t('meName', appState.name || '–'); t('mePos', (appState.positions && appState.positions.length > 1 ? appState.positions.join(' · ') : (appState.position || appState.role || '–')));
+                t('meCoins', num(appState.pbdCoins)); t('meEmp', appState.empId || '–'); t('meBranch', appState.branch || '–'); t('mePend', '฿' + num(appState.pendingDeduct)); }   // Admin: แสดงเมื่อมีเวลาสแกนหน้าของตัวเอง
             if (!mg) return;
             const o = appState.overview || {};
             $id('mgCoins').innerText = num(appState.pbdCoins);
@@ -2201,9 +2242,15 @@
             };
         }
         function renderMenus() {
-            const R = menuRights(), box = $id(R.mgmt ? 'mgmtMenu' : 'quickMenu'); if (!box) return;
-            const v = x => typeof x === 'function' ? x(R) : x;
-            const items = QUICK_MENU.filter(m => { try { return m.show(R); } catch (e) { return false; } });
+            const R = menuRights(), v = x => typeof x === 'function' ? x(R) : x;
+            const all = QUICK_MENU.filter(m => { try { return m.show(R); } catch (e) { return false; } });
+            if (R.mgmt) { fillMenu($id('mgmtMenu'), all.filter(m => ADMIN_MENU[m.id]), R, v); fillMenu($id('quickMenu'), all.filter(m => !ADMIN_MENU[m.id]), R, v); }   // ผู้ดูแลระบบ: เมนูจัดการ → แท็บ "จัดการ" · เมนูส่วนตัว → หน้าหลัก
+            else fillMenu($id('quickMenu'), all, R, v);
+        }
+        // เมนูที่เป็นงานจัดการระบบ (แสดงในแท็บ "จัดการ" ของผู้ดูแลระบบ)
+        const ADMIN_MENU = { dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        function fillMenu(box, items, R, v) {
+            if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
             let html = items.map(m => {
                 const b = m.badge ? m.badge(R) : null;
@@ -2582,7 +2629,7 @@
 
         // สลับหน้าจอหลัก (หน้าหลัก, รายการ, บัญชี, โปรไฟล์)
         function switchTab(tabName, subOption) {
-            ['home', 'list', 'wallet', 'profile'].forEach(v => { const el = $id('view-' + v); if (el) el.classList.add('hidden'); });
+            ['home', 'admin', 'list', 'wallet', 'profile'].forEach(v => { const el = $id('view-' + v); if (el) el.classList.add('hidden'); });
             document.querySelectorAll('.nav-item').forEach(b => { b.classList.remove('text-red-600'); b.classList.add('text-gray-700'); });
             document.querySelectorAll('.nav-indicator').forEach(i => { i.classList.remove('bg-red-600'); i.classList.add('bg-transparent'); });
             const v = $id('view-' + tabName); if (v) v.classList.remove('hidden');
