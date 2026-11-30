@@ -325,6 +325,7 @@
         .qm-tile { position: relative; width: 66px; height: 66px; border-radius: 20px; display: flex; align-items: center; justify-content: center;
             background: linear-gradient(180deg, #ffffff 0%, #f1f3f8 100%); border: 1px solid #fff;
             box-shadow: 0 8px 16px -6px rgba(17,24,39,.18), 0 2px 4px rgba(17,24,39,.06), inset 0 1px 0 #fff; }
+        .cr-in { color: #111827 !important; background: #fff !important; -webkit-text-fill-color: #111827; }
         #salaryInput { color: #111827 !important; background: #fff !important; -webkit-text-fill-color: #111827; }
         .qm-tile img { width: 46px; height: 46px; object-fit: contain; }
         .qm-tile .qm-fa { font-size: 28px; color: #1e2a44; }
@@ -677,6 +678,24 @@
             <div class="bg-white rounded-b-2xl rounded-tr-2xl shadow-md border border-gray-200/80 overflow-hidden">
                 <div id="mgmtMenu" class="grid grid-cols-3 text-center qm-grid"></div>
             </div>
+        </section>
+
+        <!-- ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ) -->
+        <section id="coinRateBox" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-black">$</div>
+                <div class="min-w-0"><h2 class="text-base font-bold text-gray-900 leading-tight">ตั้งค่า PBD Coin</h2><p class="text-[11px] text-gray-500">ขายได้ 1 พ้อย = ได้กี่ Coin</p></div>
+                <div class="ml-auto text-right shrink-0"><p class="text-[10px] text-gray-500">ตอนนี้</p><p class="text-lg font-extrabold text-amber-600 leading-none"><span id="crNow">–</span> <span class="text-xs font-bold">Coin</span></p></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <label class="block"><span class="text-[11px] font-semibold text-gray-600">Coin ต่อ 1 พ้อย</span>
+                    <input id="crRate" type="number" inputmode="numeric" min="1" max="100000" step="1" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+                <label class="block"><span class="text-[11px] font-semibold text-gray-600">เริ่มใช้วันที่</span>
+                    <input id="crFrom" type="date" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+            </div>
+            <button id="crSave" type="button" onclick="saveCoinRate()" class="mt-3 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow active:scale-[.98] transition">บันทึกอัตรา</button>
+            <p class="text-[10px] text-gray-400 mt-2">มีผลกับยอดขายตั้งแต่วันที่เริ่มใช้เป็นต้นไป · Coin ที่พนักงานได้จากยอดขายก่อนหน้ายังคิดอัตราเดิม (ไม่ย้อนหลัง)</p>
+            <div id="crHist" class="mt-3 space-y-1.5 text-xs"></div>
         </section>
 
         <section id="mgKpiBox" data-mode="mgmt" class="hidden relative z-10 mx-4 grid grid-cols-3 gap-2">
@@ -1492,6 +1511,42 @@
 
         // ---------- โปรไฟล์ ----------
         function refUrl() { return `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(appState.empId)}`; }
+        // ===== ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ · แท็บจัดการ) =====
+        let crLoaded = false;
+        function renderCoinRate(d) {
+            if (!d) return; crLoaded = true; appState.coinPerPoint = d.rate;
+            $id('crNow').textContent = num(d.rate);
+            if (!$id('crRate').value) $id('crRate').value = d.rate;
+            if (!$id('crFrom').value) $id('crFrom').value = d.today; $id('crFrom').min = d.today;
+            const R = (d.rates || []).slice().reverse();
+            $id('crHist').innerHTML = (R.length ? '<p class="text-[11px] font-bold text-gray-600">ประวัติการตั้งค่า</p>' : '') + R.map(x => {
+                const fut = x.from > d.today, on = !fut && x.rate === d.rate && R.filter(y => y.from <= d.today)[0] === x;
+                return '<div class="flex items-center justify-between gap-2 p-2 rounded-lg border ' + (fut ? 'border-sky-300' : on ? 'border-amber-300' : 'border-gray-200') + '" style="background:' + (fut ? 'rgba(56,189,248,.12)' : on ? 'rgba(245,158,11,.14)' : 'rgba(148,163,184,.08)') + '">'
+                    + '<span class="min-w-0"><b>' + num(x.rate) + ' Coin</b> <span class="text-gray-500">ตั้งแต่ ' + fxThDate(x.from) + '</span><span class="block text-[10px] text-gray-400 truncate">โดย ' + esc(x.by || '-') + ' · ' + esc(String(x.at || '').slice(0, 16)) + '</span></span>'
+                    + (fut ? '<button type="button" onclick="delCoinRate(\'' + x.from + '\')" class="text-[11px] font-bold text-red-600 shrink-0">ยกเลิก</button>' : on ? '<span class="text-[10px] font-bold text-amber-700 shrink-0">ใช้อยู่</span>' : '') + '</div>';
+            }).join('') + '<p class="text-[10px] text-gray-400">ค่าตั้งต้นของระบบ: ' + num(d.base) + ' Coin / พ้อย</p>';
+        }
+        async function loadCoinRate(force) {
+            const box = $id('coinRateBox'); if (!box) return;
+            const R = menuRights(), show = R.mgmt && R.allAdmin; box.classList.toggle('hidden', !show);
+            if (!show || (crLoaded && !force)) return;
+            try { const d = await api({ wl: 'cr_info' }); if (d && d.ok) renderCoinRate(d); else $id('crHist').innerHTML = '<p class="text-red-600">' + esc((d && d.error) || 'โหลดไม่สำเร็จ') + '</p>'; } catch (e) { }
+        }
+        async function saveCoinRate() {
+            const rate = Math.round(Number($id('crRate').value)), from = $id('crFrom').value, btn = $id('crSave');
+            if (!(rate >= 1 && rate <= 100000)) { Swal.fire('จำนวนไม่ถูกต้อง', 'ใส่ 1 – 100,000 Coin ต่อ 1 พ้อย', 'warning'); return; }
+            const ok = await Swal.fire({ icon: 'question', title: 'ตั้ง 1 พ้อย = ' + num(rate) + ' Coin', html: 'เริ่มใช้กับยอดขายตั้งแต่ <b>' + fxThDate(from) + '</b><br><span class="text-xs text-gray-500">Coin จากยอดขายก่อนหน้านี้ไม่เปลี่ยน</span>', showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#d97706' });
+            if (!ok.isConfirmed) return;
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            try { const d = await api({ wl: 'cr_set', rate: rate, from: from }); if (!d || !d.ok) throw new Error((d && d.error) || 'บันทึกไม่สำเร็จ'); $id('crRate').value = ''; $id('crFrom').value = ''; renderCoinRate(d); Swal.fire({ icon: 'success', title: 'บันทึกอัตราแล้ว', timer: 1400, showConfirmButton: false }); }
+            catch (e) { Swal.fire('บันทึกไม่สำเร็จ', e.message || String(e), 'error'); }
+            btn.disabled = false; btn.textContent = 'บันทึกอัตรา';
+        }
+        async function delCoinRate(from) {
+            const ok = await Swal.fire({ icon: 'warning', title: 'ยกเลิกอัตราที่ตั้งล่วงหน้า?', text: 'อัตราที่จะเริ่ม ' + fxThDate(from), showCancelButton: true, confirmButtonText: 'ยกเลิกอัตรานี้', cancelButtonText: 'ไม่', confirmButtonColor: '#dc2626' });
+            if (!ok.isConfirmed) return;
+            try { const d = await api({ wl: 'cr_del', from: from }); if (!d || !d.ok) throw new Error((d && d.error) || 'ไม่สำเร็จ'); renderCoinRate(d); } catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
+        }
         // ===== เงินเดือน (กรอกเอง) + รายได้รวมเดือนนี้ =====
         let salHide = (() => { try { return localStorage.getItem('pbdSalHide') !== '0'; } catch (e) { return true; } })();
         function salaryTyping(el) { const d = el.value.replace(/[^\d]/g, '').slice(0, 7); el.value = d ? Number(d).toLocaleString('th-TH') : ''; }
@@ -2676,6 +2731,7 @@
             if (tabName === 'list') renderActivityList();
             else if (tabName === 'wallet') { renderAccountView(); if (subOption) switchWalletSubTab(subOption); }
             else if (tabName === 'profile') updateProfileView();
+            else if (tabName === 'admin') loadCoinRate();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
