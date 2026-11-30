@@ -1125,6 +1125,12 @@
                 <button id="crSave" type="button" onclick="saveCoinRate()" class="mt-3 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow active:scale-[.98] transition">บันทึกอัตรา</button>
                 <p class="text-[10px] text-gray-400 mt-2">มีผลกับยอดขายตั้งแต่วันที่เริ่มใช้เป็นต้นไป · Coin ที่พนักงานได้จากยอดขายก่อนหน้ายังคิดอัตราเดิม (ไม่ย้อนหลัง)</p>
                 <div id="crHist" class="mt-3 space-y-1.5 text-xs"></div>
+                <div class="mt-4 pt-3 border-t border-dashed border-red-200">
+                    <p class="text-sm font-bold text-red-600"><i class="fa-solid fa-triangle-exclamation"></i> ล้าง PBD Coin ทุกคนเป็น 0</p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">เหรียญคงเหลือของพนักงานทุกคนจะเป็น 0 ทันที แล้วเริ่มสะสมใหม่จากยอดขายหลังจากนี้ · คูปองที่แลกไปแล้วยังใช้ได้ · ไม่ลบข้อมูลในชีต</p>
+                    <div id="crResetInfo" class="mt-2 text-xs"></div>
+                    <button id="crResetBtn" type="button" onclick="resetAllCoins()" class="mt-2 w-full py-2.5 rounded-xl border-2 border-red-500 text-red-600 font-bold text-sm hover:bg-red-50 active:scale-[.98] transition">ล้าง Coin ทุกคนเป็น 0</button>
+                </div>
             </section>
     </div>
 
@@ -1579,10 +1585,29 @@
                     + '<span class="min-w-0"><b>' + num(x.rate) + ' Coin</b> <span class="text-gray-500">ตั้งแต่ ' + fxThDate(x.from) + '</span><span class="block text-[10px] text-gray-400 truncate">โดย ' + esc(x.by || '-') + ' · ' + esc(String(x.at || '').slice(0, 16)) + '</span></span>'
                     + (fut ? '<button type="button" onclick="delCoinRate(\'' + x.from + '\')" class="text-[11px] font-bold text-red-600 shrink-0">ยกเลิก</button>' : on ? '<span class="text-[10px] font-bold text-amber-700 shrink-0">ใช้อยู่</span>' : '') + '</div>';
             }).join('') + '<p class="text-[10px] text-gray-400">ค่าตั้งต้นของระบบ: ' + num(d.base) + ' Coin / พ้อย</p>';
+            const rs = (d.resets || []).slice().reverse(), last = rs[0];
+            $id('crResetInfo').innerHTML = last ? '<div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-red-200" style="background:rgba(239,68,68,.08)"><span class="min-w-0">ล้างล่าสุด <b>' + esc(String(last.at).slice(0, 16)) + '</b><span class="block text-[10px] text-gray-400">โดย ' + esc(last.by || '-') + (rs.length > 1 ? ' · ล้างมาแล้ว ' + rs.length + ' ครั้ง' : '') + '</span></span><button type="button" onclick="undoResetCoins()" class="text-[11px] font-bold text-sky-600 shrink-0">ยกเลิกการล้าง</button></div>' : '<p class="text-[11px] text-gray-400">ยังไม่เคยล้าง</p>';
         }
         async function loadCoinRate(force) {
             const R = menuRights(); if (!(R.mgmt && R.allAdmin) || (crLoaded && !force)) return;
             try { const d = await api({ wl: 'cr_info' }); if (d && d.ok) renderCoinRate(d); else $id('crHist').innerHTML = '<p class="text-red-600">' + esc((d && d.error) || 'โหลดไม่สำเร็จ') + '</p>'; } catch (e) { }
+        }
+        async function resetAllCoins() {
+            const r = await Swal.fire({ icon: 'warning', title: 'ล้าง PBD Coin ทุกคนเป็น 0?', confirmButtonText: 'ล้างเหรียญทุกคน', cancelButtonText: 'ยกเลิก', showCancelButton: true, confirmButtonColor: '#dc2626',
+                html: '<p class="text-sm">เหรียญคงเหลือของ<b>พนักงานทุกคน</b>จะเป็น 0 ทันที<br><span class="text-xs text-gray-500">เริ่มสะสมใหม่จากยอดขายหลังจากนี้ · คูปองที่แลกแล้วยังใช้ได้</span></p><p class="text-xs mt-3">พิมพ์คำว่า <b class="text-red-600">ล้าง</b> เพื่อยืนยัน</p>',
+                input: 'text', inputPlaceholder: 'ล้าง', inputValidator: v => String(v || '').trim() !== 'ล้าง' ? 'พิมพ์คำว่า "ล้าง" ให้ถูกต้อง' : undefined });
+            if (!r.isConfirmed) return;
+            const btn = $id('crResetBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            try { const d = await api({ wl: 'cr_reset', confirm: 'ล้าง' }); if (!d || !d.ok) throw new Error((d && d.error) || 'ไม่สำเร็จ'); renderCoinRate(d); fetchUserData(true);
+                Swal.fire({ icon: 'success', title: 'ล้าง PBD Coin ทุกคนแล้ว', text: 'พนักงานจะเห็นเหรียญเป็น 0 ภายใน 2 นาที', confirmButtonColor: '#16a34a' }); }
+            catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
+            btn.disabled = false; btn.textContent = 'ล้าง Coin ทุกคนเป็น 0';
+        }
+        async function undoResetCoins() {
+            const r = await Swal.fire({ icon: 'question', title: 'ยกเลิกการล้างครั้งล่าสุด?', text: 'เหรียญของทุกคนจะกลับมาเท่ากับก่อนล้าง (รวมยอดที่ได้หลังจากนั้น)', showCancelButton: true, confirmButtonText: 'ยกเลิกการล้าง', cancelButtonText: 'ไม่', confirmButtonColor: '#0284c7' });
+            if (!r.isConfirmed) return;
+            try { const d = await api({ wl: 'cr_unreset' }); if (!d || !d.ok) throw new Error((d && d.error) || 'ไม่สำเร็จ'); renderCoinRate(d); fetchUserData(true); Swal.fire({ icon: 'success', title: 'คืนเหรียญแล้ว', timer: 1500, showConfirmButton: false }); }
+            catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
         }
         function openCoinRate() { const m = $id('coinRateModal'); m.classList.remove('hidden'); m.classList.add('flex'); loadCoinRate(true); }
         function closeCoinRate() { const m = $id('coinRateModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
