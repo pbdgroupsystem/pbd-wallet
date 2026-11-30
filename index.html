@@ -680,6 +680,14 @@
             </div>
         </section>
 
+        <section id="mgEventsBox" data-mode="mgmt" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></div>
+                <div><h2 class="text-base font-bold text-gray-900 leading-none">กิจกรรม · ตอบรับ / ลงทะเบียน</h2><p class="text-[10px] text-gray-500 mt-1">เพิ่ม/แก้กิจกรรมที่ชีต Wallet แท็บ Events · กดดูรายชื่อ และ QR ลงทะเบียนหน้างาน</p></div>
+            </div>
+            <div id="mgEvents" class="space-y-1.5"></div>
+        </section>
+
         <!-- ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ) -->
         <section id="coinRateBox" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
             <div class="flex items-center gap-2 mb-3">
@@ -726,13 +734,6 @@
     </main>
 
     <main id="view-list" class="hidden relative z-10 mx-4 mt-2 space-y-4">
-        <section id="mgEventsBox" data-mode="mgmt" class="hidden bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
-            <div class="flex items-center gap-2 mb-2">
-                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></div>
-                <div><h2 class="text-base font-bold text-gray-900 leading-none">การตอบรับกิจกรรม</h2><p class="text-[10px] text-gray-500 mt-1">เพิ่ม/แก้กิจกรรมที่ชีต Wallet แท็บ Events · กดดูรายชื่อ</p></div>
-            </div>
-            <div id="mgEvents" class="space-y-1.5"></div>
-        </section>
         <!-- สินค้าที่ขาย + PBD Coin ที่ได้ -->
         <section data-mode="sales" class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
             <div class="flex items-center justify-between mb-3">
@@ -1309,6 +1310,7 @@
                                 <h3 class="text-base font-bold text-gray-900 leading-snug">${esc(e.title)}</h3>
                                 <p class="text-xs text-gray-600 mt-0.5"><i class="fa-regular fa-calendar"></i> ${thDate(e.date)}${e.time ? ' · <i class="fa-regular fa-clock"></i> ' + esc(e.time) : ''}${e.place ? ' · <i class="fa-solid fa-location-dot"></i> ' + esc(e.place) : ''}</p>
                                 ${e.detail ? `<p class="text-xs text-gray-500 mt-1 whitespace-pre-line">${esc(e.detail)}</p>` : ''}
+                                ${e.date === fxToday() ? `<button onclick="openScanner()" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold shadow active:scale-95"><i class="fa-solid fa-qrcode"></i> วันงาน: สแกน QR หน้างานเพื่อลงทะเบียน</button>` : ''}
                             </div>
                         </div>
                         ${my ? `<div class="mt-3 flex items-center justify-between gap-2 text-xs p-2 rounded-xl ${join ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}">
@@ -1321,9 +1323,9 @@
             }).join('');
             const ea = appState.eventsAdmin || [];
             $id('mgEventsBox').classList.toggle('hidden', !ea.length);
-            $id('mgEvents').innerHTML = ea.map((e, i) => `<button onclick="showEventResponses(${i})" class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl ${e.past ? 'bg-gray-50 opacity-70' : 'bg-amber-50'} text-xs">
+            $id('mgEvents').innerHTML = ea.map((e, i) => `<button onclick="showEventResponses(${i})" class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl border ${e.past ? 'border-gray-200 opacity-70' : 'border-amber-300'} text-xs" style="background:${e.past ? 'rgba(148,163,184,.08)' : 'rgba(245,158,11,.12)'}">
                 <span class="min-w-0"><strong class="block truncate">${esc(e.title)}</strong><span class="text-gray-500">${thDate(e.date)}${e.time ? ' ' + esc(e.time) : ''}${e.closed ? ' · ปิด' : ''}</span></span>
-                <span class="shrink-0 font-bold"><span class="text-green-600">✓ ${num(e.join)}</span> · <span class="text-red-600">✗ ${num(e.decline)}</span></span></button>`).join('');
+                <span class="shrink-0 font-bold"><span class="text-green-600">✓ ${num(e.join)}</span> · <span class="text-red-600">✗ ${num(e.decline)}</span> · <span class="text-sky-600" title="ลงทะเบียนหน้างาน"><i class="fa-solid fa-qrcode"></i> ${num((e.checkins || []).length)}</span></span></button>`).join('');
         }
         async function answerEvent(id, answer) {
             const e = (appState.events || []).find(x => x.id === id); if (!e) return;
@@ -1345,13 +1347,60 @@
                 Swal.fire({ icon: 'success', title: 'บันทึกคำตอบแล้ว', text: j.answer, timer: 1800, showConfirmButton: false });
             } catch (x) { apiError(null); }
         }
-        function showEventResponses(i) {
+        function showEventResponses(i, tab) {
             const e = (appState.eventsAdmin || [])[i]; if (!e) return;
+            const ck = e.checkins || [], t = tab || (ck.length ? 'ck' : 'ans');
             const row = r => `<div class="flex justify-between gap-2 p-2 rounded-lg ${r.answer === 'เข้าร่วม' ? 'bg-green-50' : 'bg-red-50'} text-xs"><span class="min-w-0"><strong>${esc(r.name)}</strong> <span class="text-gray-500">${esc(r.position)} ${esc(r.branch)}</span>${r.reason ? '<br><span class="text-gray-600">เหตุผล: ' + esc(r.reason) + '</span>' : ''}</span><span class="shrink-0 font-bold ${r.answer === 'เข้าร่วม' ? 'text-green-700' : 'text-red-700'}">${esc(r.answer)}</span></div>`;
+            const crow = (r, n) => `<div class="flex justify-between gap-2 p-2 rounded-lg bg-sky-50 text-xs"><span class="min-w-0"><b class="text-sky-700">${n + 1}.</b> <strong>${esc(r.name)}</strong> <span class="text-gray-500">${esc(r.position)} ${esc(r.branch)}</span>${r.note ? '<br><span class="text-amber-600">' + esc(r.note) + '</span>' : ''}</span><span class="shrink-0 font-bold text-sky-700">${esc(String(r.at || '').slice(11, 16))} น.</span></div>`;
+            const joinNo = (e.responses || []).filter(r => r.answer === 'เข้าร่วม' && !ck.some(c => String(c.empId).replace(/^0+/, '') === String(r.empId).replace(/^0+/, '')));
+            const tb = (k, l) => `<button type="button" onclick="showEventResponses(${i}, '${k}')" class="flex-1 py-1.5 rounded-lg text-xs font-bold ${t === k ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}">${l}</button>`;
+            const body = t === 'ck'
+                ? (ck.map(crow).join('') || '<p class="text-center text-gray-400 text-sm py-4">ยังไม่มีคนลงทะเบียนหน้างาน</p>')
+                  + (joinNo.length && !e.past ? '<p class="text-[11px] font-bold text-gray-600 mt-2">ตอบเข้าร่วมแต่ยังไม่ลงทะเบียน (' + joinNo.length + ')</p>' + joinNo.map(r => `<div class="p-1.5 text-xs text-gray-600">${esc(r.name)} <span class="text-gray-400">${esc(r.branch)}</span></div>`).join('') : '')
+                : (e.responses.map(row).join('') || '<p class="text-center text-gray-400 text-sm py-4">ยังไม่มีคนตอบ</p>');
             Swal.fire({ title: esc(e.title), confirmButtonText: 'ปิด', confirmButtonColor: '#6b7280',
-                html: `<p class="text-xs text-gray-500 mb-2">${thDate(e.date)} ${esc(e.time || '')} · เป้าหมาย: ${esc(e.target || 'ทุกคน')}<br>เข้าร่วม ${num(e.join)} · ไม่เข้าร่วม ${num(e.decline)}</p>
-                       <div class="text-left space-y-1.5 max-h-[55vh] overflow-y-auto">${e.responses.map(row).join('') || '<p class="text-center text-gray-400 text-sm py-4">ยังไม่มีคนตอบ</p>'}</div>
-                       <p class="text-[10px] text-gray-400 mt-2">รายชื่อทั้งหมดอยู่ที่แท็บ Event_Responses</p>` });
+                showDenyButton: !!e.qr && !e.past && !e.closed, denyButtonText: '<i class="fa-solid fa-qrcode"></i> QR ลงทะเบียน', denyButtonColor: '#0284c7',
+                html: `<p class="text-xs text-gray-500 mb-2">${thDate(e.date)} ${esc(e.time || '')} · เป้าหมาย: ${esc(e.target || 'ทุกคน')}<br>เข้าร่วม ${num(e.join)} · ไม่เข้าร่วม ${num(e.decline)} · ลงทะเบียนหน้างาน <b class="text-sky-700">${num(ck.length)}</b></p>
+                       <div class="flex gap-1.5 mb-2">${tb('ck', 'ลงทะเบียนหน้างาน (' + ck.length + ')')}${tb('ans', 'ตอบรับ (' + e.responses.length + ')')}</div>
+                       <div class="text-left space-y-1.5 max-h-[50vh] overflow-y-auto">${body}</div>
+                       <p class="text-[10px] text-gray-400 mt-2">รายชื่อทั้งหมดอยู่ที่แท็บ Event_Checkins / Event_Responses</p>` })
+                .then(r => { if (r.isDenied) showEventQr(i); });
+        }
+        /** QR ลงทะเบียนหน้างาน — เปิดบนจอ/แท็บเล็ตตั้งไว้หน้างาน หรือบันทึกภาพไปพิมพ์ */
+        function showEventQr(i) {
+            const e = (appState.eventsAdmin || [])[i]; if (!e || !e.qr) return;
+            Swal.fire({ title: 'สแกนลงทะเบียนเข้างาน', width: 440, confirmButtonText: 'ปิด', confirmButtonColor: '#6b7280', showDenyButton: true, denyButtonText: '<i class="fa-solid fa-download"></i> บันทึกรูป QR', denyButtonColor: '#0284c7',
+                html: `<p class="font-bold text-gray-900">${esc(e.title)}</p><p class="text-xs text-gray-500">${thDate(e.date)} ${esc(e.time || '')}</p>
+                       <div id="evQrBox" class="mx-auto my-3 w-72 max-w-full bg-white p-2 rounded-2xl border border-gray-200">${qrSvg(e.qr)}</div>
+                       <p class="text-sm text-gray-700">เปิด <b>PBD Wallet</b> → กดปุ่ม <b>สแกน QR</b> ตรงกลาง</p>
+                       <p class="text-[11px] text-gray-400 mt-1">ลงทะเบียนได้เฉพาะวันงาน · คนละ 1 ครั้ง · QR นี้ปลอมไม่ได้</p>`,
+                preDeny: () => { downloadEventQr(e); return false; } })
+                .then(() => showEventResponses(i));
+        }
+        function downloadEventQr(e) {
+            try {
+                const q = qrcode(0, 'M'); q.addData(e.qr); q.make();
+                const n = q.getModuleCount(), cell = 14, pad = 60, W = n * cell + pad * 2, H = W + 150, c = document.createElement('canvas'); c.width = W; c.height = H;
+                const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111';
+                for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, 110 + r * cell, cell, cell);
+                g.textAlign = 'center'; g.font = 'bold 34px sans-serif'; g.fillText(String(e.title).slice(0, 40), W / 2, 58); g.font = '24px sans-serif'; g.fillStyle = '#555'; g.fillText('สแกนด้วย PBD Wallet เพื่อลงทะเบียนเข้างาน', W / 2, H - 28);
+                const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'QR-ลงทะเบียน-' + String(e.id) + '.png'; document.body.appendChild(a); a.click(); a.remove();
+            } catch (err) { Swal.showValidationMessage('บันทึกรูปไม่ได้ — แคปหน้าจอแทน'); }
+        }
+        /** พนักงานสแกน QR ลงทะเบียนหน้างาน */
+        async function checkinEvent(code) {
+            Swal.fire({ title: 'กำลังลงทะเบียน…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const j = await api({ wl: 'checkin', code: code });
+                if (!j.ok) return apiError(j);
+                try { navigator.vibrate && navigator.vibrate(j.already ? 60 : [80, 40, 80]); } catch (e) { }
+                Swal.fire({ icon: 'success', title: j.already ? 'ลงทะเบียนไว้แล้ว' : 'ลงทะเบียนเข้างานสำเร็จ',
+                    html: `<div class="text-sm"><p class="font-bold text-gray-900">${esc(j.title)}</p>${j.place ? '<p class="text-xs text-gray-500">' + esc(j.place) + '</p>' : ''}
+                        <div class="mt-3 p-3 rounded-xl bg-green-50 border border-green-200 text-green-800"><p class="font-bold">${esc(j.name)}</p><p class="text-xs">รหัส ${esc(j.empId)}${j.branch ? ' · ' + esc(j.branch) : ''}</p>
+                        <p class="text-xs mt-1">เวลา <b>${esc(String(j.at || '').slice(11, 16))} น.</b> · ลำดับที่ <b>${num(j.no)}</b></p></div>
+                        ${j.invited ? '' : '<p class="text-[11px] text-amber-600 mt-2">คุณไม่อยู่ในกลุ่มเป้าหมายของงานนี้ — บันทึกไว้แล้ว ผู้จัดงานจะเห็นหมายเหตุ</p>'}</div>`,
+                    confirmButtonText: 'ตกลง', confirmButtonColor: '#16a34a' });
+            } catch (e) { Swal.fire('ลงทะเบียนไม่สำเร็จ', e.message || String(e), 'error'); }
         }
 
         // ---------- ค่าปรับ ขาด ลา สาย ----------
@@ -2425,6 +2474,7 @@
             await closeQrScannerModal();
             const raw = String(rawCode || '').trim();
             if (/^PBDX1\./.test(raw)) return claimAdminQr(raw);   // QR รายการที่แอดมินสาขาสร้าง (เบิกเงินล่วงหน้า / ค่าเสื้อ / ค่าใช้จ่าย)
+            if (/^PBDV1\./.test(raw)) return checkinEvent(raw);   // QR ลงทะเบียนเข้างาน (ประชุม / งานประจำปี)
             if (/^PBDE1\./.test(raw)) return Swal.fire('นี่คือ QR ประจำตัวพนักงาน', 'ใช้ให้แอดมินสแกน — ไม่ต้องสแกนเอง', 'info');
             const it = (appState.scanItems || []).find(x => x.id === raw || raw.split('|')[0] === x.id);
             if (it) return confirmDeduct({ itemId: it.id, item: it.name, amount: it.amount });
