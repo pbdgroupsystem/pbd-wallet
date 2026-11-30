@@ -688,23 +688,6 @@
             <div id="mgEvents" class="space-y-1.5"></div>
         </section>
 
-        <!-- ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ) -->
-        <section id="coinRateBox" class="hidden relative z-10 mx-4 bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
-            <div class="flex items-center gap-2 mb-3">
-                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-black">$</div>
-                <div class="min-w-0"><h2 class="text-base font-bold text-gray-900 leading-tight">ตั้งค่า PBD Coin</h2><p class="text-[11px] text-gray-500">ขายได้ 1 พ้อย = ได้กี่ Coin</p></div>
-                <div class="ml-auto text-right shrink-0"><p class="text-[10px] text-gray-500">ตอนนี้</p><p class="text-lg font-extrabold text-amber-600 leading-none"><span id="crNow">–</span> <span class="text-xs font-bold">Coin</span></p></div>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <label class="block"><span class="text-[11px] font-semibold text-gray-600">Coin ต่อ 1 พ้อย</span>
-                    <input id="crRate" type="number" inputmode="numeric" min="1" max="100000" step="1" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
-                <label class="block"><span class="text-[11px] font-semibold text-gray-600">เริ่มใช้วันที่</span>
-                    <input id="crFrom" type="date" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
-            </div>
-            <button id="crSave" type="button" onclick="saveCoinRate()" class="mt-3 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow active:scale-[.98] transition">บันทึกอัตรา</button>
-            <p class="text-[10px] text-gray-400 mt-2">มีผลกับยอดขายตั้งแต่วันที่เริ่มใช้เป็นต้นไป · Coin ที่พนักงานได้จากยอดขายก่อนหน้ายังคิดอัตราเดิม (ไม่ย้อนหลัง)</p>
-            <div id="crHist" class="mt-3 space-y-1.5 text-xs"></div>
-        </section>
 
         <section id="mgKpiBox" data-mode="mgmt" class="hidden relative z-10 mx-4 grid grid-cols-3 gap-2">
             <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 p-3 text-center"><p class="text-[10px] text-gray-500">รอหักทั้งระบบ</p><p class="text-base font-extrabold text-red-600">฿<span id="mgPendTotal">0</span></p><p class="text-[10px] text-gray-400"><span id="mgPendCount">0</span> รายการ</p></div>
@@ -1121,6 +1104,28 @@
 
             <div id="adminLogContainer" class="p-4 overflow-y-auto flex-1 space-y-2.5 text-xs"></div>
         </div>
+    </div>
+
+    <!-- ตั้งค่า PBD Coin (เปิดจากเมนูจัดการระบบ) -->
+    <div id="coinRateModal" class="hidden fixed inset-0 z-50 bg-black/50 items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeCoinRate()">
+            <!-- ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ) -->
+            <section id="coinRateBox" class="relative w-full max-w-md max-h-[88vh] overflow-y-auto bg-white rounded-2xl shadow-md border border-gray-200/80 p-4">
+                <button type="button" onclick="closeCoinRate()" class="absolute right-3 top-3 w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100" aria-label="ปิด"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-black">$</div>
+                    <div class="min-w-0"><h2 class="text-base font-bold text-gray-900 leading-tight">ตั้งค่า PBD Coin</h2><p class="text-[11px] text-gray-500">ขายได้ 1 พ้อย = ได้กี่ Coin</p></div>
+                    <div class="ml-auto text-right shrink-0 pr-8"><p class="text-[10px] text-gray-500">ตอนนี้</p><p class="text-lg font-extrabold text-amber-600 leading-none"><span id="crNow">–</span> <span class="text-xs font-bold">Coin</span></p></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block"><span class="text-[11px] font-semibold text-gray-600">Coin ต่อ 1 พ้อย</span>
+                        <input id="crRate" type="number" inputmode="numeric" min="1" max="100000" step="1" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+                    <label class="block"><span class="text-[11px] font-semibold text-gray-600">เริ่มใช้วันที่</span>
+                        <input id="crFrom" type="date" class="cr-in mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+                </div>
+                <button id="crSave" type="button" onclick="saveCoinRate()" class="mt-3 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow active:scale-[.98] transition">บันทึกอัตรา</button>
+                <p class="text-[10px] text-gray-400 mt-2">มีผลกับยอดขายตั้งแต่วันที่เริ่มใช้เป็นต้นไป · Coin ที่พนักงานได้จากยอดขายก่อนหน้ายังคิดอัตราเดิม (ไม่ย้อนหลัง)</p>
+                <div id="crHist" class="mt-3 space-y-1.5 text-xs"></div>
+            </section>
     </div>
 
     <!-- ========================================================================= -->
@@ -1576,11 +1581,11 @@
             }).join('') + '<p class="text-[10px] text-gray-400">ค่าตั้งต้นของระบบ: ' + num(d.base) + ' Coin / พ้อย</p>';
         }
         async function loadCoinRate(force) {
-            const box = $id('coinRateBox'); if (!box) return;
-            const R = menuRights(), show = R.mgmt && R.allAdmin; box.classList.toggle('hidden', !show);
-            if (!show || (crLoaded && !force)) return;
+            const R = menuRights(); if (!(R.mgmt && R.allAdmin) || (crLoaded && !force)) return;
             try { const d = await api({ wl: 'cr_info' }); if (d && d.ok) renderCoinRate(d); else $id('crHist').innerHTML = '<p class="text-red-600">' + esc((d && d.error) || 'โหลดไม่สำเร็จ') + '</p>'; } catch (e) { }
         }
+        function openCoinRate() { const m = $id('coinRateModal'); m.classList.remove('hidden'); m.classList.add('flex'); loadCoinRate(true); }
+        function closeCoinRate() { const m = $id('coinRateModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
         async function saveCoinRate() {
             const rate = Math.round(Number($id('crRate').value)), from = $id('crFrom').value, btn = $id('crSave');
             if (!(rate >= 1 && rate <= 100000)) { Swal.fire('จำนวนไม่ถูกต้อง', 'ใส่ 1 – 100,000 Coin ต่อ 1 พ้อย', 'warning'); return; }
@@ -2338,6 +2343,7 @@
             { id: 'aaadmin', label: 'จัดการคูปอง', icon: 'fa-ticket', run: "openAdminPage('admin-activity.html')", show: R => R.aaAdmin },
             { id: 'pdxadmin', label: 'หักพ้อยคืน', icon: 'fa-rotate-left', run: "openAdminPage('admin-deduct.html')", show: R => R.allAdmin },
             { id: 'lounge', label: 'ห้องพูดคุย', icon: 'fa-comments', run: "openLounge()", show: R => true },
+            { id: 'coinset', label: 'ตั้งค่า PBD Coin', icon: 'fa-coins', run: 'openCoinRate()', show: R => R.mgmt && R.allAdmin },   // 1 พ้อย = กี่ Coin
             { id: 'ptadmin', label: 'พ้อย Award', icon: 'fa-trophy', run: "openAdminPage('admin-points.html')", show: R => R.allAdmin },
             { id: 'pos', label: 'PBD POS', icon: 'fa-cash-register', run: 'openPos()', show: () => true },   // ทุกคนเห็น — สิทธิ์แยกตอนเข้าสู่ระบบ POS
             { id: 'meowex', label: 'MeowEX', icon: 'fa-receipt', run: 'openMeowEx()', show: R => R.mgmt || R.staff || R.mgr || R.exec || R.allAdmin },   // ซ่อนจากฝ่ายขายและหัวหน้าทีม (ผู้จัดการ/บริหาร/พนักงานทั่วไป/แอดมิน เห็น)   // ระบบเบิกค่าใช้จ่าย Meow Meow Expenses
@@ -2389,7 +2395,7 @@
             else fillMenu($id('quickMenu'), all, R, v);
         }
         // เมนูที่เป็นงานจัดการระบบ (แสดงในแท็บ "จัดการ" ของผู้ดูแลระบบ)
-        const ADMIN_MENU = { dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
@@ -2781,7 +2787,6 @@
             if (tabName === 'list') renderActivityList();
             else if (tabName === 'wallet') { renderAccountView(); if (subOption) switchWalletSubTab(subOption); }
             else if (tabName === 'profile') updateProfileView();
-            else if (tabName === 'admin') loadCoinRate();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
