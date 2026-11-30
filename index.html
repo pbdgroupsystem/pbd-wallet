@@ -3034,14 +3034,19 @@
         chip.title = f.title || '';
         // ห้องกิจกรรมออนไลน์: ลอยกระทง → ลอยกระทงออนไลน์ · วันพระใหญ่ → เวียนเทียนออนไลน์ ("room" ใน festivals.json: loy | wian | none)
         const room = f.room || (f.theme === 'loy' ? 'loy' : f.theme === 'buddha' ? 'wian' : f.theme === 'xmas' ? 'xmas' : '');   // xmas = ปั้นตุ๊กตาหิมะ
-        FEST_ROOM = room && room !== 'none' ? { type: room, id: f.id || (f.theme + '-' + fxToday()), title: room === 'loy' ? 'ลอยกระทงออนไลน์' : room === 'xmas' ? 'ปั้นตุ๊กตาหิมะ · Merry Christmas' : 'เวียนเทียนออนไลน์ · ' + (f.title || ''), from: f.from, to: f.to } : null;
+        FEST_ROOM = room && room !== 'none' ? { type: room, id: f.id || (f.theme + '-' + fxToday()), title: room === 'loy' ? 'ลอยกระทงออนไลน์' : room === 'xmas' ? 'ปั้นตุ๊กตาหิมะ · Merry Christmas' : 'เวียนเทียนออนไลน์ · ' + (f.title || ''), from: f.from, to: f.to, day: f.day || f.to } : null;
         placeFestCard();
     }
     function fxThDate(d) { if (!d) return ''; const m = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], p = String(d).split('-'); return +p[2] + ' ' + m[+p[1] - 1] + ' ' + (+p[0] + 543); }
     // การ์ดกิจกรรมออนไลน์ (การ์ดบนสุดของหน้าหลัก): ช่วงเทศกาลที่มีห้องกิจกรรม = ห้องเทศกาล · ช่วงปกติ = ห้องพูดคุย PBD
     function placeFestCard() {
         const c = document.getElementById('festRoomCard'); if (!c) return;
-        if (!FEST_ROOM) { c.classList.add('hidden'); return; }   // ช่วงปกติไม่แสดงการ์ด (ห้องพูดคุยยังเข้าได้จากเมนู)
+        // การ์ดกิจกรรมออนไลน์: แสดง 3 วัน = ก่อนวันกิจกรรม 2 วัน + วันกิจกรรม (ธีมพื้นหลังเทศกาลยังใช้ช่วง from–to ตามเดิม · ทดลองด้วย ?fest= แสดงเสมอ)
+        const fxShowRoom = () => { if (!FEST_ROOM) return false; if (new URLSearchParams(location.search).get('fest')) return true;
+            const d = FEST_ROOM.day, t = fxToday(); if (!d) return true;
+            const p = d.split('-').map(Number), from = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 2)).toISOString().slice(0, 10);
+            return t >= from && t <= d; };
+        if (!fxShowRoom()) { c.classList.add('hidden'); return; }   // ช่วงปกติไม่แสดงการ์ด (ห้องพูดคุยยังเข้าได้จากเมนู)
         c.classList.remove('hidden');
         document.getElementById('frKicker').textContent = FEST_ROOM ? 'กิจกรรมออนไลน์ · LIVE' : 'ห้องพูดคุย · LIVE';
         document.getElementById('frBtn').textContent = FEST_ROOM ? 'เข้าร่วมกิจกรรม' : 'เข้าห้องพูดคุย';
@@ -3055,7 +3060,8 @@
         document.getElementById('frEmoji').textContent = loy ? '🪷' : xm ? '⛄' : '🕯️';
         document.getElementById('frTitle').textContent = loy ? 'ลอยกระทงออนไลน์' : xm ? 'ปั้นตุ๊กตาหิมะ' : FEST_ROOM.title;
         document.getElementById('frDesc').textContent = loy ? 'ลอยกระทงพร้อมเพื่อนๆ แชทสด ถ่ายรูปเก็บไว้' : xm ? 'ปั้นตุ๊กตาหิมะ แต่งหมวก-ผ้าพันคอ ใต้ต้นคริสต์มาสกับเพื่อนๆ' : 'เวียนเทียนรอบพระเจดีย์ 3 รอบพร้อมเพื่อนๆ';
-        const dt = FEST_ROOM.from ? fxThDate(FEST_ROOM.from) + (FEST_ROOM.to && FEST_ROOM.to !== FEST_ROOM.from ? ' – ' + fxThDate(FEST_ROOM.to) : '') : '';
+        const dd = FEST_ROOM.day ? FEST_ROOM.day.split('-').map(Number) : null, w0 = dd ? new Date(Date.UTC(dd[0], dd[1] - 1, dd[2] - 2)).toISOString().slice(0, 10) : FEST_ROOM.from, w1 = FEST_ROOM.day || FEST_ROOM.to;   // ช่วงที่การ์ดแสดง (ก่อน 2 วัน + วันกิจกรรม)
+        const dt = w0 ? fxThDate(w0) + (w1 && w1 !== w0 ? ' – ' + fxThDate(w1) : '') : '';
         document.getElementById('frDate').classList.toggle('hidden', !dt); document.querySelector('#frDate span').textContent = dt;
     }
     // ===== การ์ดประชาสัมพันธ์: อ่านจาก news.json (แสดงเฉพาะช่วง from–to · กดปิดแล้วจำไว้ต่อข่าว) =====
