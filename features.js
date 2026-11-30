@@ -286,6 +286,7 @@
         sheetOpen('ประกาศ', 'ข่าวประชาสัมพันธ์ทั้งหมด รวมย้อนหลัง', 'fa-bullhorn');
         let items = [];
         try { const j = await (await fetch('news.json?d=' + today() + '-' + new Date().getHours(), { cache: 'no-cache' })).json(); items = j.items || []; } catch (e) { items = (typeof NEWS_ITEMS !== 'undefined' ? NEWS_ITEMS : []); }
+        items = (appState.news || []).concat(items);   // + ประกาศที่แอดมินลงจาก Wallet
         const d = today(), C = { important: 'border-red-200', good: 'border-emerald-200', info: 'border-sky-200' };
         const L = items.filter(n => n && n.id && n.title && (!n.from || n.from <= d)).sort((a, b) => String(b.from || '').localeCompare(String(a.from || '')));
         body(L.length ? L.map(n => { const exp = n.to && n.to < d;
@@ -297,6 +298,62 @@
                 + (/^https:\/\//.test(n.link || '') ? '<a href="' + esc(n.link) + '" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-red-600"><i class="fa-solid fa-arrow-up-right-from-square"></i> ' + esc(n.linkText || 'อ่านเพิ่มเติม') + '</a>' : '')
                 + '</div></div></div>'; }).join('')
             : '<p class="text-center text-gray-400 py-8"><i class="fa-solid fa-bullhorn text-2xl"></i><br>ยังไม่มีประกาศ</p>');
+    };
+
+    // ======================= ประชาสัมพันธ์ (แอดมินลงข่าว) =======================
+    const NW = { list: [], today: '' };
+    const NW_LV = { important: ['สำคัญ', 'bg-red-100 text-red-700'], info: ['ทั่วไป', 'bg-sky-100 text-sky-700'], good: ['ข่าวดี', 'bg-emerald-100 text-emerald-700'] };
+    const NW_FOR = { all: 'ทุกคน', sales: 'ฝ่ายขาย', staff: 'พนักงานทั่วไป', mgmt: 'ผู้บริหาร/แอดมิน' };
+    window.openNewsAdmin = async () => {
+        sheetOpen('ประชาสัมพันธ์', 'ลงข่าวแจ้งพนักงาน — ขึ้นการ์ดหน้าหลัก + เมนูประกาศ', 'fa-newspaper');
+        try { const d = await call({ wl: 'nw_list' }); NW.list = d.items || []; NW.today = d.today; } catch (e) { return body(errBox(e.message)); }
+        nwRender();
+    };
+    function nwRender() {
+        body('<button type="button" onclick="nwEdit()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow"><i class="fa-solid fa-plus"></i> ลงประกาศใหม่</button>'
+            + (NW.list.length ? NW.list.map((n, i) => { const live = (!n.from || n.from <= NW.today) && (!n.to || NW.today <= n.to), lv = NW_LV[n.level] || NW_LV.info;
+                return '<div class="rounded-2xl border ' + (live ? 'border-gray-200' : 'border-gray-200 opacity-60') + ' p-3"><div class="flex justify-between gap-2"><div class="min-w-0 flex gap-2"><span class="text-xl leading-none">' + esc(n.icon || '📢') + '</span><div class="min-w-0"><p class="font-bold text-sm">' + esc(n.title) + (n.pin ? ' <i class="fa-solid fa-thumbtack text-red-500 text-[10px]"></i>' : '') + '</p>'
+                    + '<p class="text-[11px] text-gray-500">' + (n.from ? thd(n.from) : '') + (n.to ? ' – ' + thd(n.to) : ' · ไม่มีวันหมด') + ' · ' + (NW_FOR[n.for] || 'ทุกคน') + (n.branches && n.branches.length ? ' · สาขา ' + esc(n.branches.join(', ')) : '') + '</p>'
+                    + '<p class="text-[10px] text-gray-400">โดย ' + esc(n.by || '-') + ' · ' + esc(String(n.at || '').slice(0, 16)) + '</p></div></div>'
+                    + '<span class="shrink-0 h-fit text-[10px] font-bold px-2 py-0.5 rounded-full ' + (live ? lv[1] : 'bg-gray-100 text-gray-500') + '">' + (live ? lv[0] : n.from > NW.today ? 'ตั้งเวลาไว้' : 'หมดอายุ') + '</span></div>'
+                    + '<div class="flex justify-end gap-4 mt-2 text-[11px] font-bold"><button type="button" onclick="nwEdit(' + i + ')" class="text-sky-600">แก้ไข</button><button type="button" onclick="nwDel(' + i + ')" class="text-red-600">ลบ</button></div></div>'; }).join('')
+            : '<p class="text-center text-gray-400 py-6">ยังไม่มีประกาศที่ลงจาก Wallet</p>')
+            + '<p class="text-[10px] text-gray-400">ประกาศแสดงบนหน้าหลักตามช่วงวันที่ · พนักงานกดปิดได้ (ยกเว้นปักหมุด) · ดูย้อนหลังได้ที่เมนู "ประกาศ" · เก็บที่แท็บ News ในชีต Wallet</p>');
+    }
+    window.nwEdit = i => {
+        const n = i === undefined ? { title: '', body: '', icon: '📢', level: 'info', from: NW.today, to: '', for: 'all', branches: [], link: '', linkText: '', img: '', pin: false } : NW.list[i];
+        const f = (id, label, val, type, ph) => '<label class="block"><span class="text-xs font-bold text-gray-700">' + label + '</span><input id="nw_' + id + '" type="' + (type || 'text') + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900"></label>';
+        const chips = (name, opts, cur) => '<div class="flex flex-wrap gap-1.5" data-g="' + name + '">' + Object.keys(opts).map(k => '<button type="button" data-v="' + k + '" onclick="nwPick(\'' + name + '\', \'' + k + '\')" class="px-3 py-1.5 rounded-full text-xs font-bold border ' + (k === cur ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200') + '">' + opts[k] + '</button>').join('') + '</div>';
+        NW.edit = { level: n.level || 'info', for: n.for || 'all' };
+        body('<button type="button" onclick="nwBack()" class="text-xs font-bold text-gray-500"><i class="fa-solid fa-chevron-left"></i> กลับรายการ</button>'
+            + '<h3 class="font-bold">' + (i === undefined ? 'ลงประกาศใหม่' : 'แก้ไขประกาศ') + '</h3>'
+            + '<div class="grid grid-cols-[64px_1fr] gap-2">' + f('icon', 'ไอคอน', n.icon, 'text', '📢') + f('title', 'หัวข้อ *', n.title, 'text', 'เช่น วันหยุดสิ้นปี 2569') + '</div>'
+            + '<label class="block"><span class="text-xs font-bold text-gray-700">รายละเอียด</span><textarea id="nw_body" rows="4" maxlength="1500" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900" placeholder="ข้อความที่ต้องการแจ้ง">' + esc(n.body || '') + '</textarea></label>'
+            + '<div><p class="text-xs font-bold text-gray-700 mb-1">ระดับ</p>' + chips('level', { important: '🔴 สำคัญ', info: '🔵 ทั่วไป', good: '🟢 ข่าวดี' }, NW.edit.level) + '</div>'
+            + '<div class="grid grid-cols-2 gap-2">' + f('from', 'แสดงตั้งแต่', n.from, 'date') + f('to', 'ถึง (ไม่ใส่ = ไม่หมด)', n.to, 'date') + '</div>'
+            + '<div><p class="text-xs font-bold text-gray-700 mb-1">ให้ใครเห็น</p>' + chips('for', NW_FOR, NW.edit.for) + '</div>'
+            + f('branches', 'เฉพาะสาขา (ว่าง = ทุกสาขา · คั่นด้วย ,)', (n.branches || []).join(', '), 'text', 'เช่น NT, KK')
+            + '<div class="grid grid-cols-2 gap-2">' + f('link', 'ลิงก์ (https://…)', n.link, 'url') + f('linkText', 'ข้อความปุ่ม', n.linkText, 'text', 'อ่านเพิ่มเติม') + '</div>'
+            + f('img', 'ลิงก์รูป (https://… ไม่ใส่ได้)', n.img, 'url')
+            + '<label class="flex items-center gap-2 text-sm"><input id="nw_pin" type="checkbox" class="w-4 h-4 accent-red-600" ' + (n.pin ? 'checked' : '') + '> ปักหมุด (พนักงานกดปิดไม่ได้)</label>'
+            + '<label class="flex items-center gap-2 text-sm"><input id="nw_notify" type="checkbox" class="w-4 h-4 accent-red-600" ' + (i === undefined ? 'checked' : '') + '> แจ้งเตือนเข้ามือถือพนักงาน</label>'
+            + '<button id="nwSave" type="button" onclick="nwSave(' + (i === undefined ? '' : i) + ')" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow"><i class="fa-solid fa-paper-plane"></i> เผยแพร่ประกาศ</button>');
+    };
+    window.nwPick = (g, v) => { NW.edit[g] = v; $('fxSheetBody').querySelectorAll('[data-g="' + g + '"] button').forEach(b => { const on = b.dataset.v === v; b.className = 'px-3 py-1.5 rounded-full text-xs font-bold border ' + (on ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200'); }); };
+    window.nwBack = () => nwRender();
+    window.nwSave = async i => {
+        const n = i === undefined || i === '' ? null : NW.list[i], v = id => ($('nw_' + id).value || '').trim();
+        const q = { wl: 'nw_save', id: n ? n.id : '', title: v('title'), body: $('nw_body').value, icon: v('icon'), level: NW.edit.level, for: NW.edit.for, from: v('from'), to: v('to'), branches: v('branches'), link: v('link'), linkText: v('linkText'), img: v('img'), pin: $('nw_pin').checked, notify: $('nw_notify').checked };
+        if (!q.title) return Swal.fire('ใส่หัวข้อประกาศ', '', 'warning');
+        const b = $('nwSave'); b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        try { const r = await call(q); Swal.fire({ icon: 'success', title: 'เผยแพร่แล้ว', text: q.notify ? 'แจ้งเตือนเข้ามือถือ ' + num(r.pushed || 0) + ' เครื่อง' : '', timer: 1800, showConfirmButton: false }); fetchUserData(true).catch(() => { }); openNewsAdmin(); }
+        catch (e) { Swal.fire('ไม่สำเร็จ', e.message, 'error'); b.disabled = false; b.innerHTML = '<i class="fa-solid fa-paper-plane"></i> เผยแพร่ประกาศ'; }
+    };
+    window.nwDel = async i => {
+        const n = NW.list[i]; if (!n) return;
+        const r = await Swal.fire({ icon: 'warning', title: 'ลบประกาศนี้?', text: n.title + ' — จะไม่แสดงในแอปอีก (ข้อมูลยังเก็บในชีต)', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
+        if (!r.isConfirmed) return;
+        try { await call({ wl: 'nw_del', id: n.id }); fetchUserData(true).catch(() => { }); openNewsAdmin(); } catch (e) { Swal.fire('ไม่สำเร็จ', e.message, 'error'); }
     };
 
     // ======================= สิทธิ์ผู้ใช้ PBD Users =======================

@@ -2277,6 +2277,11 @@
             fbMsg = firebase.messaging();
             fbMsg.onMessage(p => { const d = (p && p.data) || {};
                 if (d.kind === 'commission') { showCash(+d.amount, +d.total); fetchUserData(true); }
+                else if (d.kind === 'news') {   // ประกาศใหม่ ขณะเปิดแอปอยู่
+                    try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
+                    fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
+                        confirmButtonText: 'อ่าน', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openNewsArchive(); }));
+                }
                 else if (d.kind === 'task') {   // งานใหม่ / ความคืบหน้างาน ขณะเปิดแอปอยู่
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
@@ -2355,13 +2360,14 @@
         /** เปิดจากการแจ้งเตือน: กิจกรรม → เลื่อนไปที่การ์ดกิจกรรม · สิทธิประโยชน์ → เปิดหน้าแลกคูปอง */
         function openFromNotice(kind) {
             if (kind === 'task') { try { openTasks(); } catch (e) { } }
+            else if (kind === 'news') { try { openNewsArchive(); } catch (e) { } }
             else if (kind === 'reward') { try { openSection('rewardsModal'); } catch (e) { } }
             else if (kind === 'coupon') { try { openSection('rewardsModal'); switchRewardTab('myCoupons'); } catch (e) { } }   // คูปองของฉัน (ใช้แล้ว / ใกล้หมดอายุ)
             else if (kind === 'event') { const b = $id('eventsBox'); if (b && !b.classList.contains('hidden')) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         }
         function noticeFromUrl() {
             const k = new URLSearchParams(location.search).get('open');
-            if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
+            if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task' || k === 'news') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
         }
         function cashFromUrl() {
             const c = +new URLSearchParams(location.search).get('cash');
@@ -2424,13 +2430,14 @@
             { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
             { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
+            { id: 'newsadmin', label: 'ประชาสัมพันธ์', icon: 'fa-newspaper', run: 'openNewsAdmin()', show: R => R.allAdmin || R.aaAdmin },   // แอดมินลงข่าวแจ้งพนักงาน
             { id: 'coinset', label: 'ตั้งค่า PBD Coin', icon: 'fa-coins', run: 'openCoinRate()', show: R => R.mgmt && R.allAdmin },   // 1 พ้อย = กี่ Coin
             { id: 'ptadmin', label: 'พ้อย Award', icon: 'fa-trophy', run: "openAdminPage('admin-points.html')", show: R => R.allAdmin },
             { id: 'pos', label: 'PBD POS', icon: 'fa-cash-register', run: 'openPos()', show: () => true },   // ทุกคนเห็น — สิทธิ์แยกตอนเข้าสู่ระบบ POS
             { id: 'meowex', label: 'MeowEX', icon: 'fa-receipt', run: 'openMeowEx()', show: R => R.mgmt || R.staff || R.mgr || R.exec || R.allAdmin },   // ซ่อนจากฝ่ายขายและหัวหน้าทีม (ผู้จัดการ/บริหาร/พนักงานทั่วไป/แอดมิน เห็น)   // ระบบเบิกค่าใช้จ่าย Meow Meow Expenses
             { id: 'facescan', label: 'สแกนหน้านอกพื้นที่', icon: 'fa-user-check', run: 'openFaceScan()', show: R => R.fieldLead },
             { id: 'stock', label: 'PBD Stock', icon: 'fa-boxes-stacked', run: 'openStock()', show: () => true },
-            { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof NEWS_ITEMS !== 'undefined' ? NEWS_ITEMS : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
+            { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof allNews === 'function' ? allNews() : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
             { id: 'sop', label: 'คู่มือ/เอกสาร', icon: 'fa-book-open', run: "soonMenu('คู่มือ/เอกสาร', 'เชื่อมกับระบบคู่มือองค์กร PBD SOP')", soon: 1, show: () => true },
             { id: 'demo', label: 'PBD Demo', icon: 'fa-person-chalkboard', run: "soonMenu('PBD Demo', 'พนักงานส่งงานสาธิต · หัวหน้าทีมตรวจสาธิต')", soon: 1, show: () => true },
             { id: 'award', label: 'PBD Award', icon: 'fa-trophy', run: 'openAward()', dark: 1, badge: () => ({ t: 'NEW', c: 'bg-amber-400 text-black' }), show: () => true },
@@ -2480,7 +2487,7 @@
             else fillMenu($id('quickMenu'), all, R, v);
         }
         // เมนูที่เป็นงานจัดการระบบ (แสดงในแท็บ "จัดการ" ของผู้ดูแลระบบ)
-        const ADMIN_MENU = { evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
@@ -3074,6 +3081,8 @@
     }
     // ===== การ์ดประชาสัมพันธ์: อ่านจาก news.json (แสดงเฉพาะช่วง from–to · กดปิดแล้วจำไว้ต่อข่าว) =====
     let NEWS_ITEMS = [];
+    /** ข่าวทั้งหมด = news.json (GitHub) + ประกาศที่แอดมินลงจาก Wallet (แท็บ News) */
+    function allNews() { return (appState.news || []).concat(NEWS_ITEMS); }
     const newsSeen = () => { try { return JSON.parse(localStorage.getItem('pbdNewsHide') || '[]'); } catch (e) { return []; } };
     async function loadNews() {
         try {
@@ -3086,7 +3095,7 @@
     function renderNews() {
         const box = document.getElementById('newsBox'); if (!box) return;
         const d = fxToday(), hide = newsSeen(), md = appState.mode === 'mgmt' ? 'mgmt' : appState.mode === 'staff' ? 'staff' : 'sales', br = String(appState.branch || '').toUpperCase();
-        const list = NEWS_ITEMS.filter(n => n && n.id && n.title && (!n.from || n.from <= d) && (!n.to || d <= n.to) && (n.pin || hide.indexOf(n.id) < 0)
+        const list = allNews().filter(n => n && n.id && n.title && (!n.from || n.from <= d) && (!n.to || d <= n.to) && (n.pin || hide.indexOf(n.id) < 0)
             && (!n.for || n.for === 'all' || String(n.for).split(/[ ,|]+/).indexOf(md) >= 0)
             && (!n.branches || !n.branches.length || !appState.loaded || n.branches.map(x => String(x).toUpperCase()).indexOf(br) >= 0));
         box.classList.toggle('hidden', !list.length);
@@ -3137,6 +3146,6 @@
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
     loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
-    <script src="features.js?v=2"></script>
+    <script src="features.js?v=3"></script>
 </body>
 </html>
