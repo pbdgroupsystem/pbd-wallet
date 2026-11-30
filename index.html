@@ -2439,7 +2439,7 @@
             { id: 'stock', label: 'PBD Stock', icon: 'fa-boxes-stacked', run: 'openStock()', show: () => true },
             { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof allNews === 'function' ? allNews() : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
             { id: 'sop', label: 'คู่มือ/เอกสาร', icon: 'fa-book-open', run: "soonMenu('คู่มือ/เอกสาร', 'เชื่อมกับระบบคู่มือองค์กร PBD SOP')", soon: 1, show: () => true },
-            { id: 'demo', label: 'PBD Demo', icon: 'fa-person-chalkboard', run: "soonMenu('PBD Demo', 'พนักงานส่งงานสาธิต · หัวหน้าทีมตรวจสาธิต')", soon: 1, show: () => true },
+            { id: 'demo', label: R => demoReviewer(R) ? 'ตรวจสาธิต' : 'PBD Demo', icon: 'fa-person-chalkboard', run: 'openDemo()', show: R => !R.staff || R.baAdmin || R.mgmt },   // พนักงานขาย: ส่งสาธิต · หัวหน้าทีม/ผู้จัดการ/แอดมินสาขา/ผู้บริหาร: ตรวจสาธิต
             { id: 'award', label: 'PBD Award', icon: 'fa-trophy', run: 'openAward()', dark: 1, badge: () => ({ t: 'NEW', c: 'bg-amber-400 text-black' }), show: () => true },
             { id: 'rewards', label: 'แลกสิทธิประโยชน์', icon: 'fa-gift', run: "openSection('rewardsModal')", sig: () => (appState.catalog || []).map(c => c.rewardId).join('|'), badge: R => R.mgmt ? null : { t: 'HOT', c: 'bg-amber-500 text-white' }, show: () => true }
         ];
@@ -2487,6 +2487,14 @@
             else fillMenu($id('quickMenu'), all, R, v);
         }
         // เมนูที่เป็นงานจัดการระบบ (แสดงในแท็บ "จัดการ" ของผู้ดูแลระบบ)
+        // PBD Demo: พนักงานขายส่งสาธิต · ผู้ตรวจ = หัวหน้าทีม ผู้จัดการสาขา แอดมินสาขา ผู้บริหาร/ผู้ดูแลระบบ
+        const DEMO_URL = 'https://liff.line.me/2012225566-a27Tzofk', DEMO_ADMIN_URL = 'https://liff.line.me/2012225566-a27Tzofk/admin.html';
+        function demoReviewer(R) { R = R || menuRights(); return !!(R.fieldLead || R.mgr || R.baAdmin || R.mgmt || R.allAdmin); }
+        function openDemo() {
+            const url = demoReviewer() ? DEMO_ADMIN_URL : DEMO_URL;
+            try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
+            location.href = url;
+        }
         const ADMIN_MENU = { newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
