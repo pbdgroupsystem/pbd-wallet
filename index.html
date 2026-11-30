@@ -1184,10 +1184,26 @@
             if (adminOnly()) return;
             const rq = appState.overview.requests || [];
             Swal.fire({ title: 'คำขอรอดำเนินการ', confirmButtonColor: '#dc2626', confirmButtonText: 'ปิด',
-                html: rq.length ? '<div class="text-left space-y-2 max-h-[60vh] overflow-y-auto">' + rq.map(r => `<div class="p-2.5 rounded-xl border border-gray-200 text-xs">
+                html: rq.length ? '<div class="text-left space-y-2 max-h-[60vh] overflow-y-auto">' + rq.map((r, i) => `<div class="p-2.5 rounded-xl border border-gray-200 text-xs">
                     <div class="flex justify-between"><strong>${esc(r.type)}</strong><span class="text-gray-400">${esc(r.date)}</span></div>
-                    <div class="text-gray-700">${esc(r.name)} (${esc(r.empId)})</div><div class="text-gray-500 mt-0.5 break-words">${esc(r.detail)}</div></div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">จัดการได้ที่ชีต Wallet แท็บ Requests</p>'
+                    <div class="text-gray-700">${esc(r.name)} (${esc(r.empId)})</div><div class="text-gray-500 mt-0.5 break-words">${esc(r.detail)}</div>
+                    ${r.type === 'ขอลงทะเบียน' && r.sub ? `<div class="flex gap-2 mt-2"><button onclick="regDecide(${i}, true)" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-check"></i> อนุมัติ</button><button onclick="regDecide(${i}, false)" class="flex-1 py-1.5 rounded-lg bg-gray-200 text-gray-700 font-bold">ไม่อนุมัติ</button></div>` : ''}</div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">ขอลงทะเบียน: อนุมัติแล้วได้สิทธิ์เริ่มต้นตามตำแหน่ง ปรับต่อได้ที่ชีต LINE-Log แท็บ PBD Users · คำขออื่นจัดการที่ชีต Wallet แท็บ Requests</p>'
                     : '<p class="text-sm text-gray-500">ไม่มีคำขอค้าง</p>' });
+        }
+        /** อนุมัติ / ไม่อนุมัติคำขอลงทะเบียน (ผู้ดูแลระบบ·ผู้บริหาร) */
+        async function regDecide(i, ok) {
+            const r = ((appState.overview || {}).requests || [])[i]; if (!r) return;
+            const c = await Swal.fire({ title: ok ? 'อนุมัติการลงทะเบียน?' : 'ไม่อนุมัติคำขอนี้?',
+                html: `<p class="text-sm font-bold">${esc(r.name)} (${esc(r.empId)})</p><p class="text-xs text-gray-500 mt-1">${esc(r.detail)}</p>`,
+                showCancelButton: true, confirmButtonText: ok ? 'อนุมัติ' : 'ไม่อนุมัติ', cancelButtonText: 'ย้อนกลับ', confirmButtonColor: '#dc2626' });
+            if (!c.isConfirmed) return openRequests();
+            Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const j = await api({ wl: ok ? 'reg_ok' : 'reg_no', sub: r.sub });
+                if (!j.ok) return apiError(j);
+                await fetchUserData(true);
+                Swal.fire(ok ? 'อนุมัติแล้ว' : 'บันทึกแล้ว', ok ? esc(r.name) + ' เข้าใช้งานได้แล้ว · ตำแหน่ง ' + esc(j.position || '-') : 'แจ้งผลเป็น "ไม่อนุมัติ" แล้ว', 'success');
+            } catch (e) { apiError(null); }
         }
         function openPendingAll() {
             if (adminOnly()) return;
@@ -1613,7 +1629,7 @@
                 const d = await api(Object.assign(fresh ? { wl: 'me', fresh: 1 } : { wl: 'me' }, appState.pictureUrl ? { pic: appState.pictureUrl } : {}));   // ส่งรูปโปรไฟล์ LINE ไปเก็บ (ใช้แสดงใน Chart รางวัล)
                 setSyncing(false);
                 if (d.ok) { try { localStorage.setItem(ME_KEY(), JSON.stringify(d)); } catch (e) { } }
-                if (d.notRegistered) { appState.loaded = true; showRegister(d.lineUserId); return; }
+                if (d.notRegistered) { appState.loaded = true; showRegister(d.lineUserId, d.pending); return; }
                 if (d.authFail && relogin()) return;
                 if (!d.ok) { appState.loaded = true; apiError(d, 'โหลดข้อมูลไม่สำเร็จ'); return; }
                 try { sessionStorage.removeItem('PBD_RELOGIN'); } catch (e) {}
@@ -1700,25 +1716,46 @@
             try { if (appState.loaded && appState.name && appState.empId !== '–') localStorage.setItem('PBD_EV_ME', JSON.stringify({ name: String(appState.nick || appState.name).trim().split(/\s+/)[0], emp: appState.empId })); } catch (e) { }   // ชื่อที่ใช้ในห้องกิจกรรม
             setProfilePic(); renderMode(); renderEvents(); updateDashboardUI(); renderActivityList(); renderCouponsAndCatalog(); renderAccountView(); updateProfileView(); renderQuickItems(); renderMenus();
         }
-        function showRegister(lineUserId) {
+        /** เข้าใช้งานครั้งแรก (LINE ยังไม่ผูกกับพนักงาน): กรอกรหัสพนักงาน → ระบบแสดงชื่อ/สาขาจากระบบสแกนหน้าให้ยืนยัน → ส่งคำขอ → รอผู้ดูแลระบบอนุมัติ */
+        function showRegister(lineUserId, pending) {
             $id('userName').innerText = lineDisplayName || 'ยังไม่ได้ลงทะเบียน';
+            if (pending) {
+                Swal.fire({ icon: 'info', title: 'รอผู้ดูแลระบบอนุมัติ',
+                    html: '<p class="text-sm text-gray-600">ส่งคำขอลงทะเบียนแล้ว เมื่อได้รับอนุมัติจะเข้าใช้งานได้ทันที</p>',
+                    confirmButtonText: 'ตรวจสอบอีกครั้ง', confirmButtonColor: '#dc2626', allowOutsideClick: false }).then(() => fetchUserData(true));
+                return;
+            }
             Swal.fire({
-                title: 'ยังไม่ได้ลงทะเบียนพนักงาน',
-                html: `<p class="text-xs text-gray-600 mb-2">กรอกรหัสพนักงาน ระบบจะส่งคำขอให้ผู้ดูแลระบบเปิดใช้งาน</p>
-                       <input id="regEmp" class="swal2-input text-sm" inputmode="numeric" placeholder="รหัสพนักงาน เช่น 2012">
-                       <input id="regName" class="swal2-input text-sm" placeholder="ชื่อ-นามสกุล">
-                       <p class="text-[10px] text-gray-400 mt-2">LINE ID: ${esc(lineUserId)}</p>`,
-                confirmButtonText: 'ส่งคำขอ', confirmButtonColor: '#dc2626', showCancelButton: true, cancelButtonText: 'ปิด',
-                preConfirm: () => {
-                    const empId = $id('regEmp').value.trim(), name = $id('regName').value.trim();
+                title: 'ลงทะเบียนเข้าใช้งาน',
+                html: `<p class="text-xs text-gray-600 mb-2">บัญชี LINE นี้ยังไม่ได้ผูกกับพนักงาน — กรอกรหัสพนักงานของคุณ (รหัสเดียวกับระบบสแกนหน้า)</p>
+                       <input id="regEmp" class="swal2-input text-sm" inputmode="numeric" placeholder="รหัสพนักงาน เช่น 2012">`,
+                confirmButtonText: 'ถัดไป', confirmButtonColor: '#dc2626', showCancelButton: true, cancelButtonText: 'ปิด',
+                allowOutsideClick: false, showLoaderOnConfirm: true,
+                preConfirm: async () => {
+                    const empId = $id('regEmp').value.trim();
                     if (!/^\d{1,6}$/.test(empId)) { Swal.showValidationMessage('กรอกรหัสพนักงานเป็นตัวเลข'); return false; }
-                    return { empId, name };
+                    try {
+                        const j = await api({ wl: 'register', preview: 1, empId: empId });
+                        if (j.pending) return { pending: true };
+                        if (!j.ok) { Swal.showValidationMessage(esc(j.error || 'ตรวจรหัสไม่สำเร็จ')); return false; }
+                        return j;
+                    } catch (e) { Swal.showValidationMessage('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); return false; }
                 }
             }).then(async r => {
                 if (!r.isConfirmed) return;
+                if (r.value.pending) return showRegister(lineUserId, true);
+                const p = r.value;
+                const c = await Swal.fire({ title: 'ใช่คุณหรือไม่?',
+                    html: `<div class="text-left text-sm space-y-1 p-3 rounded-xl bg-gray-50"><div>รหัสพนักงาน <strong>${esc(p.empId)}</strong></div><div>ชื่อ <strong>${esc(p.name)}</strong></div><div>สาขา <strong>${esc(p.branch || '-')}</strong></div></div>
+                           <p class="text-[11px] text-gray-500 mt-2">กดยืนยันเพื่อส่งคำขอ ผู้ดูแลระบบจะตรวจสอบและอนุมัติ</p>`,
+                    showCancelButton: true, confirmButtonText: 'ใช่ ยืนยัน', cancelButtonText: 'ไม่ใช่', confirmButtonColor: '#dc2626', allowOutsideClick: false });
+                if (!c.isConfirmed) return showRegister(lineUserId);
                 Swal.fire({ title: 'กำลังส่งคำขอ…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                try { const j = await api({ wl: 'register', empId: r.value.empId, name: r.value.name, lineName: lineDisplayName }); j.ok ? Swal.fire('ส่งคำขอแล้ว', 'รอผู้ดูแลระบบเปิดใช้งาน แล้วเปิดหน้านี้ใหม่', 'success') : apiError(j); }
-                catch (e) { apiError(null); }
+                try {
+                    const j = await api({ wl: 'register', empId: p.empId, lineName: lineDisplayName });
+                    if (j.ok) showRegister(lineUserId, true);
+                    else Swal.fire('ส่งคำขอไม่สำเร็จ', esc(j.error || ''), 'error').then(() => showRegister(lineUserId));
+                } catch (e) { apiError(null); }
             });
         }
 
