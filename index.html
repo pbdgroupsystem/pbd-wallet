@@ -1278,10 +1278,26 @@
                 html: rq.length ? '<div class="text-left space-y-2 max-h-[60vh] overflow-y-auto">' + rq.map((r, i) => `<div class="p-2.5 rounded-xl border border-gray-200 text-xs">
                     <div class="flex justify-between"><strong>${esc(r.type)}</strong><span class="text-gray-400">${esc(r.date)}</span></div>
                     <div class="text-gray-700">${esc(r.name)} (${esc(r.empId)})</div><div class="text-gray-500 mt-0.5 break-words">${esc(r.detail)}</div>
-                    ${r.type === 'ขอลงทะเบียน' && r.sub ? `<div class="flex gap-2 mt-2"><button onclick="regDecide(${i}, true)" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-check"></i> อนุมัติ</button><button onclick="regDecide(${i}, false)" class="flex-1 py-1.5 rounded-lg bg-gray-200 text-gray-700 font-bold">ไม่อนุมัติ</button></div>` : ''}</div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">ขอลงทะเบียน: อนุมัติแล้วได้สิทธิ์เริ่มต้นตามตำแหน่ง ปรับต่อได้ที่ชีต LINE-Log แท็บ PBD Users · คำขออื่นจัดการที่ชีต Wallet แท็บ Requests</p>'
+                    ${r.type === 'ขอลงทะเบียน' && r.sub ? `<div class="flex gap-2 mt-2"><button onclick="regDecide(${i}, true)" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-check"></i> อนุมัติ</button><button onclick="regDecide(${i}, false)" class="flex-1 py-1.5 rounded-lg bg-gray-200 text-gray-700 font-bold">ไม่อนุมัติ</button></div>` : ''}
+                    ${r.type === 'ไม่สแกนหน้า' && r.sub ? `<div class="flex gap-2 mt-2"><button onclick="nsDecide(${i}, true)" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-user-slash"></i> ลบ LINE</button><button onclick="nsDecide(${i}, false)" class="flex-1 py-1.5 rounded-lg bg-gray-200 text-gray-700 font-bold">ยังทำงานอยู่ · เก็บไว้</button></div>` : ''}</div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">ขอลงทะเบียน: อนุมัติแล้วได้สิทธิ์เริ่มต้นตามตำแหน่ง ปรับต่อได้ที่ชีต LINE-Log แท็บ PBD Users · ไม่สแกนหน้า: ลบ LINE แล้วต้องลงทะเบียนใหม่ถ้ากลับมาใช้งาน · คำขออื่นจัดการที่ชีต Wallet แท็บ Requests</p>'
                     : '<p class="text-sm text-gray-500">ไม่มีคำขอค้าง</p>' });
         }
         /** อนุมัติ / ไม่อนุมัติคำขอลงทะเบียน (ผู้ดูแลระบบ·ผู้บริหาร) */
+        /** คำขอ "ไม่สแกนหน้า" (ระบบตรวจทุกวัน): ลบ LINE ออกจาก PBD Users / เก็บไว้ */
+        async function nsDecide(i, del) {
+            const r = ((appState.overview || {}).requests || [])[i]; if (!r) return;
+            const c = await Swal.fire({ title: del ? 'ลบ LINE ของพนักงานคนนี้?' : 'เก็บไว้ (ยังทำงานอยู่)?',
+                html: `<p class="text-sm font-bold">${esc(r.name)} (${esc(r.empId)})</p><p class="text-xs text-gray-500 mt-1">${esc(r.detail)}</p>` + (del ? '<p class="text-[11px] text-red-600 mt-2">เข้าระบบไม่ได้ทันที ถ้ากลับมาใช้งานต้องลงทะเบียนใหม่</p>' : ''),
+                showCancelButton: true, confirmButtonText: del ? 'ลบ LINE' : 'เก็บไว้', cancelButtonText: 'ย้อนกลับ', confirmButtonColor: '#dc2626' });
+            if (!c.isConfirmed) return openRequests();
+            Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const j = await api({ wl: del ? 'ns_del' : 'ns_keep', sub: r.sub });
+                if (!j.ok) return apiError(j);
+                await fetchUserData(true);
+                Swal.fire('บันทึกแล้ว', del ? 'ลบ LINE ของ ' + esc(r.name) + ' แล้ว' : 'เก็บ ' + esc(r.name) + ' ไว้ตามเดิม', 'success');
+            } catch (e) { apiError(null); }
+        }
         async function regDecide(i, ok) {
             const r = ((appState.overview || {}).requests || [])[i]; if (!r) return;
             const c = await Swal.fire({ title: ok ? 'อนุมัติการลงทะเบียน?' : 'ไม่อนุมัติคำขอนี้?',
