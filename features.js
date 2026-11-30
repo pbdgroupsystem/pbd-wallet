@@ -44,7 +44,7 @@
     };
 
     // ---------- เมนูลิงก์ภายนอก ----------
-    const STOCK_URL = 'https://script.google.com/macros/s/AKfycbzg7u1yRylCFLkQmyZUK5TkWMltHsgs71V70bDFeJszmAysH3ZkxYPRFk6zkrTVRH6F/exec';   // PBDSTOCK (deployment เดียวกับ POS)
+    const STOCK_URL = 'https://liff.line.me/2012225566-F4pRX5QY';   // PBD Stock (LIFF) — เปิดลิงก์ exec ตรงใน LINE แล้วเจอ "ไม่พบเพจ" กรณีล็อกอิน Google หลายบัญชี
     function openExt(url) {
         try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
         location.href = url;
