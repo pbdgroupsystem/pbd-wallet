@@ -399,6 +399,9 @@
             <button onclick="openFestRoom()" class="fest-btn mt-3 w-full rounded-xl py-3 font-bold text-white shadow flex items-center justify-center gap-2"><i class="fa-solid fa-person-walking-arrow-right"></i> <span id="frBtn">เข้าร่วมกิจกรรม</span></button>
         </section>
 
+        <!-- ===== ประชาสัมพันธ์ (ข่าวสารจาก news.json) ===== -->
+        <section id="newsBox" class="hidden relative z-10 mx-4 mt-1 space-y-3"></section>
+
         <!-- ===== กิจกรรม / ประชุม (แบนเนอร์ + ตอบรับ) ===== -->
         <section id="eventsBox" class="hidden relative z-10 mx-4 mt-1 space-y-3"></section>
 
@@ -1748,7 +1751,7 @@
         }
         function renderAll() {
             try { if (appState.loaded && appState.name && appState.empId !== '–') localStorage.setItem('PBD_EV_ME', JSON.stringify({ name: String(appState.nick || appState.name).trim().split(/\s+/)[0], emp: appState.empId })); } catch (e) { }   // ชื่อที่ใช้ในห้องกิจกรรม
-            setProfilePic(); renderMode(); renderEvents(); updateDashboardUI(); renderActivityList(); renderCouponsAndCatalog(); renderAccountView(); updateProfileView(); renderQuickItems(); renderMenus();
+            setProfilePic(); renderMode(); renderEvents(); updateDashboardUI(); renderActivityList(); renderCouponsAndCatalog(); renderAccountView(); updateProfileView(); renderQuickItems(); renderMenus(); try { if (typeof renderNews === 'function') renderNews(); } catch (e) { }
         }
         function showRegister(lineUserId) {
             $id('userName').innerText = lineDisplayName || 'ยังไม่ได้ลงทะเบียน';
@@ -2766,6 +2769,7 @@
     // การ์ดกิจกรรมออนไลน์ (การ์ดบนสุดของหน้าหลัก): ช่วงเทศกาลที่มีห้องกิจกรรม = ห้องเทศกาล · ช่วงปกติ = ห้องพูดคุย PBD
     function placeFestCard() {
         const c = document.getElementById('festRoomCard'); if (!c) return;
+        if (!FEST_ROOM) { c.classList.add('hidden'); return; }   // ช่วงปกติไม่แสดงการ์ด (ห้องพูดคุยยังเข้าได้จากเมนู)
         c.classList.remove('hidden');
         document.getElementById('frKicker').textContent = FEST_ROOM ? 'กิจกรรมออนไลน์ · LIVE' : 'ห้องพูดคุย · LIVE';
         document.getElementById('frBtn').textContent = FEST_ROOM ? 'เข้าร่วมกิจกรรม' : 'เข้าห้องพูดคุย';
@@ -2782,6 +2786,38 @@
         const dt = FEST_ROOM.from ? fxThDate(FEST_ROOM.from) + (FEST_ROOM.to && FEST_ROOM.to !== FEST_ROOM.from ? ' – ' + fxThDate(FEST_ROOM.to) : '') : '';
         document.getElementById('frDate').classList.toggle('hidden', !dt); document.querySelector('#frDate span').textContent = dt;
     }
+    // ===== การ์ดประชาสัมพันธ์: อ่านจาก news.json (แสดงเฉพาะช่วง from–to · กดปิดแล้วจำไว้ต่อข่าว) =====
+    let NEWS_ITEMS = [];
+    const newsSeen = () => { try { return JSON.parse(localStorage.getItem('pbdNewsHide') || '[]'); } catch (e) { return []; } };
+    async function loadNews() {
+        try {
+            const demo = new URLSearchParams(location.search).get('news') === 'demo';
+            const j = await (await fetch('news.json?d=' + fxToday() + '-' + new Date().getHours(), { cache: 'no-cache' })).json();
+            NEWS_ITEMS = demo ? [Object.assign({}, j['_ตัวอย่าง'] || {}, { id: 'demo', from: '', to: '' })] : (j.items || []);
+        } catch (e) { NEWS_ITEMS = []; }
+        renderNews();
+    }
+    function renderNews() {
+        const box = document.getElementById('newsBox'); if (!box) return;
+        const d = fxToday(), hide = newsSeen(), md = appState.mode === 'mgmt' ? 'mgmt' : appState.mode === 'staff' ? 'staff' : 'sales', br = String(appState.branch || '').toUpperCase();
+        const list = NEWS_ITEMS.filter(n => n && n.id && n.title && (!n.from || n.from <= d) && (!n.to || d <= n.to) && (n.pin || hide.indexOf(n.id) < 0)
+            && (!n.for || n.for === 'all' || String(n.for).split(/[ ,|]+/).indexOf(md) >= 0)
+            && (!n.branches || !n.branches.length || !appState.loaded || n.branches.map(x => String(x).toUpperCase()).indexOf(br) >= 0));
+        box.classList.toggle('hidden', !list.length);
+        const C = { important: ['border-red-200', 'bg-red-50 text-red-600', 'text-red-600'], good: ['border-emerald-200', 'bg-emerald-50 text-emerald-700', 'text-emerald-700'], info: ['border-sky-200', 'bg-sky-50 text-sky-700', 'text-sky-700'] };
+        box.innerHTML = list.map(n => { const c = C[n.level] || C.info, safe = /^https:\/\//.test(n.link || '');
+            return '<div class="news-card bg-white rounded-2xl shadow-md border ' + c[0] + ' p-4 relative overflow-hidden">'
+                + (n.pin ? '' : '<button type="button" onclick="hideNews(\'' + esc(n.id).replace(/'/g, '') + '\')" class="absolute right-2 top-2 w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100" aria-label="ปิดข่าวนี้"><i class="fa-solid fa-xmark"></i></button>')
+                + '<div class="flex items-start gap-3 pr-6"><div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 ' + c[1] + '">' + esc(n.icon || '📢') + '</div>'
+                + '<div class="min-w-0 flex-1"><p class="text-[10px] font-bold tracking-wider uppercase ' + c[2] + '">ประชาสัมพันธ์</p>'
+                + '<h3 class="text-sm font-bold text-gray-900 leading-snug">' + esc(n.title) + '</h3>'
+                + (n.body ? '<p class="text-xs text-gray-600 mt-1 whitespace-pre-line">' + esc(n.body) + '</p>' : '')
+                + (n.to ? '<p class="text-[10px] text-gray-400 mt-1">ถึง ' + fxThDate(n.to) + '</p>' : '') + '</div></div>'
+                + (n.img && /^https:\/\//.test(n.img) ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" class="mt-3 w-full rounded-xl object-cover max-h-56" onerror="this.remove()">' : '')
+                + (safe ? '<a href="' + esc(n.link) + '" target="_blank" rel="noopener" class="mt-3 w-full rounded-xl py-2.5 font-bold text-sm text-white bg-gray-900 hover:bg-black shadow flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-up-right-from-square"></i> ' + esc(n.linkText || 'อ่านเพิ่มเติม') + '</a>' : '')
+                + '</div>'; }).join('');
+    }
+    function hideNews(id) { const h = newsSeen(); if (h.indexOf(id) < 0) h.push(id); try { localStorage.setItem('pbdNewsHide', JSON.stringify(h.slice(-200))); } catch (e) { } renderNews(); }
     let FEST_ROOM = null;
     function openLounge() { location.href = 'event-room.html?type=lounge&room=lounge&title=' + encodeURIComponent('ห้องพูดคุย PBD'); }
     function openFestRoom() { if (!FEST_ROOM) return openLounge(); location.href = 'event-room.html?type=' + FEST_ROOM.type + '&room=' + encodeURIComponent(FEST_ROOM.id) + '&title=' + encodeURIComponent(FEST_ROOM.title); }
@@ -2813,6 +2849,7 @@
     }
     let FX_CFG = { glass: true, glassStyle: 'dark', weatherBg: true };
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
+    loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
 </body>
 </html>
