@@ -1,0 +1,337 @@
+/* PBD Wallet — เมนูเพิ่มเติม (30 พ.ย. 2569)
+ * คาดการณ์ค่าคอม · งาน/มอบหมาย · จัดการกิจกรรม (แท็บ Events) · ประกาศย้อนหลัง · PBD Stock · ตรวจสแกนหน้า
+ * สิทธิ์ผู้ใช้ PBD Users · เมนูเร็วๆ นี้ · จุดแดงบนเมนูที่มีรายการใหม่ · เงินเดือนในการ์ดค่าคอม
+ * ใช้ฟังก์ชันจาก index.html: api, esc, num, baht, $id, appState, Swal, fxToday, fxThDate, menuRights, renderMenus, fetchUserData */
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const thd = d => { try { return fxThDate(d); } catch (e) { return d || ''; } };
+    const today = () => { try { return fxToday(); } catch (e) { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); } };
+    const n2 = x => Math.round(x * 100) / 100;
+
+    // ---------- แผ่นหน้าต่างกลาง (ใช้ร่วมทุกเมนู) ----------
+    const sheet = document.createElement('div');
+    sheet.id = 'fxSheet';
+    sheet.className = 'hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4';
+    sheet.innerHTML = '<div class="relative bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden text-gray-900">'
+        + '<div class="flex items-center gap-2 px-5 pt-4 pb-3 border-b border-gray-100 shrink-0"><div id="fxSheetIcon" class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0"></div>'
+        + '<div class="min-w-0 flex-1"><h2 id="fxSheetTitle" class="text-base font-bold leading-tight truncate"></h2><p id="fxSheetSub" class="text-[11px] text-gray-500 truncate"></p></div>'
+        + '<button type="button" onclick="fxSheetClose()" class="w-9 h-9 rounded-full text-gray-400 hover:text-gray-800 hover:bg-gray-100 shrink-0" aria-label="ปิด"><i class="fa-solid fa-xmark text-lg"></i></button></div>'
+        + '<div id="fxSheetBody" class="overflow-y-auto px-5 py-4 space-y-3"></div></div>';
+    sheet.addEventListener('click', e => { if (e.target === sheet) fxSheetClose(); });
+    document.body.appendChild(sheet);
+    function sheetOpen(title, sub, icon, html) {
+        $('fxSheetTitle').textContent = title; $('fxSheetSub').textContent = sub || '';
+        $('fxSheetIcon').innerHTML = '<i class="fa-solid ' + icon + '"></i>';
+        $('fxSheetBody').innerHTML = html || '<p class="text-center text-gray-400 py-8"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด…</p>';
+        sheet.classList.remove('hidden'); sheet.classList.add('flex'); $('fxSheetBody').scrollTop = 0;
+    }
+    function body(html) { $('fxSheetBody').innerHTML = html; }
+    window.fxSheetClose = () => { sheet.classList.add('hidden'); sheet.classList.remove('flex'); };
+    const errBox = m => '<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">' + esc(m) + '</div>';
+    async function call(q) { const d = await api(q); if (!d || !d.ok) throw new Error((d && (d.error || d.message)) || 'เชื่อมต่อระบบไม่ได้'); return d; }
+
+    // ---------- จุดแดงบนเมนู: จำว่าเห็นข้อมูลชุดไหนแล้ว ----------
+    const SEEN_KEY = 'pbdMenuSeen';
+    const seenAll = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); } catch (e) { return {}; } };
+    window.menuSeenGet = id => seenAll()[id];
+    window.menuSeen = id => {
+        try {
+            const m = (typeof QUICK_MENU !== 'undefined' ? QUICK_MENU : []).find(x => x.id === id); if (!m || !m.sig) return;
+            const s = seenAll(); s[id] = String(m.sig(menuRights()) || ''); localStorage.setItem(SEEN_KEY, JSON.stringify(s));
+            setTimeout(() => { try { renderMenus(); } catch (e) { } }, 50);
+        } catch (e) { }
+    };
+
+    // ---------- เมนูลิงก์ภายนอก ----------
+    const STOCK_URL = 'https://script.google.com/macros/s/AKfycbzg7u1yRylCFLkQmyZUK5TkWMltHsgs71V70bDFeJszmAysH3ZkxYPRFk6zkrTVRH6F/exec';   // PBDSTOCK (deployment เดียวกับ POS)
+    function openExt(url) {
+        try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
+        location.href = url;
+    }
+    window.openStock = () => openExt(STOCK_URL);
+    window.openFsr = () => { if (!appState.fsrUrl) return Swal.fire('ไม่มีสิทธิ์ตรวจ', 'เมนูนี้สำหรับผู้ดูแลระบบและแอดมินสาขาในระบบสแกนหน้า', 'info'); openExt(appState.fsrUrl); };
+    window.soonMenu = (name, what) => Swal.fire({ icon: 'info', title: name + ' — เร็วๆ นี้', text: what + ' · กำลังพัฒนา จะแจ้งให้ทราบเมื่อเปิดใช้งาน', confirmButtonColor: '#6b7280', confirmButtonText: 'รับทราบ' });
+
+    // ---------- เงินเดือนในการ์ดค่าคอม ----------
+    window.renderCommSalary = () => {
+        const box = $('commSalary'); if (!box) return;
+        const sal = Number(appState.salary || 0), comm = Number(appState.commission || 0), bonus = Number(appState.cashBonus || 0);
+        box.innerHTML = sal
+            ? '<div class="grid grid-cols-3 gap-2 text-center">'
+                + '<div class="rounded-xl border border-gray-200 py-2" style="background:rgba(148,163,184,.12)"><p class="text-[10px] text-gray-500">เงินเดือน</p><p class="font-extrabold">฿' + num(sal) + '</p></div>'
+                + '<div class="rounded-xl border border-gray-200 py-2" style="background:rgba(148,163,184,.12)"><p class="text-[10px] text-gray-500">ค่าคอม' + (bonus ? ' + โบนัส' : '') + '</p><p class="font-extrabold text-emerald-600">฿' + num(comm + bonus) + '</p></div>'
+                + '<div class="rounded-xl border border-red-300 py-2" style="background:rgba(239,68,68,.14)"><p class="text-[10px] text-gray-500">รวมก่อนหัก</p><p class="font-extrabold text-red-500">฿' + num(sal + comm + bonus) + '</p></div></div>'
+            : '<button type="button" onclick="switchTab(\'wallet\')" class="w-full text-left text-gray-500"><i class="fa-solid fa-sack-dollar text-emerald-600"></i> ยังไม่ได้กรอกเงินเดือน — <span class="font-bold text-emerald-700 underline">กรอกที่หน้าบัญชี</span> เพื่อดูรายได้รวม</button>';
+    };
+
+    // ======================= คาดการณ์ค่าคอม =======================
+    const CC = { vals: {} };
+    function ccGroups() {
+        const rates = appState.commRates || [], g = {};
+        rates.filter(r => !r.perUnit).forEach(r => (g[r.type] = g[r.type] || []).push(r));
+        Object.keys(g).forEach(k => g[k].sort((a, b) => a.lo - b.lo));
+        return g;
+    }
+    function ccLabel(type) {
+        if (/ขายเอง/.test(type)) return { name: 'พ้อยขายเอง', unit: 'พ้อย' };
+        if (/^ลูกทีม/.test(type)) return { name: 'พ้อยรวม' + type, unit: 'พ้อย' };
+        if (/ทีม/.test(type)) return { name: 'ยอดทีม', unit: 'ตัว' };
+        if (/สาขา/.test(type)) return { name: 'ยอดสาขา', unit: 'ตัว' };
+        return { name: type, unit: '' };
+    }
+    function ccMainType(types) { return ['ยอดสาขา', 'ยอดทีม', 'ขายเอง'].find(t => types.indexOf(t) >= 0) || types[0]; }
+    window.openCommCalc = () => {
+        const g = ccGroups(), types = Object.keys(g);
+        if (!types.length) return Swal.fire('ยังไม่มีตารางเรท', 'ไม่พบเรทค่าคอมของตำแหน่ง ' + (appState.position || '-') + ' ในแท็บ Point_Commission_Rates', 'info');
+        const cur = {}; (appState.commissionLines || []).forEach(l => { if (l.tier !== 'ต่อตัว') cur[l.type] = l.base; });
+        const main = ccMainType(types), order = [main].concat(types.filter(t => t !== main));
+        CC.vals = {}; order.forEach(t => { CC.vals[t] = cur[t] !== undefined ? cur[t] : 0; });
+        const inputs = order.map(t => { const L = ccLabel(t), isMain = t === main;
+            return '<label class="block ' + (isMain ? '' : 'opacity-90') + '"><span class="text-xs font-bold text-gray-700">' + esc(L.name) + (isMain ? ' <span class="text-red-600">(หลัก)</span>' : '') + '</span>'
+                + '<div class="flex items-center gap-2 mt-1"><input data-cc="' + esc(t) + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(String(CC.vals[t])) + '" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-lg font-extrabold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-red-500">'
+                + '<span class="text-sm text-gray-500 w-10">' + L.unit + '</span></div>'
+                + '<p class="text-[10px] text-gray-400 mt-0.5">ตอนนี้: ' + num(cur[t] || 0) + ' ' + L.unit + '</p></label>'; }).join('');
+        sheetOpen('คาดการณ์ค่าคอม', 'ตำแหน่ง ' + (appState.position || '-') + (appState.period ? ' · พีเรียด ' + appState.period.label : ''), 'fa-calculator',
+            '<p class="text-xs text-gray-600">ใส่พ้อย/ยอดที่ตั้งเป้าไว้ แล้วกด <b>คำนวณ</b> เพื่อดูว่าถ้าทำได้ถึงตรงนั้นจะได้ค่าคอมเท่าไร</p>'
+            + '<div class="space-y-3">' + inputs + '</div>'
+            + '<button type="button" onclick="calcComm()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow active:scale-[.98] transition"><i class="fa-solid fa-calculator"></i> คำนวณ</button>'
+            + '<div id="ccOut"></div>'
+            + '<p class="text-[10px] text-gray-400">ประมาณการจากตารางเรทในระบบ (แท็บ Point_Commission_Rates) · ยังไม่รวมการหักพ้อยเครื่องคืนและรายการหัก · ค่าคอมจริงตามใบแจ้งยอด</p>');
+        $('fxSheetBody').querySelectorAll('input[data-cc]').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') calcComm(); }));
+        calcComm();
+    };
+    window.calcComm = () => {
+        const g = ccGroups(), lines = [];
+        $('fxSheetBody').querySelectorAll('input[data-cc]').forEach(i => { CC.vals[i.dataset.cc] = Math.max(0, Number(i.value) || 0); });
+        Object.keys(CC.vals).forEach(t => {
+            const rows = g[t] || [], b = CC.vals[t], c = rows.filter(r => b >= r.lo).pop() || null, nx = rows.find(r => r.lo > b) || null, L = ccLabel(t);
+            lines.push({ t: t, L: L, b: b, rate: c ? c.rate : 0, range: c ? c.range : 'ยังไม่ถึงขั้นต่ำ', amt: c ? n2(b * c.rate) : 0, next: nx ? { need: n2(nx.lo - b), rate: nx.rate } : null });
+        });
+        const per = (appState.commissionLines || []).filter(l => l.tier === 'ต่อตัว'), perAmt = n2(per.reduce((a, l) => a + (l.amount || 0), 0));
+        const total = n2(lines.reduce((a, l) => a + l.amt, 0) + perAmt), sal = Number(appState.salary || 0), nowComm = Number(appState.commission || 0);
+        $('ccOut').innerHTML = '<div class="rounded-2xl border border-gray-200 overflow-hidden">'
+            + lines.map(l => '<div class="px-3 py-2.5 border-b border-gray-100 text-xs"><div class="flex justify-between gap-2"><span class="font-bold text-gray-800">' + esc(l.L.name) + ' ' + num(l.b) + ' ' + l.L.unit + '</span><span class="font-extrabold text-gray-900">฿' + num(l.amt) + '</span></div>'
+                + '<p class="text-gray-500 mt-0.5">ขั้น ' + esc(l.range) + (l.rate ? ' · เรท ฿' + num(l.rate) + '/' + (l.L.unit || 'หน่วย') : '') + '</p>'
+                + (l.next ? '<p class="text-red-600 font-semibold mt-0.5"><i class="fa-solid fa-arrow-trend-up"></i> ทำเพิ่มอีก ' + num(l.next.need) + ' ' + l.L.unit + ' → เรท ฿' + num(l.next.rate) + '</p>' : '<p class="text-emerald-600 font-semibold mt-0.5"><i class="fa-solid fa-crown"></i> ขั้นสูงสุดแล้ว</p>') + '</div>').join('')
+            + (per.length ? '<div class="px-3 py-2.5 border-b border-gray-100 text-xs flex justify-between gap-2"><span class="text-gray-600">ค่าคอมต่อตัว (จากที่ขายจริงพีเรียดนี้)</span><span class="font-bold">฿' + num(perAmt) + '</span></div>' : '')
+            + '<div class="px-3 py-3 bg-red-50 flex justify-between items-center"><span class="font-bold text-gray-800">ค่าคอมคาดการณ์</span><span class="text-2xl font-extrabold text-red-600">฿' + num(total) + '</span></div></div>'
+            + '<div class="grid grid-cols-2 gap-2 text-center text-xs">'
+            + '<div class="rounded-xl bg-gray-50 border border-gray-100 py-2"><p class="text-gray-500">ค่าคอมตอนนี้</p><p class="font-extrabold">฿' + num(nowComm) + '</p></div>'
+            + '<div class="rounded-xl bg-emerald-50 border border-emerald-100 py-2"><p class="text-gray-500">เพิ่มขึ้น</p><p class="font-extrabold text-emerald-700">' + (total - nowComm >= 0 ? '+' : '') + '฿' + num(n2(total - nowComm)) + '</p></div></div>'
+            + (sal ? '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs flex justify-between"><span>รวมเงินเดือน ฿' + num(sal) + '</span><b class="text-emerald-700">฿' + num(n2(total + sal)) + '</b></div>' : '');
+    };
+
+    // ======================= งาน/มอบหมาย =======================
+    const TK = { d: null, tab: 'mine', kind: 'emp', picked: {}, q: '' };
+    const ST_C = { 'ยังไม่เปิดอ่าน': 'bg-gray-100 text-gray-600', 'รับทราบ': 'bg-sky-100 text-sky-700', 'กำลังทำ': 'bg-amber-100 text-amber-700', 'เสร็จแล้ว': 'bg-emerald-100 text-emerald-700', 'ติดปัญหา': 'bg-red-100 text-red-700' };
+    const chip = st => '<span class="inline-block shrink-0 self-start h-fit whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold ' + (ST_C[st] || 'bg-gray-100 text-gray-600') + '">' + esc(st) + '</span>';
+    const dueTxt = t => t.due ? '<span class="' + (!t.closed && t.due < today() ? 'text-red-600 font-bold' : 'text-gray-500') + '"><i class="fa-regular fa-calendar"></i> ส่ง ' + thd(t.due) + '</span>' : '';
+    window.openTasks = async (tab) => {
+        sheetOpen('งาน/มอบหมาย', 'งานที่ได้รับ · สั่งงาน · ติดตามสถานะ', 'fa-list-check');
+        if (tab) TK.tab = tab;
+        try { TK.d = await call({ wl: 'tk_list' }); } catch (e) { return body(errBox(e.message)); }
+        if (!TK.d.boss) TK.tab = 'mine';
+        tkRender();
+        // เปิดอ่านแล้ว → แจ้งผู้สั่งว่า "รับทราบ" อัตโนมัติ
+        const unread = (TK.d.mine || []).filter(t => !t.closed && t.my && t.my.status === 'ยังไม่เปิดอ่าน');
+        for (const t of unread) { try { await call({ wl: 'tk_status', id: t.id, status: 'รับทราบ' }); t.my.status = 'รับทราบ'; } catch (e) { } }
+        if (unread.length) { tkRender(); fetchUserData(true).catch(() => { }); }
+    };
+    function tkTabs() {
+        if (!TK.d.boss) return '';
+        const b = (k, l) => '<button type="button" onclick="tkTab(\'' + k + '\')" class="flex-1 py-2 rounded-xl text-xs font-bold ' + (TK.tab === k ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600') + '">' + l + '</button>';
+        return '<div class="flex gap-1.5 sticky top-0 bg-white pb-2 z-10">' + b('mine', 'งานของฉัน (' + (TK.d.mine || []).filter(t => !t.closed).length + ')') + b('new', '+ สั่งงาน') + b('sent', 'ติดตามงาน (' + (TK.d.sent || []).filter(t => !t.closed).length + ')') + '</div>';
+    }
+    window.tkTab = k => { TK.tab = k; tkRender(); };
+    function tkRender() {
+        const d = TK.d; let h = tkTabs();
+        if (TK.tab === 'mine') {
+            const L = d.mine || [];
+            h += L.length ? L.map(t => {
+                const my = t.my || {}, sts = d.statuses || [];
+                return '<div class="rounded-2xl border ' + (t.closed ? 'border-gray-200 opacity-60' : my.status === 'เสร็จแล้ว' ? 'border-emerald-200' : 'border-red-200') + ' p-3">'
+                    + '<div class="flex justify-between gap-2"><p class="font-bold text-sm">' + esc(t.title) + '</p>' + chip(t.closed ? 'ปิดแล้ว' : my.status || 'ยังไม่เปิดอ่าน') + '</div>'
+                    + '<p class="text-[11px] text-gray-500 mt-0.5">จาก ' + esc(t.by) + ' · ' + esc(String(t.at).slice(0, 16)) + (t.kind === 'branch' ? ' · งานของ' + esc(my.name || 'สาขา') : '') + ' ' + dueTxt(t) + '</p>'
+                    + (t.detail ? '<p class="text-xs text-gray-700 mt-2 whitespace-pre-line">' + esc(t.detail) + '</p>' : '')
+                    + (my.note ? '<p class="text-[11px] text-gray-500 mt-1">หมายเหตุล่าสุด: ' + esc(my.note) + (my.by ? ' — ' + esc(my.by) : '') + '</p>' : '')
+                    + (t.closed ? '' : '<div class="grid grid-cols-3 gap-1.5 mt-3">' + sts.filter(s => s !== 'รับทราบ').map(s => '<button type="button" onclick="tkSet(\'' + esc(t.id) + '\', \'' + s + '\')" class="py-2 rounded-lg text-[11px] font-bold border ' + (my.status === s ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-200 text-gray-700') + '">' + s + '</button>').join('') + '</div>')
+                    + '</div>';
+            }).join('') : '<p class="text-center text-gray-400 py-8"><i class="fa-regular fa-face-smile text-2xl"></i><br>ยังไม่มีงานที่ได้รับมอบหมาย</p>';
+        } else if (TK.tab === 'new') {
+            h += tkNewForm();
+        } else {
+            const L = d.sent || [];
+            h += L.length ? L.map(t => {
+                const pct = t.total ? Math.round(t.done / t.total * 100) : 0;
+                return '<details class="rounded-2xl border ' + (t.closed ? 'border-gray-200 opacity-70' : 'border-gray-200') + ' p-3"><summary class="cursor-pointer list-none">'
+                    + '<div class="flex justify-between gap-2"><p class="font-bold text-sm">' + esc(t.title) + '</p><span class="text-xs font-extrabold ' + (pct === 100 ? 'text-emerald-600' : 'text-gray-700') + ' shrink-0">' + t.done + '/' + t.total + '</span></div>'
+                    + '<div class="h-1.5 bg-gray-100 rounded-full mt-1.5 overflow-hidden"><div class="h-full ' + (pct === 100 ? 'bg-emerald-500' : 'bg-red-500') + '" style="width:' + pct + '%"></div></div>'
+                    + '<p class="text-[11px] text-gray-500 mt-1">' + (t.kind === 'branch' ? 'ส่งถึงสาขา' : 'ส่งถึงพนักงาน') + ' · ' + esc(String(t.at).slice(0, 16)) + ' ' + dueTxt(t) + (t.closed ? ' · <b>ปิดแล้ว</b>' : '') + '</p></summary>'
+                    + (t.detail ? '<p class="text-xs text-gray-700 mt-2 whitespace-pre-line">' + esc(t.detail) + '</p>' : '')
+                    + '<div class="mt-2 space-y-1">' + t.targets.map(x => '<div class="flex justify-between gap-2 text-xs p-1.5 rounded-lg bg-gray-50"><span class="min-w-0"><b>' + esc(x.name) + '</b>' + (x.note ? '<span class="block text-[10px] text-gray-500">' + esc(x.note) + '</span>' : '') + (x.at ? '<span class="block text-[10px] text-gray-400">' + esc(String(x.at).slice(0, 16)) + (x.by ? ' · ' + esc(x.by) : '') + '</span>' : '') + '</span>' + chip(x.status) + '</div>').join('') + '</div>'
+                    + '<button type="button" onclick="tkClose(\'' + esc(t.id) + '\', ' + (t.closed ? 'false' : 'true') + ')" class="mt-2 text-xs font-bold ' + (t.closed ? 'text-sky-600' : 'text-gray-500') + ' underline">' + (t.closed ? 'เปิดงานอีกครั้ง' : 'ปิดงานนี้') + '</button></details>';
+            }).join('') : '<p class="text-center text-gray-400 py-8">ยังไม่ได้สั่งงาน — กด "+ สั่งงาน"</p>';
+        }
+        body(h);
+        if (TK.tab === 'new') tkPickRender();
+    }
+    function tkNewForm() {
+        const k = TK.kind, b = (v, l, ic) => '<button type="button" onclick="tkKind(\'' + v + '\')" class="flex-1 py-2 rounded-xl text-xs font-bold border ' + (k === v ? 'bg-red-600 text-white border-red-600' : 'bg-white border-gray-200 text-gray-700') + '"><i class="fa-solid ' + ic + '"></i> ' + l + '</button>';
+        return '<div class="space-y-3">'
+            + '<div><p class="text-xs font-bold text-gray-700 mb-1">ส่งถึง</p><div class="flex gap-2">' + b('emp', 'เลือกพนักงาน', 'fa-user') + b('branch', 'เลือกสาขา', 'fa-store') + '</div></div>'
+            + (k === 'emp' ? '<input id="tkSearch" type="search" placeholder="ค้นหาชื่อ / รหัส / สาขา" value="' + esc(TK.q) + '" oninput="tkSearch(this.value)" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white text-gray-900">' : '')
+            + '<div id="tkPick" class="max-h-56 overflow-y-auto rounded-xl border border-gray-200 divide-y divide-gray-100"></div>'
+            + '<p id="tkPicked" class="text-[11px] text-gray-500"></p>'
+            + '<label class="block"><span class="text-xs font-bold text-gray-700">หัวข้องาน</span><input id="tkTitle" maxlength="120" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900" placeholder="เช่น ส่งรูปจัดหน้าร้านก่อนเปิดบูธ"></label>'
+            + '<label class="block"><span class="text-xs font-bold text-gray-700">รายละเอียด</span><textarea id="tkDetail" rows="3" maxlength="1500" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900" placeholder="สิ่งที่ต้องทำ / วิธีส่งงาน"></textarea></label>'
+            + '<label class="block"><span class="text-xs font-bold text-gray-700">กำหนดส่ง (ไม่ใส่ได้)</span><input id="tkDue" type="date" min="' + today() + '" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900"></label>'
+            + '<button id="tkSend" type="button" onclick="tkSend()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow active:scale-[.98]"><i class="fa-solid fa-paper-plane"></i> สั่งงาน + แจ้งเตือนผู้รับ</button></div>';
+    }
+    window.tkKind = k => { TK.kind = k; TK.picked = {}; TK.q = ''; tkRender(); };
+    window.tkSearch = q => { TK.q = q; tkPickRender(); };
+    window.tkToggle = (id, on) => { if (on) TK.picked[id] = 1; else delete TK.picked[id]; tkPickedTxt(); };
+    function tkPickedTxt() { const n = Object.keys(TK.picked).length; const e = $('tkPicked'); if (e) e.innerHTML = n ? 'เลือกแล้ว <b class="text-red-600">' + n + '</b> ' + (TK.kind === 'branch' ? 'สาขา' : 'คน') : 'ยังไม่ได้เลือก'; }
+    function tkPickRender() {
+        const box = $('tkPick'); if (!box) return;
+        const row = (id, title, sub) => '<label class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-gray-50"><input type="checkbox" class="w-4 h-4 accent-red-600" ' + (TK.picked[id] ? 'checked' : '') + ' onchange="tkToggle(\'' + esc(id) + '\', this.checked)"><span class="min-w-0"><b>' + esc(title) + '</b> <span class="text-[11px] text-gray-500">' + esc(sub) + '</span></span></label>';
+        if (TK.kind === 'branch') box.innerHTML = (TK.d.branches || []).map(b => row(b.code, 'สาขา ' + b.code, b.n + ' คน')).join('') || '<p class="p-3 text-xs text-gray-400">ไม่พบสาขา</p>';
+        else { const q = TK.q.trim().toLowerCase(), L = (TK.d.people || []).filter(p => !q || (p.name + ' ' + p.id + ' ' + p.branch).toLowerCase().indexOf(q) >= 0).slice(0, 150);
+            box.innerHTML = L.map(p => row(p.id, p.name, 'รหัส ' + p.id + (p.branch ? ' · ' + p.branch : ''))).join('') || '<p class="p-3 text-xs text-gray-400">ไม่พบพนักงาน</p>'; }
+        tkPickedTxt();
+    }
+    window.tkSend = async () => {
+        const targets = Object.keys(TK.picked), title = ($('tkTitle').value || '').trim();
+        if (!targets.length) return Swal.fire('ยังไม่ได้เลือกผู้รับ', 'เลือกพนักงานหรือสาขาอย่างน้อย 1', 'warning');
+        if (!title) return Swal.fire('ใส่หัวข้องาน', '', 'warning');
+        const btn = $('tkSend'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังส่ง…';
+        try {
+            const r = await call({ wl: 'tk_new', kind: TK.kind, targets: targets, title: title, detail: $('tkDetail').value, due: $('tkDue').value });
+            TK.picked = {}; TK.tab = 'sent';
+            Swal.fire({ icon: 'success', title: 'สั่งงานแล้ว', text: 'แจ้งเตือนถึงเครื่องผู้รับ ' + num(r.pushed || 0) + ' เครื่อง (คนที่ไม่ได้เปิดรับแจ้งเตือนจะเห็นจุดแดงที่เมนู)', confirmButtonColor: '#16a34a' });
+            openTasks('sent');
+        } catch (e) { Swal.fire('สั่งงานไม่สำเร็จ', e.message, 'error'); btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> สั่งงาน + แจ้งเตือนผู้รับ'; }
+    };
+    window.tkSet = async (id, status) => {
+        let note = '';
+        if (status === 'ติดปัญหา' || status === 'เสร็จแล้ว') {
+            const r = await Swal.fire({ title: status, input: 'textarea', inputPlaceholder: status === 'ติดปัญหา' ? 'ติดปัญหาอะไร (จำเป็น)' : 'หมายเหตุถึงผู้สั่งงาน (ไม่ใส่ได้)', showCancelButton: true, confirmButtonText: 'ส่ง', cancelButtonText: 'ยกเลิก', confirmButtonColor: status === 'ติดปัญหา' ? '#dc2626' : '#16a34a',
+                inputValidator: v => status === 'ติดปัญหา' && !String(v || '').trim() ? 'บอกปัญหาให้ผู้สั่งงานทราบ' : undefined });
+            if (!r.isConfirmed) return; note = String(r.value || '').trim();
+        }
+        try { await call({ wl: 'tk_status', id: id, status: status, note: note }); Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'อัปเดตสถานะ: ' + status, timer: 1500, showConfirmButton: false }); fetchUserData(true).catch(() => { }); openTasks('mine'); }
+        catch (e) { Swal.fire('ไม่สำเร็จ', e.message, 'error'); }
+    };
+    window.tkClose = async (id, close) => {
+        try { await call({ wl: close ? 'tk_close' : 'tk_open', id: id }); openTasks('sent'); } catch (e) { Swal.fire('ไม่สำเร็จ', e.message, 'error'); }
+    };
+
+    // ======================= จัดการกิจกรรม (แท็บ Events) =======================
+    const EV = { list: [], today: '' };
+    window.openEventAdmin = async () => {
+        sheetOpen('จัดการกิจกรรม', 'เพิ่ม / แก้ไข / ปิดกิจกรรม (แท็บ Events)', 'fa-calendar-plus');
+        try { const d = await call({ wl: 'ev_list' }); EV.list = d.events || []; EV.today = d.today; } catch (e) { return body(errBox(e.message)); }
+        evRender();
+    };
+    function evRender() {
+        body('<button type="button" onclick="evEdit()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow"><i class="fa-solid fa-plus"></i> เพิ่มกิจกรรม</button>'
+            + (EV.list.length ? EV.list.map((e, i) => { const past = e.date && e.date < EV.today;
+                return '<div class="rounded-2xl border ' + (e.closed || past ? 'border-gray-200 opacity-70' : 'border-amber-300') + ' p-3"><div class="flex justify-between gap-2"><div class="min-w-0"><p class="font-bold text-sm truncate">' + esc(e.title) + '</p>'
+                    + '<p class="text-[11px] text-gray-500">' + thd(e.date) + (e.time ? ' · ' + esc(e.time) : '') + (e.place ? ' · ' + esc(e.place) : '') + '</p>'
+                    + '<p class="text-[11px] text-gray-500">เป้าหมาย: ' + esc(e.target || 'ทุกคน') + (e.branch ? ' · สาขา ' + esc(e.branch) : '') + '</p></div>'
+                    + '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full h-fit ' + (e.closed ? 'bg-gray-100 text-gray-600' : past ? 'bg-gray-100 text-gray-500' : 'bg-emerald-100 text-emerald-700') + '">' + (e.closed ? 'ปิด' : past ? 'ผ่านแล้ว' : 'เปิด') + '</span></div>'
+                    + '<div class="flex items-center justify-between gap-2 mt-2 text-[11px]"><span><span class="text-emerald-600 font-bold">✓ ' + e.join + '</span> · <span class="text-red-600 font-bold">✗ ' + e.decline + '</span> · <span class="text-sky-600 font-bold"><i class="fa-solid fa-qrcode"></i> ' + e.checkin + '</span></span>'
+                    + '<span class="flex gap-3"><button type="button" onclick="evEdit(' + i + ')" class="font-bold text-sky-600">แก้ไข</button><button type="button" onclick="evToggle(' + i + ')" class="font-bold ' + (e.closed ? 'text-emerald-600' : 'text-gray-500') + '">' + (e.closed ? 'เปิดอีกครั้ง' : 'ปิดกิจกรรม') + '</button></span></div></div>'; }).join('')
+            : '<p class="text-center text-gray-400 py-6">ยังไม่มีกิจกรรม</p>')
+            + '<p class="text-[10px] text-gray-400">ตอบรับ ✓/✗ และลงทะเบียนหน้างาน (QR) ดูรายชื่อได้ที่การ์ด "กิจกรรม · ตอบรับ / ลงทะเบียน" ในแท็บจัดการ</p>');
+    }
+    window.evEdit = i => {
+        const e = i === undefined ? { date: '', time: '', title: '', detail: '', place: '', target: 'ทุกคน', branch: '', banner: '', status: 'เปิด' } : EV.list[i];
+        const f = (id, label, val, type, ph) => '<label class="block"><span class="text-xs font-bold text-gray-700">' + label + '</span><input id="ev_' + id + '" type="' + (type || 'text') + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900"></label>';
+        const tg = ['ทุกคน', 'ฝ่ายขาย', 'พนักงานขาย', 'หัวหน้าทีม', 'ผู้จัดการ', 'ผู้ดูแลระบบ', 'ผู้บริหาร'];
+        body('<button type="button" onclick="evBack()" class="text-xs font-bold text-gray-500"><i class="fa-solid fa-chevron-left"></i> กลับรายการ</button>'
+            + '<h3 class="font-bold">' + (i === undefined ? 'เพิ่มกิจกรรมใหม่' : 'แก้ไข: ' + esc(e.title)) + '</h3>'
+            + f('title', 'ชื่อกิจกรรม *', e.title, 'text', 'เช่น ประชุมประจำปี 2569')
+            + '<div class="grid grid-cols-2 gap-2">' + f('date', 'วันที่ *', e.date, 'date') + f('time', 'เวลา', e.time, 'text', '09:00') + '</div>'
+            + f('place', 'สถานที่', e.place, 'text', 'เช่น โรงแรม…')
+            + '<label class="block"><span class="text-xs font-bold text-gray-700">รายละเอียด</span><textarea id="ev_detail" rows="3" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900">' + esc(e.detail || '') + '</textarea></label>'
+            + f('target', 'กลุ่มเป้าหมาย (คั่นด้วย ,)', e.target, 'text', 'ทุกคน')
+            + '<div class="flex flex-wrap gap-1.5">' + tg.map(t => '<button type="button" onclick="evTarget(\'' + t + '\')" class="px-2.5 py-1 rounded-full bg-gray-100 text-[11px] font-semibold text-gray-700">' + t + '</button>').join('') + '</div>'
+            + f('branch', 'เฉพาะสาขา (ว่าง = ทุกสาขา · คั่นด้วย ,)', e.branch, 'text', 'เช่น NT, KK')
+            + f('banner', 'ลิงก์รูปแบนเนอร์ (https://… ไม่ใส่ได้)', e.banner, 'url')
+            + '<label class="flex items-center gap-2 text-sm"><input id="ev_open" type="checkbox" class="w-4 h-4 accent-red-600" ' + (e.closed ? '' : 'checked') + '> เปิดให้พนักงานเห็นและตอบรับ</label>'
+            + '<button id="evSave" type="button" onclick="evSave(' + (i === undefined ? '' : i) + ')" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow"><i class="fa-solid fa-floppy-disk"></i> บันทึกกิจกรรม</button>'
+            + '<p class="text-[10px] text-gray-400">กิจกรรมใหม่จะแจ้งเตือนพนักงานในกลุ่มเป้าหมายอัตโนมัติ (รอบละ 10 นาที ช่วง 07:00–22:00)</p>');
+    };
+    window.evBack = () => evRender();
+    window.evTarget = t => { const el = $('ev_target'); if (t === 'ทุกคน') { el.value = 'ทุกคน'; return; } const a = el.value.split(',').map(x => x.trim()).filter(x => x && x !== 'ทุกคน'); if (a.indexOf(t) < 0) a.push(t); el.value = a.join(', '); };
+    window.evSave = async i => {
+        const e = i === undefined || i === '' ? null : EV.list[i], v = id => ($('ev_' + id).value || '').trim();
+        const q = { wl: 'ev_save', id: e ? e.id : '', title: v('title'), date: v('date'), time: v('time'), place: v('place'), detail: $('ev_detail').value, target: v('target'), branch: v('branch'), banner: v('banner'), status: $('ev_open').checked ? 'เปิด' : 'ปิด' };
+        if (!q.title || !q.date) return Swal.fire('ข้อมูลไม่ครบ', 'ใส่ชื่อกิจกรรมและวันที่', 'warning');
+        const b = $('evSave'); b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        try { await call(q); Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'บันทึกกิจกรรมแล้ว', timer: 1500, showConfirmButton: false }); fetchUserData(true).catch(() => { }); openEventAdmin(); }
+        catch (err) { Swal.fire('บันทึกไม่สำเร็จ', err.message, 'error'); b.disabled = false; b.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกกิจกรรม'; }
+    };
+    window.evToggle = async i => {
+        const e = EV.list[i]; if (!e) return;
+        const r = await Swal.fire({ icon: 'question', title: (e.closed ? 'เปิด' : 'ปิด') + 'กิจกรรมนี้?', text: e.title, showCancelButton: true, confirmButtonText: e.closed ? 'เปิด' : 'ปิด', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
+        if (!r.isConfirmed) return;
+        try { await call({ wl: 'ev_save', id: e.id, title: e.title, date: e.date, time: e.time, place: e.place, detail: e.detail, target: e.target, branch: e.branch, banner: e.banner, status: e.closed ? 'เปิด' : 'ปิด' }); fetchUserData(true).catch(() => { }); openEventAdmin(); }
+        catch (err) { Swal.fire('ไม่สำเร็จ', err.message, 'error'); }
+    };
+
+    // ======================= ประกาศย้อนหลัง =======================
+    window.openNewsArchive = async () => {
+        sheetOpen('ประกาศ', 'ข่าวประชาสัมพันธ์ทั้งหมด รวมย้อนหลัง', 'fa-bullhorn');
+        let items = [];
+        try { const j = await (await fetch('news.json?d=' + today() + '-' + new Date().getHours(), { cache: 'no-cache' })).json(); items = j.items || []; } catch (e) { items = (typeof NEWS_ITEMS !== 'undefined' ? NEWS_ITEMS : []); }
+        const d = today(), C = { important: 'border-red-200', good: 'border-emerald-200', info: 'border-sky-200' };
+        const L = items.filter(n => n && n.id && n.title && (!n.from || n.from <= d)).sort((a, b) => String(b.from || '').localeCompare(String(a.from || '')));
+        body(L.length ? L.map(n => { const exp = n.to && n.to < d;
+            return '<div class="rounded-2xl border ' + (C[n.level] || C.info) + ' p-3 ' + (exp ? 'opacity-60' : '') + '"><div class="flex items-start gap-3"><div class="text-2xl leading-none">' + esc(n.icon || '📢') + '</div><div class="min-w-0 flex-1">'
+                + '<div class="flex justify-between gap-2"><p class="font-bold text-sm">' + esc(n.title) + '</p>' + (exp ? '<span class="text-[10px] font-bold text-gray-500 shrink-0">หมดอายุ</span>' : '<span class="text-[10px] font-bold text-emerald-600 shrink-0">ล่าสุด</span>') + '</div>'
+                + (n.body ? '<p class="text-xs text-gray-600 mt-1 whitespace-pre-line">' + esc(n.body) + '</p>' : '')
+                + '<p class="text-[10px] text-gray-400 mt-1">' + (n.from ? thd(n.from) : '') + (n.to ? ' – ' + thd(n.to) : '') + '</p>'
+                + (n.img && /^https:\/\//.test(n.img) ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" class="mt-2 w-full rounded-xl object-cover max-h-56" onerror="this.remove()">' : '')
+                + (/^https:\/\//.test(n.link || '') ? '<a href="' + esc(n.link) + '" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-red-600"><i class="fa-solid fa-arrow-up-right-from-square"></i> ' + esc(n.linkText || 'อ่านเพิ่มเติม') + '</a>' : '')
+                + '</div></div></div>'; }).join('')
+            : '<p class="text-center text-gray-400 py-8"><i class="fa-solid fa-bullhorn text-2xl"></i><br>ยังไม่มีประกาศ</p>');
+    };
+
+    // ======================= สิทธิ์ผู้ใช้ PBD Users =======================
+    const PU = { d: null, q: '', br: '' };
+    window.openUsersAdmin = async () => {
+        sheetOpen('สิทธิ์ผู้ใช้', 'PBD Users — เปิด/ปิดการเข้าถึงแต่ละระบบ', 'fa-user-lock');
+        try { PU.d = await call({ wl: 'pu_list' }); } catch (e) { return body(errBox(e.message)); }
+        const brs = Array.from(new Set(PU.d.users.map(u => u.branch).filter(Boolean))).sort();
+        body('<div class="flex gap-2 sticky top-0 bg-white pb-2 z-10"><input type="search" placeholder="ค้นหาชื่อ / รหัส / LINE" oninput="puFilter(this.value)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white text-gray-900">'
+            + '<select onchange="puBranch(this.value)" class="px-2 py-2 rounded-xl border border-gray-300 text-sm bg-white text-gray-900"><option value="">ทุกสาขา</option>' + brs.map(b => '<option>' + esc(b) + '</option>').join('') + '</select></div>'
+            + '<p id="puCount" class="text-[11px] text-gray-500"></p><div id="puList" class="space-y-2"></div>'
+            + '<p class="text-[10px] text-gray-400">แก้แล้วมีผลกับทุกระบบทันที (ระบบอ่านแท็บ PBD Users ทุก 2 นาที) · กดที่ชื่อระบบเพื่อเปิด/ปิด</p>');
+        puRender();
+    };
+    window.puFilter = q => { PU.q = q; puRender(); };
+    window.puBranch = b => { PU.br = b; puRender(); };
+    function puRender() {
+        const q = PU.q.trim().toLowerCase(), L = PU.d.users.filter(u => (!PU.br || u.branch === PU.br) && (!q || [u.nick, u.lineName, u.empId, u.position, u.branch].join(' ').toLowerCase().indexOf(q) >= 0));
+        $('puCount').textContent = 'แสดง ' + Math.min(L.length, 80) + ' จาก ' + L.length + ' คน';
+        $('puList').innerHTML = L.slice(0, 80).map(u => { const idx = PU.d.users.indexOf(u), on = u.status === 'ใช้งาน';
+            return '<div class="rounded-2xl border ' + (on ? 'border-gray-200' : 'border-red-200 bg-red-50/40') + ' p-3">'
+                + '<div class="flex justify-between gap-2"><div class="min-w-0"><p class="font-bold text-sm truncate">' + esc(u.nick || u.lineName || '-') + ' <span class="text-[11px] font-normal text-gray-500">' + esc(u.lineName && u.lineName !== u.nick ? u.lineName : '') + '</span></p>'
+                + '<p class="text-[11px] text-gray-500">' + (u.empId ? 'รหัส ' + esc(u.empId) + ' · ' : '') + esc(u.position || '-') + (u.branch ? ' · ' + esc(u.branch) : '') + (u.team ? ' · ' + esc(u.team) : '') + '</p></div>'
+                + '<select onchange="puStatus(' + idx + ', this.value)" class="shrink-0 h-fit px-2 py-1 rounded-lg border text-[11px] font-bold ' + (on ? 'border-emerald-300 text-emerald-700' : 'border-red-300 text-red-700') + ' bg-white">' + ['ใช้งาน', 'ระงับ', 'รออนุมัติ', 'ไม่อนุมัติ'].map(s => '<option' + (s === u.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>'
+                + '<div class="flex flex-wrap gap-1.5 mt-2">' + PU.d.perms.map((p, pi) => '<button type="button" onclick="puToggle(' + idx + ', ' + pi + ')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ' + (u.perms[p] ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-400 border-gray-200 line-through') + '">' + esc(p) + '</button>').join('') + '</div></div>'; }).join('') || '<p class="text-center text-gray-400 py-6">ไม่พบผู้ใช้</p>';
+    }
+    async function puSave(idx, q) {
+        const u = PU.d.users[idx];
+        try { const r = await call(Object.assign({ wl: 'pu_set', row: u.row, sub: u.sub }, q)); Object.assign(u, r.user); puRender(); Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'บันทึกแล้ว', timer: 1000, showConfirmButton: false }); }
+        catch (e) { Swal.fire('บันทึกไม่สำเร็จ', e.message, 'error'); openUsersAdmin(); }
+    }
+    window.puToggle = (idx, pi) => { const u = PU.d.users[idx], p = PU.d.perms[pi]; u.perms[p] = !u.perms[p]; puRender(); puSave(idx, { perm: p, value: u.perms[p] }); };
+    window.puStatus = async (idx, st) => {
+        const u = PU.d.users[idx];
+        if (st !== 'ใช้งาน') { const r = await Swal.fire({ icon: 'warning', title: 'เปลี่ยนสถานะเป็น "' + st + '"?', text: (u.nick || u.lineName) + ' จะเข้าใช้ระบบ PBD ไม่ได้', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' }); if (!r.isConfirmed) return puRender(); }
+        puSave(idx, { status: st });
+    };
+})();

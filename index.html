@@ -330,6 +330,10 @@
         .qm-tile img { width: 46px; height: 46px; object-fit: contain; }
         .qm-tile .qm-fa { font-size: 28px; color: #1e2a44; }
         .qm-tile .qm-badge { position: absolute; top: -5px; right: -7px; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+        .qm-dot { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 999px; background: #ef4444; border: 2px solid #fff; box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: qmPulse 1.8s infinite; }
+        @keyframes qmPulse { 70% { box-shadow: 0 0 0 7px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+        .qm-soon .qm-tile { filter: grayscale(1); opacity: .55; }
+        .qm-soon .qm-label { opacity: .55; }
         .qm-label { font-size: 12.5px; font-weight: 700; color: #1e2a44; line-height: 1.2; }
             /* หน้าสิทธิประโยชน์ (แบบการ์ดคูปอง) */
         .rw-p { display:inline-flex; align-items:center; justify-content:center; border-radius:9999px; background:#F26A21; color:#fff; font-weight:900; box-shadow:0 0 0 4px #FDE3D3; flex:none; }
@@ -638,6 +642,8 @@
                 </div>
             </div>
             <div id="commLines" class="mt-3 pt-3 border-t border-gray-100 space-y-1.5 hidden"></div>
+            <div id="commSalary" class="mt-3 pt-3 border-t border-gray-100 text-xs"></div>
+            <p class="acct-note text-[10px] leading-snug text-gray-400 mt-3"><i class="fa-solid fa-circle-info"></i> หมายเหตุ: ยอดเงินข้างต้นยังไม่รวมรายการหักบางรายการจากงานบัญชี โปรดถือยอดสรุปจากแอดมินสาขาเป็นยอดรับสุทธิ</p>
         </section>
     </main>
 
@@ -779,6 +785,23 @@
                 <span class="text-xs bg-amber-400 text-black font-bold px-2.5 py-1 rounded-full">รอหัก ฿<span id="walletViewPending">0</span></span>
             </div>
         </div>
+        <p class="acct-note -mt-2 px-1 text-[10px] leading-snug text-white/80" style="text-shadow:0 1px 2px rgba(0,0,0,.35)"><i class="fa-solid fa-circle-info"></i> หมายเหตุ: ยอดเงินข้างต้นยังไม่รวมรายการหักบางรายการจากงานบัญชี โปรดถือยอดสรุปจากแอดมินสาขาเป็นยอดรับสุทธิ</p>
+        <!-- เงินเดือน (พนักงานกรอกเอง · เห็นเฉพาะเจ้าของบัญชี) -->
+        <div id="salaryCard" class="bg-white rounded-3xl shadow-md border border-gray-200/80 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold"><i class="fa-solid fa-sack-dollar"></i> รายได้ของฉัน · เดือนนี้</div>
+                <button type="button" onclick="toggleSalaryHide()" class="text-gray-400 hover:text-gray-700 text-sm px-2" aria-label="ซ่อน/แสดงตัวเลข"><i id="salEye" class="fa-solid fa-eye-slash"></i></button>
+            </div>
+            <label for="salaryInput" class="text-xs font-semibold text-gray-600">เงินเดือน (บาท/เดือน)</label>
+            <div class="flex gap-2 mt-1">
+                <input id="salaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="เช่น 15,000" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" oninput="salaryTyping(this)">
+                <button id="salarySave" type="button" onclick="saveSalary()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow active:scale-95 transition">บันทึก</button>
+            </div>
+            <div id="salarySum" class="mt-3 space-y-1.5 text-xs"></div>
+            <p class="text-[10px] text-gray-400 mt-2"><i class="fa-solid fa-lock"></i> เงินเดือนเห็นเฉพาะคุณ · รายการหัก (ขาดงาน ไม่สแกนหน้า เบิกล่วงหน้า ค่าเสื้อ ค่าบัตรพนักงาน ฯลฯ) หักจากรายได้รวม</p>
+            <p class="acct-note text-[10px] leading-snug text-gray-400 mt-3"><i class="fa-solid fa-circle-info"></i> หมายเหตุ: ยอดเงินข้างต้นยังไม่รวมรายการหักบางรายการจากงานบัญชี โปรดถือยอดสรุปจากแอดมินสาขาเป็นยอดรับสุทธิ</p>
+        </div>
+
 
         <!-- 3 Sub-Tabs: รายการหัก | สินค้าที่ขาย | คูปองของฉัน -->
         <div class="bg-white rounded-2xl shadow-md border border-gray-200/80 overflow-hidden">
@@ -855,21 +878,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- เงินเดือน (พนักงานกรอกเอง · เห็นเฉพาะเจ้าของบัญชี) -->
-        <div id="salaryCard" class="bg-white rounded-3xl shadow-md border border-gray-200/80 p-5">
-            <div class="flex items-center justify-between mb-3">
-                <div class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold"><i class="fa-solid fa-sack-dollar"></i> รายได้ของฉัน</div>
-                <button type="button" onclick="toggleSalaryHide()" class="text-gray-400 hover:text-gray-700 text-sm px-2" aria-label="ซ่อน/แสดงตัวเลข"><i id="salEye" class="fa-solid fa-eye-slash"></i></button>
-            </div>
-            <label for="salaryInput" class="text-xs font-semibold text-gray-600">เงินเดือน (บาท/เดือน)</label>
-            <div class="flex gap-2 mt-1">
-                <input id="salaryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="เช่น 15,000" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" oninput="salaryTyping(this)">
-                <button id="salarySave" type="button" onclick="saveSalary()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow active:scale-95 transition">บันทึก</button>
-            </div>
-            <div id="salarySum" class="mt-3 space-y-1.5 text-xs"></div>
-            <p class="text-[10px] text-gray-400 mt-2"><i class="fa-solid fa-lock"></i> ตัวเลขนี้เห็นเฉพาะคุณ ใช้คำนวณรายได้รวมของคุณเองเท่านั้น</p>
         </div>
 
         <!-- QR Code แนะนำเพื่อนทำงาน -->
@@ -1544,7 +1552,7 @@
                 </div>`).join('');
         }
         function renderAccountView() {
-            $id('walletViewNet').innerText = baht(appState.netBalance);
+            $id('walletViewNet').innerText = baht(incomeCalc().net); loadSalary();
             $id('walletViewPending').innerText = num(appState.pendingDeduct);
             $id('accountFinesBox').innerHTML = finesHTML(appState.fines);
             const ded = appState.activities.filter(a => a.kind === 'expense');
@@ -1646,18 +1654,31 @@
         let salHide = (() => { try { return localStorage.getItem('pbdSalHide') !== '0'; } catch (e) { return true; } })();
         function salaryTyping(el) { const d = el.value.replace(/[^\d]/g, '').slice(0, 7); el.value = d ? Number(d).toLocaleString('th-TH') : ''; }
         function toggleSalaryHide() { salHide = !salHide; try { localStorage.setItem('pbdSalHide', salHide ? '1' : '0'); } catch (e) { } renderSalary(); }
+        /** รายได้เดือนนี้: เงินเดือน + ค่าคอม + โบนัสขายสด − ค่าปรับ − รายการหัก (ทุกรายการหักจากรายได้รวม) */
+        function incomeCalc() {
+            const staff = appState.mode === 'staff', sal = Number(appState.salary || 0);
+            const comm = staff ? Number((appState.service && appState.service.comm) || 0) : Number(appState.commission || 0), bonus = staff ? 0 : Number(appState.cashBonus || 0);
+            const fines = staff ? Number((appState.work && appState.work.fine) || 0) : Number(appState.fineTotal || 0);
+            const ded = Number(appState.pendingDeduct || 0) + Number(appState.deductedPeriod || 0);
+            return { sal, comm, bonus, fines, ded, net: Math.round((sal + comm + bonus - fines - ded) * 100) / 100, staff };
+        }
         function renderSalary() {
             const inp = $id('salaryInput'); if (!inp) return;
-            const sal = Number(appState.salary || 0), staff = appState.mode === 'staff', comm = staff ? 0 : Number(appState.commission || 0), m = x => salHide ? '฿ •••••' : '฿' + num(x);
+            const I = incomeCalc(), m = x => salHide ? '฿ •••••' : '฿' + num(x);
             $id('salEye').className = 'fa-solid ' + (salHide ? 'fa-eye-slash' : 'fa-eye');
-            if (document.activeElement !== inp) { inp.value = sal ? (salHide ? '•••••' : sal.toLocaleString('th-TH')) : ''; inp.type = 'text'; }
-            if (!sal) { $id('salarySum').innerHTML = '<p class="text-gray-500">กรอกเงินเดือนเพื่อดูรายได้รวมเดือนนี้' + (staff ? '' : ' (เงินเดือน + ค่าคอม)') + '</p>'; return; }
-            const row = (a, b, c) => '<div class="flex justify-between"><span class="text-gray-600">' + a + '</span><span class="font-bold ' + (c || 'text-gray-900') + '">' + b + '</span></div>';
-            $id('salarySum').innerHTML = row('เงินเดือน', m(sal)) + (staff ? '' : row('ค่าคอมพีเรียดนี้', m(comm), 'text-red-600'))
-                + '<div class="flex justify-between items-center pt-1.5 border-t border-dashed border-gray-200"><span class="font-semibold text-gray-800">รายได้รวมเดือนนี้</span><span class="text-base font-extrabold text-emerald-600">' + m(sal + comm) + '</span></div>';
+            if (document.activeElement !== inp) { inp.value = I.sal ? (salHide ? '•••••' : I.sal.toLocaleString('th-TH')) : ''; inp.type = 'text'; }
+            const row = (a, b, c) => '<div class="flex justify-between gap-2"><span class="text-gray-600">' + a + '</span><span class="font-bold shrink-0 ' + (c || 'text-gray-900') + '">' + b + '</span></div>';
+            const fineNote = (appState.fines && (appState.fines.items || []).map(x => x.type).join(' · ')) || 'ขาดงาน · ไม่สแกนหน้า · สาย';
+            $id('salarySum').innerHTML = (I.sal ? '' : '<p class="text-gray-500 pb-1">กรอกเงินเดือนเพื่อดูรายได้สุทธิเดือนนี้</p>')
+                + row('เงินเดือน', I.sal ? m(I.sal) : '–')
+                + (I.comm || !I.staff ? row(I.staff ? '+ ค่าคอมงานช่าง' : '+ ค่าคอมพีเรียดนี้', m(I.comm), 'text-emerald-600') : '')
+                + (I.bonus ? row('+ โบนัสขายสด', m(I.bonus), 'text-emerald-600') : '')
+                + row('− ค่าปรับ <span class="text-[10px] text-gray-400">(' + esc(fineNote) + ')</span>', m(I.fines), 'text-red-600')
+                + row('− รายการหัก <span class="text-[10px] text-gray-400">(เบิกล่วงหน้า · ค่าเสื้อ · ค่าบัตรพนักงาน ฯลฯ)</span>', m(I.ded), 'text-red-600')
+                + '<div class="flex justify-between items-center pt-1.5 border-t border-dashed border-gray-200"><span class="font-semibold text-gray-800">รับสุทธิเดือนนี้ <span class="text-[10px] font-normal text-gray-400">(ประมาณการ)</span></span><span class="text-base font-extrabold ' + (I.net < 0 ? 'text-red-600' : 'text-emerald-600') + '">' + m(I.net) + '</span></div>';
         }
         async function loadSalary() {
-            if (appState.salaryLoaded || (!idToken && !DEVICE.mode)) return renderSalary();
+            if (appState.salaryLoaded || appState.salary !== undefined || (!idToken && !DEVICE.mode)) return renderSalary();
             try { const d = await api({ wl: 'salary' }); if (d && d.ok) { appState.salary = d.salary || 0; appState.salaryLoaded = true; } } catch (e) { }
             renderSalary();
         }
@@ -1670,7 +1691,7 @@
             try {
                 const d = await api({ wl: 'salary', set: n });
                 if (!d || !d.ok) throw new Error((d && d.error) || 'บันทึกไม่สำเร็จ');
-                appState.salary = d.salary || 0; appState.salaryLoaded = true; inp.blur(); renderSalary();
+                appState.salary = d.salary || 0; appState.salaryLoaded = true; inp.blur(); renderSalary(); try { updateDashboardUI(); renderAccountView(); } catch (e) { }
                 Swal.fire({ icon: 'success', title: n ? 'บันทึกเงินเดือนแล้ว' : 'ลบเงินเดือนแล้ว', timer: 1400, showConfirmButton: false });
             } catch (e) { Swal.fire('บันทึกไม่สำเร็จ', e.message || String(e), 'error'); }
             btn.disabled = false; btn.textContent = 'บันทึก';
@@ -1681,7 +1702,6 @@
             $id('profileCardEmpId').innerText = appState.empId;
             $id('profileCardBranch').innerText = appState.branch || '–';
             $id('profileCardRole').innerText = appState.role || '–';
-            loadSalary();
             $id('userBranchHeader').innerText = appState.branch ? 'สาขา ' + appState.branch : '';
             $id('qrRefName').innerText = `${appState.name} (${appState.empId})`;
             $id('referralQrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(refUrl())}`;
@@ -1696,7 +1716,8 @@
             $id('userName').innerText = appState.name;
             $id('userRole').innerText = appState.positions && appState.positions.length > 1 ? appState.positions.join(' · ') : (appState.role || '');   // 2 ตำแหน่ง เช่น ผู้จัดการสาขา NT · หัวหน้าทีม NT1
             const svcNet = appState.mode === 'staff' && appState.service;   // ช่าง: ค่าคอมงานช่าง − รอหัก − หักแล้ว − ค่าปรับสแกนหน้าเดือนนี้
-            $id('netBalance').innerText = baht(svcNet ? Math.round(((appState.netBalance || 0) + (appState.service.comm || 0) - ((appState.work && appState.work.fine) || 0)) * 100) / 100 : appState.netBalance);
+            $id('netBalance').innerText = baht(Math.round(((svcNet ? (appState.netBalance || 0) + (appState.service.comm || 0) - ((appState.work && appState.work.fine) || 0) : (appState.netBalance || 0)) + Number(appState.salary || 0)) * 100) / 100);   // รวมเงินเดือนที่กรอกเอง (รายการหักทั้งหมดหักจากรายได้รวม)
+            try { renderCommSalary(); } catch (e) { }
             $id('fineTotalPill').innerText = num(svcNet ? ((appState.work && appState.work.fine) || 0) : (appState.fineTotal || 0));
             $id('pendingDeduct').innerText = num(appState.pendingDeduct);
             $id('pbdCoins').innerText = num(appState.pbdCoins);
@@ -2248,6 +2269,11 @@
             fbMsg = firebase.messaging();
             fbMsg.onMessage(p => { const d = (p && p.data) || {};
                 if (d.kind === 'commission') { showCash(+d.amount, +d.total); fetchUserData(true); }
+                else if (d.kind === 'task') {   // งานใหม่ / ความคืบหน้างาน ขณะเปิดแอปอยู่
+                    try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
+                    fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
+                        confirmButtonText: 'เปิดดู', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openTasks(); }));
+                }
                 else if (d.kind === 'event' || d.kind === 'reward') {   // กิจกรรมใหม่ / เตือนก่อนวันงาน / สิทธิประโยชน์ใหม่ ขณะเปิดแอปอยู่
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
@@ -2320,13 +2346,14 @@
         // กดแจ้งเตือนเข้ามา (?cash=590) หรือ service worker ส่งข้อความมา (แอปเปิดอยู่)
         /** เปิดจากการแจ้งเตือน: กิจกรรม → เลื่อนไปที่การ์ดกิจกรรม · สิทธิประโยชน์ → เปิดหน้าแลกคูปอง */
         function openFromNotice(kind) {
-            if (kind === 'reward') { try { openSection('rewardsModal'); } catch (e) { } }
+            if (kind === 'task') { try { openTasks(); } catch (e) { } }
+            else if (kind === 'reward') { try { openSection('rewardsModal'); } catch (e) { } }
             else if (kind === 'coupon') { try { openSection('rewardsModal'); switchRewardTab('myCoupons'); } catch (e) { } }   // คูปองของฉัน (ใช้แล้ว / ใกล้หมดอายุ)
             else if (kind === 'event') { const b = $id('eventsBox'); if (b && !b.classList.contains('hidden')) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         }
         function noticeFromUrl() {
             const k = new URLSearchParams(location.search).get('open');
-            if (k === 'event' || k === 'reward' || k === 'coupon') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
+            if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
         }
         function cashFromUrl() {
             const c = +new URLSearchParams(location.search).get('cash');
@@ -2370,6 +2397,8 @@
         // show(R) คืน true = แสดง · R = สิทธิ์ที่ระบบส่งมาตอนเข้าสู่ระบบ (ไม่ได้เก็บสิทธิ์ไว้ในหน้าเว็บ ฝั่งระบบตรวจซ้ำทุกครั้ง)
         const QUICK_MENU = [
             { id: 'dash', label: R => R.mgmt ? 'PBD Dashboard' : 'Sales Dashboard', icon: R => R.mgmt ? 'fa-chart-line' : 'fa-chart-pie', run: 'openPersonalDashboard()', hero: 1, show: R => R.mgmt ? R.dash : !R.staff },
+            { id: 'commcalc', label: 'คาดการณ์ค่าคอม', icon: 'fa-calculator', run: 'openCommCalc()', show: R => !R.mgmt && !R.staff },   // ฝ่ายขาย: ผู้จัดการ / หัวหน้าทีม / พนักงานขาย
+            { id: 'tasks', label: 'งาน/มอบหมาย', icon: 'fa-list-check', run: 'openTasks()', show: () => true, sig: () => (appState.tasksOpen || []).join('|'), badge: () => (appState.tasksOpen || []).length ? { t: (appState.tasksOpen || []).length, c: 'bg-red-600 text-white' } : null },
             { id: 'history', label: 'ประวัติย้อนหลัง', icon: 'fa-clock-rotate-left', run: "openSection('historyModal')", show: R => !R.mgmt && !R.staff },
             { id: 'verify', label: 'ขอตรวจสอบยอด', icon: 'fa-magnifying-glass-dollar', run: 'requestVerify()', show: R => !R.mgmt && !R.staff },
             { id: 'team', label: 'ใบแจ้งยอดทีม', icon: 'fa-people-group', run: 'openLeaderReport()', show: R => R.leader },
@@ -2384,13 +2413,20 @@
             { id: 'aaadmin', label: 'จัดการคูปอง', icon: 'fa-ticket', run: "openAdminPage('admin-activity.html')", show: R => R.aaAdmin },
             { id: 'pdxadmin', label: 'หักพ้อยคืน', icon: 'fa-rotate-left', run: "openAdminPage('admin-deduct.html')", show: R => R.allAdmin },
             { id: 'lounge', label: 'ห้องพูดคุย', icon: 'fa-comments', run: "openLounge()", show: R => true },
+            { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
+            { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
+            { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
             { id: 'coinset', label: 'ตั้งค่า PBD Coin', icon: 'fa-coins', run: 'openCoinRate()', show: R => R.mgmt && R.allAdmin },   // 1 พ้อย = กี่ Coin
             { id: 'ptadmin', label: 'พ้อย Award', icon: 'fa-trophy', run: "openAdminPage('admin-points.html')", show: R => R.allAdmin },
             { id: 'pos', label: 'PBD POS', icon: 'fa-cash-register', run: 'openPos()', show: () => true },   // ทุกคนเห็น — สิทธิ์แยกตอนเข้าสู่ระบบ POS
             { id: 'meowex', label: 'MeowEX', icon: 'fa-receipt', run: 'openMeowEx()', show: R => R.mgmt || R.staff || R.mgr || R.exec || R.allAdmin },   // ซ่อนจากฝ่ายขายและหัวหน้าทีม (ผู้จัดการ/บริหาร/พนักงานทั่วไป/แอดมิน เห็น)   // ระบบเบิกค่าใช้จ่าย Meow Meow Expenses
             { id: 'facescan', label: 'สแกนหน้านอกพื้นที่', icon: 'fa-user-check', run: 'openFaceScan()', show: R => R.fieldLead },
+            { id: 'stock', label: 'PBD Stock', icon: 'fa-boxes-stacked', run: 'openStock()', show: () => true },
+            { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof NEWS_ITEMS !== 'undefined' ? NEWS_ITEMS : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
+            { id: 'sop', label: 'คู่มือ/เอกสาร', icon: 'fa-book-open', run: "soonMenu('คู่มือ/เอกสาร', 'เชื่อมกับระบบคู่มือองค์กร PBD SOP')", soon: 1, show: () => true },
+            { id: 'demo', label: 'PBD Demo', icon: 'fa-person-chalkboard', run: "soonMenu('PBD Demo', 'พนักงานส่งงานสาธิต · หัวหน้าทีมตรวจสาธิต')", soon: 1, show: () => true },
             { id: 'award', label: 'PBD Award', icon: 'fa-trophy', run: 'openAward()', dark: 1, badge: () => ({ t: 'NEW', c: 'bg-amber-400 text-black' }), show: () => true },
-            { id: 'rewards', label: 'แลกสิทธิประโยชน์', icon: 'fa-gift', run: "openSection('rewardsModal')", badge: R => R.mgmt ? null : { t: 'HOT', c: 'bg-amber-500 text-white' }, show: () => true }
+            { id: 'rewards', label: 'แลกสิทธิประโยชน์', icon: 'fa-gift', run: "openSection('rewardsModal')", sig: () => (appState.catalog || []).map(c => c.rewardId).join('|'), badge: R => R.mgmt ? null : { t: 'HOT', c: 'bg-amber-500 text-white' }, show: () => true }
         ];
         // สแกนหน้านอกพื้นที่ (LIFF ของระบบสแกนหน้า) — เฉพาะผู้จัดการสาขา/หัวหน้าทีม
         const FACESCAN_URL = 'https://liff.line.me/2012225566-KiRPtQxr';
@@ -2436,15 +2472,15 @@
             else fillMenu($id('quickMenu'), all, R, v);
         }
         // เมนูที่เป็นงานจัดการระบบ (แสดงในแท็บ "จัดการ" ของผู้ดูแลระบบ)
-        const ADMIN_MENU = { coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
             let html = items.map(m => {
-                const b = m.badge ? m.badge(R) : null;
+                const b = m.badge ? m.badge(R) : null, sig = m.sig ? String(m.sig(R) || '') : '', dot = !b && sig && typeof menuSeenGet === 'function' && menuSeenGet(m.id) !== sig;
                 const icon = IMG[m.id] ? '<img src="icons/menu/' + m.id + '.png" alt="" loading="lazy">' : '<i class="fa-solid ' + v(m.icon) + ' qm-fa"></i>';
-                return '<button type="button" onclick="' + m.run + '" class="qm-btn">'
-                    + '<div class="qm-tile">' + icon + (b ? '<span class="qm-badge ' + b.c + '">' + esc(b.t) + '</span>' : '') + '</div>'
+                return '<button type="button" onclick="if(window.menuSeen)menuSeen(\'' + m.id + '\');' + m.run + '" class="qm-btn' + (m.soon ? ' qm-soon' : '') + '">'
+                    + '<div class="qm-tile">' + icon + (b ? '<span class="qm-badge ' + b.c + '">' + esc(b.t) + '</span>' : '') + (dot ? '<span class="qm-dot" aria-label="มีรายการใหม่"></span>' : '') + (m.soon ? '<span class="qm-badge bg-gray-400 text-white">เร็วๆ นี้</span>' : '') + '</div>'
                     + '<span class="qm-label">' + esc(v(m.label)) + '</span></button>';
             }).join('');
             for (let i = items.length; i % 3; i++) html += '<div></div>';   // เติมช่องว่างให้ครบแถว
@@ -3087,5 +3123,6 @@
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
     loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
+    <script src="features.js?v=1"></script>
 </body>
 </html>
