@@ -752,7 +752,7 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold leading-none">รายการเคลื่อนไหวล่าสุด</h2>
-                        <p class="text-[11px] text-gray-200 mt-1">ประวัติการได้พ้อยต์ โบนัส และรายการหักทั้งหมด</p>
+                        <p id="actCycle" class="text-[11px] text-gray-200 mt-1">ประวัติการได้พ้อยต์ โบนัส และรายการหักทั้งหมด</p>
                     </div>
                 </div>
                 <span id="activityTotalBadge" class="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">0 รายการ</span>
@@ -1516,9 +1516,23 @@
             if (a.kind === 'coin') return a.type === 'earn' ? { icon: 'fa-coins', bg: 'bg-amber-500', color: 'text-green-600', badge: '' } : { icon: 'fa-gift', bg: 'bg-gray-700', color: 'text-red-600', badge: 'bg-gray-100 text-gray-700' };
             return { icon: 'fa-receipt', bg: a.badge === 'รอหัก' ? 'bg-amber-500' : 'bg-red-600', color: 'text-red-600', badge: a.badge === 'รอหัก' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' };
         }
+        function actCycle() {
+            const t = fxToday(), per = appState.period;
+            if (appState.mode === 'sales' && per && per.end && per.end < t) {   // ระหว่างรอบ (พีเรียดเก่าจบแล้ว รอพีเรียดใหม่): เริ่มนับหลังวันจบพีเรียด
+                const p = per.end.split('-').map(Number), nx = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1)).toISOString().slice(0, 10);
+                return { from: nx, to: '', label: 'ตั้งแต่ ' + fxThDate(nx) + ' (รอพีเรียดใหม่)' };
+            }
+            if (appState.mode === 'sales' && per && per.start && per.start <= t) return { from: per.start, to: per.end || '', label: (per.no ? 'พีเรียด ' + per.no + ' · ' : '') + fxThDate(per.start) + ' – ' + fxThDate(per.end) };
+            const from = t.slice(0, 8) + '01', y = +t.slice(0, 4), m = +t.slice(5, 7), last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+            return { from: from, to: last, label: 'เดือน ' + fxThDate(from).replace(/^1\s/, '') };
+        }
         function renderActivityList() {
             const container = $id('activityList');
-            const filtered = appState.activities.filter(a => currentActivityFilter === 'all' || a.type === currentActivityFilter);
+            // เคลียร์ตามรอบ: ฝ่ายขาย = พีเรียดปัจจุบัน (เช่น ธ.ค. 69 · P1 3–16 · P2 17–30) · พนักงานทั่วไป/ผู้บริหาร = เดือนปัจจุบัน (ล้างหลัง 23:59 วันสิ้นเดือน)
+            // รายการหักที่ยัง "รอหัก" แสดงต่อจนกว่าจะหักจริง
+            const cy = actCycle(), inCycle = a => { const d = String(a.time || '').slice(0, 10); return (d >= cy.from && (!cy.to || d <= cy.to)) || (a.kind === 'expense' && a.badge === 'รอหัก'); };
+            const el = $id('actCycle'); if (el) el.textContent = 'รอบนี้: ' + cy.label + ' · ล้างอัตโนมัติเมื่อขึ้นรอบใหม่';
+            const filtered = appState.activities.filter(inCycle).filter(a => currentActivityFilter === 'all' || a.type === currentActivityFilter);
             $id('activityTotalBadge').innerText = `${filtered.length} รายการ`;
             if (!filtered.length) { container.innerHTML = `<div class="py-8 text-center text-gray-400 text-xs">${appState.loaded ? 'ไม่พบรายการเคลื่อนไหว' : 'กำลังโหลด…'}</div>`; return; }
             container.innerHTML = filtered.map(a => { const s = actStyle(a); return `
