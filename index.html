@@ -334,6 +334,7 @@
             background: linear-gradient(180deg, #ffffff 0%, #f1f3f8 100%); border: 1px solid #fff;
             box-shadow: 0 8px 16px -6px rgba(17,24,39,.18), 0 2px 4px rgba(17,24,39,.06), inset 0 1px 0 #fff; }
         .cr-in { color: #111827 !important; background: #fff !important; -webkit-text-fill-color: #111827; }
+        .team-in { color: #111827 !important; background: #fff !important; -webkit-text-fill-color: #111827; }
         #salaryInput { color: #111827 !important; background: #fff !important; -webkit-text-fill-color: #111827; }
         .qm-tile img { width: 46px; height: 46px; object-fit: contain; }
         .qm-tile .qm-fa { font-size: 28px; color: #1e2a44; }
@@ -886,6 +887,19 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- ทีมของฉัน (ฝ่ายขาย · ทีมเปลี่ยนได้ทุกพีเรียด → บันทึกลงทะเบียน PBD Users) -->
+        <div id="teamCard" data-mode="sales" class="hidden bg-white rounded-3xl shadow-md border border-gray-200/80 p-5">
+            <div class="inline-flex items-center gap-1.5 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold mb-3"><i class="fa-solid fa-people-group"></i> ทีมของฉัน</div>
+            <label for="teamInput" class="block text-xs font-semibold text-gray-600">ทีมที่สังกัดพีเรียดนี้</label>
+            <div class="flex gap-2 mt-1">
+                <input id="teamInput" list="teamList" type="text" autocomplete="off" maxlength="20" placeholder="เช่น NT1" class="team-in flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-base font-bold uppercase focus:outline-none focus:ring-2 focus:ring-red-500">
+                <datalist id="teamList"></datalist>
+                <button id="teamSave" type="button" onclick="saveTeam()" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow active:scale-95 transition">บันทึก</button>
+            </div>
+            <div id="teamChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+            <p id="teamNote" class="text-[10px] text-gray-400 mt-2">ย้ายทีมเมื่อขึ้นพีเรียดใหม่ ให้แก้ที่นี่แล้วกดบันทึก — ระบบอัปเดตทะเบียน PBD Users ให้ทันที</p>
         </div>
 
         <!-- QR Code แนะนำเพื่อนทำงาน -->
@@ -1617,6 +1631,29 @@
 
         // ---------- โปรไฟล์ ----------
         function refUrl() { return `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(appState.empId)}`; }
+        // ===== ทีมของฉัน (กรอกเอง → PBD Users) =====
+        function renderTeam() {
+            const c = $id('teamCard'); if (!c) return;
+            const ti = appState.teamInfo || {}, inp = $id('teamInput');
+            if (document.activeElement !== inp) inp.value = ti.team || '';
+            $id('teamList').innerHTML = (ti.teamOptions || []).map(t => '<option value="' + esc(t) + '">').join('');
+            $id('teamChips').innerHTML = (ti.teamOptions || []).slice(0, 12).map(t => '<button type="button" onclick="document.getElementById(\'teamInput\').value=\'' + esc(t) + '\'" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ' + (t === ti.team ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-700 border-gray-200') + '">' + esc(t) + '</button>').join('');
+            $id('teamNote').innerHTML = (ti.team ? 'ทีมปัจจุบันในระบบ: <b>' + esc(ti.team) + '</b> · ' : 'ยังไม่ได้ระบุทีม · ') + 'ย้ายทีมเมื่อขึ้นพีเรียดใหม่ ให้แก้ที่นี่แล้วกดบันทึก';
+        }
+        async function saveTeam() {
+            const inp = $id('teamInput'), team = String(inp.value || '').trim().toUpperCase().replace(/\s+/g, ''), btn = $id('teamSave');
+            if (!team) { Swal.fire('ใส่ชื่อทีม', 'เช่น NT1', 'warning'); return; }
+            const old = (appState.teamInfo || {}).team || '';
+            if (team === old) { Swal.fire({ icon: 'info', title: 'ทีมเดิม ' + team, timer: 1200, showConfirmButton: false }); return; }
+            const ok = await Swal.fire({ icon: 'question', title: 'บันทึกทีม ' + team + '?', text: old ? 'ย้ายจากทีม ' + old : '', showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
+            if (!ok.isConfirmed) return;
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            try { const d = await api({ wl: 'team', team: team }); if (!d || !d.ok) throw new Error((d && d.error) || 'บันทึกไม่สำเร็จ');
+                appState.teamInfo = Object.assign({}, appState.teamInfo, { team: d.team }); inp.blur(); renderTeam();
+                Swal.fire({ icon: 'success', title: 'บันทึกทีม ' + d.team + ' แล้ว', timer: 1500, showConfirmButton: false }); }
+            catch (e) { Swal.fire('บันทึกไม่สำเร็จ', e.message || String(e), 'error'); }
+            btn.disabled = false; btn.textContent = 'บันทึก';
+        }
         // ===== ตั้งค่า PBD Coin ต่อ 1 พ้อย (ผู้ดูแลระบบ · แท็บจัดการ) =====
         let crLoaded = false;
         function renderCoinRate(d) {
@@ -2001,7 +2038,7 @@
         }
         function renderAll() {
             try { if (appState.loaded && appState.name && appState.empId !== '–') localStorage.setItem('PBD_EV_ME', JSON.stringify({ name: String(appState.nick || appState.name).trim().split(/\s+/)[0], emp: appState.empId })); } catch (e) { }   // ชื่อที่ใช้ในห้องกิจกรรม
-            setProfilePic(); renderMode(); renderEvents(); updateDashboardUI(); renderActivityList(); renderCouponsAndCatalog(); renderAccountView(); updateProfileView(); renderQuickItems(); renderMenus(); try { if (typeof renderNews === 'function') renderNews(); } catch (e) { }
+            setProfilePic(); renderMode(); renderEvents(); updateDashboardUI(); renderActivityList(); renderCouponsAndCatalog(); renderAccountView(); updateProfileView(); renderQuickItems(); renderMenus(); try { renderTeam(); } catch (e) { } try { if (typeof renderNews === 'function') renderNews(); } catch (e) { }
         }
         /** เข้าใช้งานครั้งแรก (LINE ยังไม่ผูกกับพนักงาน): กรอกรหัสพนักงาน → ระบบแสดงชื่อ/สาขาจากระบบสแกนหน้าให้ยืนยัน → ส่งคำขอ → รอผู้ดูแลระบบอนุมัติ */
         function showRegister(lineUserId, pending) {
