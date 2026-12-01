@@ -2488,7 +2488,7 @@
             { id: 'pos', label: 'PBD POS', icon: 'fa-cash-register', run: 'openPos()', show: () => true },   // ทุกคนเห็น — สิทธิ์แยกตอนเข้าสู่ระบบ POS
             { id: 'meowex', label: 'MeowEX', icon: 'fa-receipt', run: 'openMeowEx()', show: R => R.mgmt || R.staff || R.mgr || R.exec || R.allAdmin },   // ซ่อนจากฝ่ายขายและหัวหน้าทีม (ผู้จัดการ/บริหาร/พนักงานทั่วไป/แอดมิน เห็น)   // ระบบเบิกค่าใช้จ่าย Meow Meow Expenses
             { id: 'facescan', label: 'สแกนหน้านอกพื้นที่', icon: 'fa-user-check', run: 'openFaceScan()', show: R => R.fieldLead },
-            { id: 'stock', label: 'PBD Stock', icon: 'fa-boxes-stacked', run: 'openStock()', show: () => true },
+            { id: 'stock', label: 'PBD Stock', icon: 'fa-boxes-stacked', run: 'openStock()', show: R => R.staff || R.mgmt || R.fieldLead || R.mgr || R.baAdmin || R.allAdmin },   // พนักงานขาย (NS/SS-PRO) ไม่เห็น
             { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof allNews === 'function' ? allNews() : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
             { id: 'sop', label: 'คู่มือ/เอกสาร', icon: 'fa-book-open', run: "soonMenu('คู่มือ/เอกสาร', 'เชื่อมกับระบบคู่มือองค์กร PBD SOP')", soon: 1, show: () => true },
             { id: 'demo', label: R => demoReviewer(R) ? 'ตรวจสาธิต' : 'PBD Demo', icon: 'fa-person-chalkboard', run: 'openDemo()', show: R => !R.staff || R.baAdmin || R.mgmt },   // พนักงานขาย: ส่งสาธิต · หัวหน้าทีม/ผู้จัดการ/แอดมินสาขา/ผู้บริหาร: ตรวจสาธิต
