@@ -2441,6 +2441,7 @@
             { id: 'aaadmin', label: 'จัดการคูปอง', icon: 'fa-ticket', run: "openAdminPage('admin-activity.html')", show: R => R.aaAdmin },
             { id: 'pdxadmin', label: 'หักพ้อยคืน', icon: 'fa-rotate-left', run: "openAdminPage('admin-deduct.html')", show: R => R.allAdmin },
             { id: 'lounge', label: 'ห้องพูดคุย', icon: 'fa-comments', run: "openLounge()", show: R => true },
+            { id: 'attendees', label: 'ผู้เข้าร่วมกิจกรรม', icon: 'fa-user-check', run: 'openAttendees()', show: R => R.allAdmin || R.aaAdmin || R.mgmt },   // รายชื่อที่สแกน QR ลงทะเบียนหน้างาน
             { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
             { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
@@ -2509,7 +2510,7 @@
             try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
             location.href = url;
         }
-        const ADMIN_MENU = { newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { attendees: 1, newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
@@ -3168,6 +3169,6 @@
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
     loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
-    <script src="features.js?v=3"></script>
+    <script src="features.js?v=4"></script>
 </body>
 </html>

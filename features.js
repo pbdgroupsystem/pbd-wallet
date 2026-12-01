@@ -300,6 +300,63 @@
             : '<p class="text-center text-gray-400 py-8"><i class="fa-solid fa-bullhorn text-2xl"></i><br>ยังไม่มีประกาศ</p>');
     };
 
+    // ======================= ผู้เข้าร่วมกิจกรรม (ลงทะเบียนด้วยการสแกน QR หน้างานเท่านั้น) =======================
+    const AT = { events: [], cur: null, q: '' };
+    window.openAttendees = async () => {
+        sheetOpen('ผู้เข้าร่วมกิจกรรม', 'นับเฉพาะผู้ที่สแกน QR ลงทะเบียนหน้างาน', 'fa-user-check');
+        let today = '';
+        try { const d = await call({ wl: 'ev_list' }); AT.events = d.events || []; today = d.today; }
+        catch (e) { AT.events = (appState.eventsAdmin || []).map(x => ({ id: x.id, date: x.date, time: x.time, title: x.title, checkin: (x.checkins || []).length })); today = (typeof fxToday === 'function' ? fxToday() : ''); }
+        if (!AT.events.length) return body('<p class="text-center text-gray-400 py-8">ยังไม่มีกิจกรรม</p>');
+        // เลือกอัตโนมัติ: งานวันนี้ → งานล่าสุดที่มีคนลงทะเบียน → งานถัดไป
+        const pick = AT.events.find(e => e.date === today) || AT.events.find(e => e.checkin > 0 && e.date <= today) || AT.events.slice().reverse().find(e => e.date >= today) || AT.events[0];
+        body('<label class="block"><span class="text-xs font-bold text-gray-700">เลือกกิจกรรม</span><select id="atSel" onchange="atLoad(this.value)" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white text-gray-900">'
+            + AT.events.map(e => '<option value="' + esc(e.id) + '"' + (e.id === pick.id ? ' selected' : '') + '>' + esc(thd(e.date)) + ' · ' + esc(e.title) + ' (' + num(e.checkin || 0) + ' คน)</option>').join('') + '</select></label>'
+            + '<div id="atBody"></div>');
+        atLoad(pick.id);
+    };
+    window.atLoad = async id => {
+        const box = $('atBody'); box.innerHTML = '<p class="text-center text-gray-400 py-6"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลดรายชื่อ…</p>';
+        try { AT.cur = await call({ wl: 'ev_att', id: id }); }
+        catch (e) {   // หลังบ้านยังไม่ deploy → ใช้ข้อมูลที่มีในหน้า (กิจกรรมย้อนหลัง 14 วัน)
+            const x = (appState.eventsAdmin || []).find(z => z.id === id);
+            if (!x) { box.innerHTML = errBox('ยังโหลดรายชื่อของกิจกรรมนี้ไม่ได้ — ดูได้ที่แท็บ Event_Checkins ในชีต Wallet'); return; }
+            AT.cur = { id: x.id, title: x.title, date: x.date, time: x.time, checkins: x.checkins || [], joinNoShow: (x.responses || []).filter(r => r.answer === 'เข้าร่วม' && !(x.checkins || []).some(c => String(c.empId).replace(/^0+/, '') === String(r.empId).replace(/^0+/, ''))), joinCount: x.join };
+        }
+        AT.q = ''; atRender();
+    };
+    window.atSearch = q => { AT.q = q; atRender(true); };
+    function atRender(listOnly) {
+        const d = AT.cur, q = AT.q.trim().toLowerCase(), ck = d.checkins || [];
+        const L = ck.map((c, i) => Object.assign({ no: i + 1 }, c)).filter(c => !q || [c.name, c.empId, c.branch, c.position].join(' ').toLowerCase().indexOf(q) >= 0);
+        const brs = {}; ck.forEach(c => { const b = c.branch || '-'; brs[b] = (brs[b] || 0) + 1; });
+        const list = (L.length ? L.map(c => '<div class="flex items-center gap-3 p-2.5 rounded-xl border border-gray-100 bg-gray-50"><span class="w-8 h-8 shrink-0 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">' + c.no + '</span>'
+            + '<div class="min-w-0 flex-1"><p class="text-sm font-bold truncate">' + esc(c.name) + '</p><p class="text-[11px] text-gray-500 truncate">รหัส ' + esc(String(c.empId).replace(/^'/, '')) + (c.position ? ' · ' + esc(c.position) : '') + (c.branch ? ' · ' + esc(c.branch) : '') + '</p>'
+            + (c.note ? '<p class="text-[10px] font-semibold text-amber-600">' + esc(c.note) + '</p>' : '') + '</div><span class="shrink-0 text-xs font-bold text-emerald-700">' + esc(String(c.at || '').slice(11, 16)) + ' น.</span></div>').join('')
+            : '<p class="text-center text-gray-400 py-6">' + (ck.length ? 'ไม่พบชื่อที่ค้นหา' : 'ยังไม่มีผู้สแกนลงทะเบียน') + '</p>');
+        if (listOnly) { $('atList').innerHTML = list; return; }
+        const ns = d.joinNoShow || [];
+        $('atBody').innerHTML = '<div class="grid grid-cols-3 gap-2 text-center mt-3">'
+            + '<div class="rounded-xl bg-emerald-50 border border-emerald-200 py-2"><p class="text-2xl font-extrabold text-emerald-700">' + num(ck.length) + '</p><p class="text-[10px] text-gray-600">ลงทะเบียน (สแกน QR)</p></div>'
+            + '<div class="rounded-xl bg-gray-50 border border-gray-200 py-2"><p class="text-2xl font-extrabold text-gray-800">' + num(d.joinCount || 0) + '</p><p class="text-[10px] text-gray-600">ตอบรับเข้าร่วม</p></div>'
+            + '<div class="rounded-xl bg-amber-50 border border-amber-200 py-2"><p class="text-2xl font-extrabold text-amber-700">' + num(ns.length) + '</p><p class="text-[10px] text-gray-600">ตอบรับแต่ยังไม่มา</p></div></div>'
+            + (Object.keys(brs).length > 1 ? '<div class="flex flex-wrap gap-1.5 mt-2">' + Object.keys(brs).sort().map(b => '<span class="px-2 py-0.5 rounded-full bg-gray-100 text-[11px] font-semibold text-gray-700">' + esc(b) + ' ' + brs[b] + '</span>').join('') + '</div>' : '')
+            + '<div class="flex gap-2 mt-3"><input type="search" placeholder="ค้นหาชื่อ / รหัส / สาขา" oninput="atSearch(this.value)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white text-gray-900">'
+            + '<button type="button" onclick="atLoad(\'' + esc(d.id) + '\')" class="px-3 rounded-xl border border-gray-300 text-gray-600" aria-label="โหลดใหม่"><i class="fa-solid fa-rotate"></i></button>'
+            + '<button type="button" onclick="atCsv()" class="px-3 rounded-xl border border-gray-300 text-gray-600 text-xs font-bold" aria-label="ดาวน์โหลด CSV"><i class="fa-solid fa-file-arrow-down"></i> CSV</button></div>'
+            + '<div id="atList" class="space-y-1.5 mt-2">' + list + '</div>'
+            + (ns.length ? '<details class="mt-3 rounded-xl border border-amber-200 p-2.5"><summary class="text-xs font-bold text-amber-700 cursor-pointer">ตอบรับเข้าร่วมแต่ยังไม่สแกนลงทะเบียน (' + ns.length + ')</summary><div class="mt-2 space-y-1">'
+                + ns.map(r => '<p class="text-xs text-gray-700">' + esc(r.name) + ' <span class="text-gray-400">' + esc(r.branch || '') + '</span></p>').join('') + '</div></details>' : '')
+            + '<p class="text-[10px] text-gray-400 mt-2">การกด "เข้าร่วม" ไม่นับเป็นการลงทะเบียน · ลงทะเบียนได้เฉพาะสแกน QR หน้างานในวันงาน · ข้อมูลทั้งหมดอยู่ที่แท็บ Event_Checkins</p>';
+    }
+    window.atCsv = () => {
+        const d = AT.cur; if (!d) return;
+        const rows = [['ลำดับ', 'เวลาลงทะเบียน', 'รหัส', 'ชื่อ', 'ตำแหน่ง', 'สาขา', 'หมายเหตุ']].concat((d.checkins || []).map((c, i) => [i + 1, c.at, String(c.empId).replace(/^'/, ''), c.name, c.position, c.branch, c.note || '']));
+        const csv = '﻿' + rows.map(r => r.map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+        try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'ผู้เข้าร่วม-' + d.id + '.csv'; document.body.appendChild(a); a.click(); a.remove(); }
+        catch (e) { Swal.fire('ดาวน์โหลดไม่ได้ในแอปนี้', 'เปิดแท็บ Event_Checkins ในชีต Wallet แทน', 'info'); }
+    };
+
     // ======================= ประชาสัมพันธ์ (แอดมินลงข่าว) =======================
     const NW = { list: [], today: '' };
     const NW_LV = { important: ['สำคัญ', 'bg-red-100 text-red-700'], info: ['ทั่วไป', 'bg-sky-100 text-sky-700'], good: ['ข่าวดี', 'bg-emerald-100 text-emerald-700'] };
