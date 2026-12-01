@@ -1333,7 +1333,7 @@
             const o = appState.overview, ls = o.pendingList || [];
             Swal.fire({ title: 'รายการรอหักทั้งหมด', confirmButtonColor: '#dc2626', confirmButtonText: 'ปิด',
                 html: `<p class="text-sm mb-2">รวม <strong class="text-red-600">฿${num(o.pendingTotal)}</strong> · ${num(o.pendingCount)} รายการ</p>` + (ls.length ? '<div class="text-left space-y-1.5 max-h-[55vh] overflow-y-auto">' + ls.map(r => `<div class="flex justify-between gap-2 p-2 rounded-lg bg-gray-50 text-xs">
-                    <span class="min-w-0"><strong>${esc(r.name || r.empId)}</strong> <span class="text-gray-500">${esc(r.item)}</span><br><span class="text-[10px] text-gray-400">${esc(r.date)}</span></span><strong class="text-red-600 shrink-0">฿${num(r.amount)}</strong></div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">แสดง 30 รายการล่าสุด · หักแล้วให้เปลี่ยนสถานะเป็น Deducted ในแท็บ Expenses</p>' : '<p class="text-sm text-gray-500">ไม่มีรายการรอหัก</p>') });
+                    <span class="min-w-0"><strong>${esc(r.name || r.empId)}</strong> <span class="text-gray-500">${esc(String(r.item || '').replace(/\s*\[POSD:[^\]]*\]/, ''))}</span><br><span class="text-[10px] text-gray-400">${esc(r.date)}</span></span><strong class="text-red-600 shrink-0">฿${num(r.amount)}</strong></div>`).join('') + '</div><p class="text-[10px] text-gray-400 mt-2">แสดง 30 รายการล่าสุด · หักแล้วให้เปลี่ยนสถานะเป็น Deducted ในแท็บ Expenses</p>' : '<p class="text-sm text-gray-500">ไม่มีรายการรอหัก</p>') });
         }
         // ---------- กิจกรรม ----------
         const thDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return esc(d); const mo = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+m[2] - 1]; return (+m[3]) + ' ' + mo + ' ' + (+m[1] + 543); };
@@ -1540,7 +1540,7 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-8 h-8 rounded-full ${s.bg} text-white flex items-center justify-center text-xs shrink-0 shadow-sm"><i class="fa-solid ${s.icon}"></i></div>
                         <div class="min-w-0">
-                            <p class="font-semibold text-gray-800 truncate">${esc(a.title)}</p>
+                            <p class="font-semibold text-gray-800 truncate">${esc(String(a.title || '').replace(/\s*\[POSD:[^\]]*\]/, ''))}</p>
                             <p class="text-[10px] text-gray-400">${esc(a.time)}</p>
                         </div>
                     </div>
@@ -1812,7 +1812,7 @@
         // ---------- แจ้งเตือน (กระดิ่ง): จำรายการที่เปิดดูแล้วไว้ในเครื่อง ต่อรหัสพนักงาน · ตัวเลขนับเฉพาะรายการใหม่ ----------
         function notifItems() {
             const pend = (appState.activities || []).filter(a => a.kind === 'expense' && a.badge === 'รอหัก'), cp = (appState.coupons || []).filter(c => c.status === 'Available');
-            return pend.map(a => ({ key: 'x:' + (a.id || [a.title, a.amount, a.time].join('|')), html: `<b>รายการรอหัก:</b> ${esc(a.title)} ${esc(a.amount)} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-red-50 border-red-100' }))
+            return pend.map(a => ({ key: 'x:' + (a.id || [a.title, a.amount, a.time].join('|')), html: `<b>รายการรอหัก:</b> ${esc(String(a.title || '').replace(/\s*\[POSD:[^\]]*\]/, ''))} ${esc(a.amount)} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-red-50 border-red-100' }))
                 .concat(cp.map(c => ({ key: 'c:' + c.couponId, html: `<b>คูปองพร้อมใช้:</b> ${esc(c.rewardName)} (${esc(c.couponId)})`, cls: 'bg-green-50 border-green-100' })));
         }
         const notifSeenKey = () => 'PBD_NOTIF_SEEN_' + (appState.empId || '');
