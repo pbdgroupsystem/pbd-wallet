@@ -39,6 +39,9 @@
         #online i { color: #34d399; font-size: 9px; vertical-align: middle; margin-right: 4px; }
         #actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--chat-h, 0px)); display: flex; gap: 8px; z-index: 5; }
         .act { border: 0; border-radius: 999px; padding: 11px 18px; font-size: 15px; font-weight: 600; color: #1f2937; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 20px rgba(245, 158, 11, .45); white-space: nowrap; }
+        @media (max-width: 430px) { #actions { gap: 5px; } .act { padding: 10px 11px; font-size: 14px; } }
+        @media (max-width: 370px) { #actions { gap: 4px; } .act { padding: 9px 8px; font-size: 13.5px; } }
+        .act.snow { background: linear-gradient(135deg, #e0f2fe, #7dd3fc); box-shadow: 0 6px 20px rgba(56, 189, 248, .45); }
         .act.alt { background: var(--gl); color: #fff; border: 1px solid var(--bd); box-shadow: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
         .act:disabled { opacity: .55; }
         #xcd { position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 96px); z-index: 4; padding: 6px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #fff; }
@@ -678,6 +681,16 @@ window.sendGift = () => {
     NET.gift({ to: giftTo, toName: p.name, color: giftColor, msg });
     const tx = '🎁 ส่งของขวัญให้ @' + p.name; NET.chat(tx, mentionsOf(tx));
 };
+// ปุ่มปาหิมะ: ปาใส่เพื่อนที่อยู่ใกล้ที่สุด (กดเพื่อนบนจอเพื่อเลือกคนเองได้)
+window.throwBall = () => {
+    const me = avatars.get(NET.uid); if (!me) return;
+    if (Date.now() - lastBall < 1200) return;
+    let to = '', best = 1e9;
+    avatars.forEach((a, uid) => { if (uid === NET.uid || !peersCache[uid] || a.userData.leaving) return; const d = Math.hypot(a.position.x - me.position.x, a.position.z - me.position.z); if (d < best) { best = d; to = uid; } });
+    if (!to) { toast('ยังไม่มีเพื่อนในห้อง รอเพื่อนเข้ามาแล้วค่อยปานะ ❄️'); return; }
+    lastBall = Date.now(); NET.snowball({ to });
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
+};
 window.fmBall = () => { const to = fmUid; closeFriendMenu(); if (!peersCache[to]) return; if (Date.now() - lastBall < 1500) return; lastBall = Date.now(); NET.snowball({ to }); };
 window.toggleSanta = () => { NET.set({ santa: !(NET.me && NET.me.santa) }); renderActions(); };
 function setSanta(a, on) {
@@ -1084,7 +1097,7 @@ function onStats(s) { ktTotal = s.krathong || 0; if (XMAS) { smTotal = s.snowman
 // ===================== ปุ่มกิจกรรม =====================
 let myWianDoneAt = 0;
 function renderActions() {
-    if (XMAS) { $('actions').innerHTML = `<button class="act" onclick="openSm()">⛄ ปั้น</button><button class="act" onclick="openOrn()">🎄 แขวนของ</button><button class="act alt" onclick="toggleSanta()" aria-label="หมวกซานต้า">${NET.me && NET.me.santa ? '🎅✓' : '🎅'}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
+    if (XMAS) { $('actions').innerHTML = `<button class="act" onclick="openSm()">⛄ ปั้น</button><button class="act" onclick="openOrn()">🎄 แขวน</button><button class="act snow" onclick="throwBall()" aria-label="ปาหิมะใส่เพื่อนที่อยู่ใกล้ที่สุด">❄️ ปาหิมะ</button><button class="act alt" onclick="toggleSanta()" aria-label="หมวกซานต้า">${NET.me && NET.me.santa ? '🎅✓' : '🎅'}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
     if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act alt" onclick="dance()">💃 เต้น</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
     if (TYPE === 'loy') $('actions').innerHTML = NET.me && NET.me.hold
         ? `<button class="act" id="floatBtn" onclick="floatKrathong()">🪷 ลอยกระทง</button><button class="act alt" onclick="openKt()" aria-label="เปลี่ยนกระทง"><i class="fa-solid fa-pen"></i></button><button class="act alt" onclick="dropKrathong()" aria-label="วางกระทงลง"><i class="fa-solid fa-xmark"></i></button>`
