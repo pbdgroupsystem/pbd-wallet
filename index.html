@@ -2467,7 +2467,7 @@
             { id: 'history', label: 'ประวัติย้อนหลัง', icon: 'fa-clock-rotate-left', run: "openSection('historyModal')", show: R => !R.mgmt && !R.staff },
             { id: 'verify', label: 'ขอตรวจสอบยอด', icon: 'fa-magnifying-glass-dollar', run: 'requestVerify()', show: R => !R.mgmt && !R.staff },
             { id: 'team', label: 'ใบแจ้งยอดทีม', icon: 'fa-people-group', run: 'openLeaderReport()', show: R => R.leader },
-            { id: 'staff', label: 'พนักงาน', icon: 'fa-users', run: "openAdminPage('staff.html')", show: R => R.fieldLead || R.exec || R.lvApprover },   // ผู้จัดการ/หัวหน้าทีม: สแกนหน้าของพนักงานในสาขาวันนี้
+            { id: 'staff', label: 'พนักงาน', icon: 'fa-users', run: "openAdminPage('staff.html')", show: R => R.fieldLead || R.exec || R.lvApprover || R.baAdmin },   // ผู้จัดการ/หัวหน้าทีม/แอดมินสาขา: สแกนหน้าของพนักงานในสาขาวันนี้ (แอดมินสาขาเห็นเฉพาะสาขาของตัวเอง · เซิร์ฟเวอร์กรอง)
             { id: 'requests', label: 'คำขอรอดำเนินการ', icon: 'fa-inbox', run: 'openRequests()', badge: R => R.nReq ? { t: R.nReq, c: 'bg-amber-500 text-white' } : null, show: R => R.exec },
             { id: 'pending', label: 'รายการรอหักทั้งหมด', icon: 'fa-file-invoice-dollar', run: 'openPendingAll()', show: R => R.exec },
             { id: 'coupon', label: 'ตรวจสอบคูปอง', icon: 'fa-ticket', run: "openSection('adminModal')", show: R => R.admin },

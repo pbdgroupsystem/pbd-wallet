@@ -129,7 +129,7 @@
             $('syncText').innerText = j.date === j.today && j.lastSync ? 'ข้อมูลล่าสุด ' + String(j.lastSync).slice(11) + ' น.' : j.date === j.today ? '' : 'ข้อมูลย้อนหลัง';
             $('prev').disabled = j.date <= j.minDate; $('next').disabled = j.date >= j.today;
             $('cut').innerText = j.cutoff || '09:45';
-            if (j.all && j.branches) {
+            if (j.branches && (j.all || j.branches.length > 1)) {   // ผู้ดูแลระบบ: ทุกสาขา · แอดมินหลายสาขา: เฉพาะสาขาของตัวเอง
                 $('branchBox').classList.remove('hidden');
                 $('branchBox').innerHTML = j.branches.map(b => `<button onclick="branch='${esc(b.branch)}';filter='';load()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${b.branch === j.branch ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700'}">${esc(b.branch)}${b.late + b.none ? ` <span class="${b.branch === j.branch ? 'text-red-100' : 'text-red-600'}">${b.late + b.none}</span>` : ''}</button>`).join('');
             }
