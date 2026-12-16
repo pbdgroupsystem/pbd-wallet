@@ -924,7 +924,7 @@ function animateAvatars(t, dt) {
             let d = 0; if (walking) u.ang = ang; else { d = ((ang - u.ang) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI; const st = Math.sign(d) * Math.min(Math.abs(d), dt * 2.4 / r); u.ang += st; }   // เดินตามแนววงกลม ไม่ทะลุองค์เจดีย์
             a.position.x = Math.cos(u.ang) * r; a.position.z = Math.sin(u.ang) * r;
             const going = !walking && Math.abs(d) > 0.01;
-            a.rotation.y = walking || (going && d > 0) ? -u.ang + Math.PI : going ? -u.ang : Math.atan2(-a.position.x, -a.position.z); moving = walking || going;   // เดินตามเข็ม (องค์เจดีย์อยู่ทางขวา)
+            a.rotation.y = walking || (going && d > 0) ? -u.ang : going ? -u.ang + Math.PI : Math.atan2(-a.position.x, -a.position.z); moving = walking || going;   // เดินตามเข็ม (องค์เจดีย์อยู่ทางขวา)
         } else {
             const tx = p.x == null ? a.position.x : p.x, tz = p.z == null ? a.position.z : p.z, dx = tx - a.position.x, dz = tz - a.position.z, d = Math.hypot(dx, dz);
             if (d > 0.05) { const st = Math.min(d, dt * 2.4); a.position.x += dx / d * st; a.position.z += dz / d * st; a.rotation.y = lerpAng(a.rotation.y, Math.atan2(dx, dz), dt * 10); moving = true; }
