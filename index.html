@@ -1850,7 +1850,8 @@
         function notifItems() {
             const pend = (appState.activities || []).filter(a => a.kind === 'expense' && a.badge === 'รอหัก'), cp = (appState.coupons || []).filter(c => c.status === 'Available');
             return pend.map(a => ({ key: 'x:' + (a.id || [a.title, a.amount, a.time].join('|')), html: `<b>รายการรอหัก:</b> ${esc(String(a.title || '').replace(/\s*\[POSD:[^\]]*\]/, ''))} ${esc(a.amount)} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-red-50 border-red-100' }))
-                .concat(cp.map(c => ({ key: 'c:' + c.couponId, html: `<b>คูปองพร้อมใช้:</b> ${esc(c.rewardName)} (${esc(c.couponId)})`, cls: 'bg-green-50 border-green-100' })));
+                .concat(cp.map(c => ({ key: 'c:' + c.couponId, html: `<b>คูปองพร้อมใช้:</b> ${esc(c.rewardName)} (${esc(c.couponId)})`, cls: 'bg-green-50 border-green-100' })))
+                .concat((appState.demoNotices || []).map(d => ({ key: 'd:' + d.key, html: `<b>สาธิตไม่ผ่าน (${esc(d.by)}):</b> ${esc(d.customer)} · ${esc(d.product)} <span class="text-gray-400">(${esc(d.date)})</span><div class="text-gray-600 mt-0.5">${esc(d.reason)}</div>`, cls: 'bg-orange-50 border-orange-100' })));
         }
         const notifSeenKey = () => 'PBD_NOTIF_SEEN_' + (appState.empId || '');
         function notifSeen() { try { return JSON.parse(localStorage.getItem(notifSeenKey()) || '[]'); } catch (e) { return []; } }
