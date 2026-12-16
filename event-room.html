@@ -231,6 +231,17 @@
             </div>
         </div>
     </div>
+    <div id="flw" class="modal">
+        <div class="card glass">
+            <h2>🌼 เลือกดอกไม้บูชาพระ</h2>
+            <p class="sub">ถือดอกไม้ ธูป 3 ดอก และเทียน — จุดธูปเทียน เดินเวียนขวา 3 รอบ แล้วนำดอกไม้ไปวางหน้าพระพุทธรูป</p>
+            <div class="opts" id="flwOpts" style="grid-template-columns:1fr 1fr"></div>
+            <div style="display:flex;gap:8px;margin-top:4px">
+                <button class="opt" style="flex:1" onclick="closeModal('flw')">ยกเลิก</button>
+                <button class="go" style="flex:2" onclick="holdFlower()">🙏 ถือดอกไม้</button>
+            </div>
+        </div>
+    </div>
     <div id="kt" class="modal">
         <div class="card glass">
             <h2>🪷 เลือกกระทง</h2>
@@ -287,7 +298,7 @@ const LOOK = (() => { try { return JSON.parse(lsGet('PBD_EV_LOOK') || 'null'); }
 
 document.title = 'PBD · ' + TITLE;
 $('roomTitle').textContent = (XMAS ? '⛄ ' : LOUNGE ? '💬 ' : TYPE === 'loy' ? '🪷 ' : '🕯️ ') + TITLE;
-$('roomSub').textContent = XMAS ? 'แตะพื้นเพื่อเดิน · กดปั้นตุ๊กตาหิมะ แต่งหมวก ผ้าพันคอ' : LOUNGE ? 'แตะพื้นเพื่อเดิน · แตะเพื่อนเพื่อทักทาย' : TYPE === 'loy' ? 'แตะพื้นเพื่อเดิน · กดปุ่มลอยกระทงที่ริมน้ำ' : 'เดินเวียนรอบพระเจดีย์ 3 รอบ (เวียนขวา)';
+$('roomSub').textContent = XMAS ? 'แตะพื้นเพื่อเดิน · กดปั้นตุ๊กตาหิมะ แต่งหมวก ผ้าพันคอ' : LOUNGE ? 'แตะพื้นเพื่อเดิน · แตะเพื่อนเพื่อทักทาย' : TYPE === 'loy' ? 'แตะพื้นเพื่อเดิน · กดปุ่มลอยกระทงที่ริมน้ำ' : 'เลือกดอกไม้ จุดธูปเทียน เวียนขวา 3 รอบ แล้ววางดอกไม้ถวายพระ';
 window.goBack = () => { if (history.length > 1) history.back(); else location.href = './'; };
 
 // ===================== ฉาก 3 มิติ =====================
@@ -735,9 +746,128 @@ function buildWian() {
     const halo = glowSprite(14, glowTex('rgba(255,210,120,0.35)', 'rgba(255,180,80,0)')); halo.position.y = 4.5; scene.add(halo);
     // เสาโคมรอบทางเดิน + ต้นไม้
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; lamp(Math.cos(a) * 8.3, Math.sin(a) * 8.3); }
-    for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, r = THREE.MathUtils.randFloat(14, 30); tree(Math.cos(a) * r, Math.sin(a) * r, 0x295d33); }
-    // ธงทิว
+    buildWat();
+    for (let i = 0, n = 0; i < 80 && n < 20; i++) { const a = Math.random() * Math.PI * 2, r = THREE.MathUtils.randFloat(22, 36), x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if ((Math.abs(x) < 11 && z < -15) || Math.hypot(x - WORLD.bu.x, z - WORLD.bu.z) < 8 || Math.hypot(x - 13, z + 10) < 7) continue; tree(x, z, 0x295d33); n++; }
     WORLD.spawn = () => [0, 0];
+}
+// ===================== วัด: อุโบสถ ศาลา กำแพงแก้ว พระพุทธรูป โต๊ะหมู่บูชา =====================
+const BU_ANG = -2.16, BU_R = 14.5;   // พระพุทธรูปอยู่ด้านซ้ายหลังลานเวียนเทียน (ระหว่างเสาโคม 2 ต้น เดินออกไปได้ไม่ชน)
+function gable(w, len, h, mat) {   // หลังคาจั่ว: สามเหลี่ยมยืดยาวตามแกน z
+    const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return new THREE.Mesh(g, mat);
+}
+function buildWat() {
+    const white = toon(0xf4efe6), red = toon(0xb8322a), orange = toon(0xe0702a), green = toon(0x2f7d4f), wood = toon(0x6b3a1f);
+    const goldM = std(0xf6c445, { metalness: 0.3, roughness: 0.4, emissive: 0x7a5200, emissiveIntensity: 0.55 });
+    // ลานหินรอบเขตวัด
+    const yard = new THREE.Mesh(new THREE.CircleGeometry(19, 56), toon(0x5b6b4a)); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.006; scene.add(yard);
+    // กำแพงแก้ว (เว้นช่องด้านหน้า)
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.35) continue;
+        const w = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.75, 0.35), white); w.position.set(Math.cos(a) * 19.5, 0.37, Math.sin(a) * 19.5); w.rotation.y = -a + Math.PI / 2; scene.add(w);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.12, 0.45), red); cap.position.set(w.position.x, 0.8, w.position.z); cap.rotation.y = w.rotation.y; scene.add(cap); }
+    // อุโบสถ (ด้านหลังองค์เจดีย์ หน้าจั่วหันมาทางลาน)
+    const ub = new THREE.Group(); ub.position.set(0, 0, -29);
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 18), white); plat.position.y = 0.5; ub.add(plat);
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 14), white); hall.position.y = 3.1; ub.add(hall);
+    const roof1 = gable(11, 16.5, 3.4, red); roof1.position.y = 5.2; ub.add(roof1);
+    const roof2 = gable(8, 14, 3.6, orange); roof2.position.y = 6.2; ub.add(roof2);
+    const roof3 = gable(5.4, 11, 3.3, red); roof3.position.y = 7.6; ub.add(roof3);
+    [[11, 3.4, 5.2, 8.26], [8, 3.6, 6.2, 7.01], [5.4, 3.3, 7.6, 5.51]].forEach(([w, h, y, z]) => {   // หน้าบันทอง + ช่อฟ้า
+        const tri = gable(w * 0.82, 0.1, h * 0.82, goldM); tri.position.set(0, y + 0.08, z); ub.add(tri);
+        const cf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 6), goldM); cf.position.set(0, y + h + 0.35, z - 0.1); cf.rotation.x = -0.5; ub.add(cf); });
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 10), white); c.position.set(-3.6 + i * 2.4, 3.2, 7.6); ub.add(c); }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 0.1), red); door.position.set(0, 2.4, 7.05); ub.add(door);
+    const dg = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.12, 0.12), goldM); dg.position.set(0, 3.85, 7.08); ub.add(dg);
+    [-2.6, 2.6].forEach(x => { const l = glowSprite(1.8); l.position.set(x, 4, 7.9); ub.add(l); });
+    scene.add(ub);
+    // ศาลาการเปรียญหลังเล็ก (ขวา)
+    const sl = new THREE.Group(); sl.position.set(13, 0, -10); sl.rotation.y = -0.7;
+    const sb = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 4), white); sb.position.y = 0.25; sl.add(sb);
+    [[-2.1, -1.6], [2.1, -1.6], [-2.1, 1.6], [2.1, 1.6]].forEach(([x, z]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 8), wood); c.position.set(x, 1.8, z); sl.add(c); });
+    const sr = gable(6, 5.2, 2.2, red); sr.rotation.y = Math.PI / 2; sr.position.y = 3.1; sl.add(sr);
+    const sr2 = gable(3.4, 3.6, 1.4, orange); sr2.rotation.y = Math.PI / 2; sr2.position.y = 4.2; sl.add(sr2);
+    const sg = glowSprite(2.2); sg.position.y = 2.6; sl.add(sg); scene.add(sl);
+    // ต้นโพธิ์ข้างอุโบสถ
+    [[-12, -24], [12, -25]].forEach(([x, z]) => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 3, 8), toon(0x5b3b24)); t.position.y = 1.5; g.add(t);
+        [[0, 4, 0, 2.4], [1.4, 3.4, 0.4, 1.6], [-1.4, 3.5, -0.3, 1.7], [0, 5.3, 0, 1.6]].forEach(([a, b, c, r]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), green); l.position.set(a, b, c); g.add(l); });
+        g.position.set(x, 0, z); scene.add(g); });
+    buildBuddha(goldM);
+}
+function buildBuddha(gold) {
+    const x = Math.cos(BU_ANG) * BU_R, z = Math.sin(BU_ANG) * BU_R, g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
+    WORLD.bu = { x, z, ang: BU_ANG, ry: g.rotation.y, g };
+    const white = toon(0xf4efe6), robe = std(0xe9a92c, { metalness: 0.3, roughness: 0.45, emissive: 0x6b3d00, emissiveIntensity: 0.5 }), dark = new THREE.MeshBasicMaterial({ color: 0x3b2a10 });
+    const B = new THREE.Group(); B.scale.setScalar(1.25); g.add(B);
+    // ฐานชุกชี 3 ชั้น
+    [[2.7, 0.55, white], [2.35, 0.18, gold], [2.2, 0.5, white]].reduce((y, [r, h, m]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r, h, 8), m); c.position.y = y + h / 2; B.add(c); return y + h; }, 0);
+    // ฐานบัว
+    const lb = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.5, 0.5, 24), gold); lb.position.y = 1.48; B.add(lb);
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, pe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), gold); pe.scale.set(1, 1.6, 0.45); pe.position.set(Math.cos(a) * 1.72, 1.55, Math.sin(a) * 1.72); pe.rotation.y = -a + Math.PI / 2; pe.rotation.x = -0.35; B.add(pe); }
+    // ขัดสมาธิ
+    const lap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), gold); lap.scale.set(1.75, 0.5, 1.05); lap.position.set(0, 2.05, 0.15); B.add(lap);
+    // พระวรกาย
+    const tp = [[0.95, 0], [1.0, 0.4], [0.92, 0.9], [0.98, 1.45], [1.1, 1.8], [0.95, 2.05], [0.45, 2.2], [0.32, 2.3], [0, 2.32]].map(([a, b]) => new THREE.Vector2(a, b));
+    const torso = new THREE.Mesh(new THREE.LatheGeometry(tp, 32), gold); torso.scale.set(1, 1, 0.72); torso.position.y = 2.05; B.add(torso);
+    const sash = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.5, 0.08), robe); sash.position.set(-0.35, 3.15, 0.66); sash.rotation.z = -0.55; B.add(sash);
+    // แขน: ซ้ายวางบนตัก (สมาธิ) · ขวาวางคว่ำที่เข่า (มารวิชัย)
+    const arm = (sx, ex, ey, ez) => { const a = new THREE.Vector3(sx, 3.75, 0.05), b = new THREE.Vector3(ex, ey, ez), m = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, a.distanceTo(b), 6, 12), gold);
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); B.add(m); return b; };
+    const l1 = arm(-1.05, -1.15, 2.6, 0.45); const l2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.0, 6, 12), gold); l2.position.set(-0.55, 2.5, 0.75); l2.rotation.z = Math.PI / 2 + 0.25; B.add(l2);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), gold); hl.scale.set(1.3, 0.5, 1); hl.position.set(0, 2.42, 0.82); B.add(hl);
+    arm(1.05, 1.2, 2.55, 0.5); const r2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.9, 6, 12), gold); r2.position.set(1.32, 2.15, 1.0); r2.rotation.x = 0.9; B.add(r2);
+    // พระเศียร
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.35, 16), gold); neck.position.y = 4.45; B.add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.66, 28, 20), gold); head.scale.set(0.95, 1.12, 0.95); head.position.y = 5.1; B.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.69, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), robe); hair.scale.set(0.96, 1.1, 0.96); hair.position.y = 5.13; B.add(hair);
+    for (let i = 0; i < 26; i++) { const ph = Math.random() * Math.PI * 0.38, th = Math.random() * Math.PI * 2, c = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), robe);
+        c.position.set(Math.sin(ph) * Math.cos(th) * 0.67, 5.13 + Math.cos(ph) * 0.76, Math.sin(ph) * Math.sin(th) * 0.67); B.add(c); }
+    const ush = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 12), robe); ush.position.y = 5.9; B.add(ush);
+    const ket = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.2, 0.05], [0.16, 0.35], [0.06, 0.8], [0, 1.0]].map(([a, b]) => new THREE.Vector2(a, b)), 16), gold); ket.position.y = 6.12; B.add(ket);
+    [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.55, 4, 8), gold); e.scale.z = 0.5; e.position.set(sd * 0.64, 4.92, 0.02); B.add(e);
+        const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 12, Math.PI), dark); eye.rotation.z = Math.PI; eye.position.set(sd * 0.24, 5.12, 0.6); B.add(eye);
+        const br = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 6, 12, Math.PI), dark); br.position.set(sd * 0.24, 5.2, 0.59); B.add(br); });
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), gold); nose.position.set(0, 5.0, 0.64); nose.rotation.x = 0.35; B.add(nose);
+    const mo = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 6, 12, Math.PI), dark); mo.rotation.z = Math.PI; mo.position.set(0, 4.82, 0.6); B.add(mo);
+    const halo = glowSprite(7, glowTex('rgba(255,225,150,0.75)', 'rgba(255,190,90,0)')); halo.position.set(0, 4.6, -0.6); B.add(halo);
+    const halo2 = glowSprite(2.6, glowTex('rgba(255,240,190,1)', 'rgba(255,200,100,0)')); halo2.position.set(0, 6.9, 0); B.add(halo2);
+    // โต๊ะหมู่บูชา (หน้าพระ) + เชิงเทียน + กระถางธูป + แจกัน
+    const altar = new THREE.Group(); altar.position.z = 3.2; g.add(altar);
+    const tb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 0.9), toon(0x9b1c1c)); tb.position.y = 0.45; altar.add(tb);
+    const tt = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.08, 1.0), gold); tt.position.y = 0.92; altar.add(tt);
+    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.3, 16), gold); urn.position.y = 1.11; altar.add(urn);
+    const smoke = [];
+    for (let i = 0; i < 7; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 4), toon(0x9a3412)); const ox = (i - 3) * 0.05; st.position.set(ox, 1.45, 0); st.rotation.z = ox * 1.2; altar.add(st);
+        const tip = glowSprite(0.18, glowTex('rgba(255,120,60,1)', 'rgba(255,60,20,0)')); tip.position.set(ox * 1.3, 1.71, 0); altar.add(tip); }
+    const SMK = glowTex('rgba(220,220,230,0.5)', 'rgba(200,200,210,0)');
+    for (let i = 0; i < 6; i++) { const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SMK, transparent: true, depthWrite: false })); sm.userData.ph = i / 6; altar.add(sm); smoke.push(sm); }
+    [-1, 1].forEach(sd => { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), M.candle); ch.position.set(sd * 0.75, 1.21, 0); altar.add(ch);
+        const fm = new THREE.Mesh(G.flame, M.flame); fm.scale.setScalar(1.6); fm.position.set(sd * 0.75, 1.53, 0); altar.add(fm); const gl = glowSprite(1.1); gl.position.copy(fm.position); altar.add(gl);
+        const vs = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.35, 12), gold); vs.position.set(sd * 1.22, 1.14, 0); altar.add(vs);
+        for (let k = 0; k < 5; k++) { const f = makeFlower(k % 2 ? 'bua' : 'dao'); f.scale.setScalar(0.9); f.position.set(sd * 1.22 + (k - 2) * 0.06, 1.3, (k % 2) * 0.05); f.rotation.z = (k - 2) * 0.18; altar.add(f); } });
+    // ผ้าแดงรองดอกไม้ที่ทุกคนนำมาถวาย
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.4), toon(0x7f1d1d)); mat.rotation.x = -Math.PI / 2; mat.position.set(0, 0.03, 4.3); g.add(mat);
+    const mg = new THREE.Group(); mg.position.set(0, 0.04, 4.3); g.add(mg); WORLD.bu.mat = mg;
+    WORLD.update.push(t => smoke.forEach(sm => { const f = (t * 0.25 + sm.userData.ph) % 1; sm.position.set(Math.sin(t + sm.userData.ph * 9) * 0.15 * f, 1.75 + f * 2.2, 0); sm.scale.setScalar(0.25 + f * 0.9); sm.material.opacity = (1 - f) * 0.7; }));
+    scene.add(g);
+}
+// ดอกไม้: ดาวเรือง (ช่อกลมสีส้ม) · ดอกบัว (ดอกตูมสีชมพู)
+const FLW = [{ id: 'dao', icon: '🌼', label: 'ดอกดาวเรือง' }, { id: 'bua', icon: '🪷', label: 'ดอกบัว' }];
+const FLG = { dao: new THREE.IcosahedronGeometry(0.075, 1), bua: new THREE.LatheGeometry([[0, 0], [0.05, 0.02], [0.075, 0.08], [0.06, 0.16], [0.025, 0.22], [0, 0.25]].map(([a, b]) => new THREE.Vector2(a, b)), 12), stem: new THREE.CylinderGeometry(0.008, 0.008, 0.22, 4) };
+const FLM = { dao: new THREE.MeshToonMaterial({ color: 0xff9214, emissive: 0x4a1e00 }), dao2: new THREE.MeshToonMaterial({ color: 0xffb627, emissive: 0x4a2a00 }), bua: new THREE.MeshToonMaterial({ color: 0xff8fb8, emissive: 0x40101f }), stem: toon(0x3f8a3a) };
+function makeFlower(kind) {
+    const g = new THREE.Group();
+    if (kind === 'bua') { const st = new THREE.Mesh(FLG.stem, FLM.stem); st.position.y = -0.1; g.add(st); const b = new THREE.Mesh(FLG.bua, FLM.bua); g.add(b); }
+    else { [[0, 0.02, 0], [-0.07, -0.03, 0.02], [0.07, -0.03, 0.02]].forEach(([x, y, z], i) => { const b = new THREE.Mesh(FLG.dao, i ? FLM.dao2 : FLM.dao); b.position.set(x, y, z); g.add(b); }); }
+    return g;
+}
+const offered = [];
+function addOffering(id, k) {
+    const mg = WORLD.bu && WORLD.bu.mat; if (!mg || offered.some(o => o.id === id)) return;
+    const h = hash(id + (k.uid || '')), f = makeFlower(k.kind === 'bua' ? 'bua' : 'dao'); f.scale.setScalar(1.6);
+    f.position.set(((h % 1000) / 1000 - 0.5) * 3.2, k.kind === 'bua' ? 0.06 : 0.1, (((h >> 10) % 1000) / 1000 - 0.5) * 1.1);
+    if (k.kind === 'bua') { f.rotation.x = Math.PI / 2 - 0.2; f.rotation.z = ((h >> 4) % 628) / 100; } else f.rotation.y = (h % 628) / 100;
+    mg.add(f); offered.push({ id, f }); if (offered.length > 90) { const o = offered.shift(); mg.remove(o.f); }
 }
 function tree(x, z, c) {
     const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.4, 6), toon(0x5b3b24)); t.position.y = 0.7; g.add(t);
@@ -829,6 +959,12 @@ function makeChar(o) {
     if (TYPE === 'wian') {
         const c = new THREE.Group(); const cd = new THREE.Mesh(G.candle, M.candle); c.add(cd); flame = new THREE.Mesh(G.flame, M.flame); flame.position.y = 0.21; c.add(flame);
         const gl = glowSprite(0.7); gl.position.y = 0.22; c.add(gl); c.position.set(0, 0.86, 0.36); body.add(c);
+        const inc = new THREE.Group(); inc.position.set(-0.09, -0.02, 0.02); c.add(inc); const tips = [];
+        for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), toon(0x9a3412)); st.position.set((i - 1) * 0.02, 0.12, 0); st.rotation.z = (i - 1) * 0.12; inc.add(st);
+            const tp = glowSprite(0.12, glowTex('rgba(255,120,60,1)', 'rgba(255,60,20,0)')); tp.position.set((i - 1) * 0.045, 0.32, 0); inc.add(tp); tips.push(tp); }
+        const smk = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(225,225,235,0.55)', 'rgba(200,200,210,0)'), transparent: true, depthWrite: false })); inc.add(smk);
+        const fs = new THREE.Group(); fs.position.set(0.1, 0.02, 0.04); c.add(fs);
+        flame.userData.w = { gl, tips, smk, fs, kind: '' }; flame.visible = gl.visible = smk.visible = false; tips.forEach(x => x.visible = false);
         arms.forEach((a, i) => { a.rotation.x = -1.0; a.rotation.z = (i ? -1 : 1) * 0.25; });
     }
     const tag = label(o.name, o.self); tag.position.y = 2.35; g.add(tag);
@@ -896,11 +1032,11 @@ function syncPeers(map) {
         if (a && (a.userData.sex !== p.sex || a.userData.color !== p.color)) { scene.remove(a); avatars.delete(uid); a = null; }
         if (!a) {
             a = makeChar({ name: p.name, sex: p.sex, color: p.color, self: uid === NET.uid }); a.userData.sex = p.sex; a.userData.color = p.color; a.userData.uid = uid;
-            const sp = TYPE === 'wian' ? ringPos(uid, p, NET.now()) : [p.x || 0, p.z || 6]; a.position.set(sp[0], 0, sp[1]); a.userData.pop = 0; a.scale.setScalar(0.01);
+            const sp = TYPE === 'wian' ? (p.at === 'b' ? buSpot(uid) : ringPos(uid, p, NET.now())) : [p.x || 0, p.z || 6]; a.position.set(sp[0], 0, sp[1]); if (TYPE === 'wian' && p.at === 'b') a.userData.off = 1; a.userData.pop = 0; a.scale.setScalar(0.01);
             scene.add(a); avatars.set(uid, a);
             if (chatReady && uid !== NET.uid) sysMsg(p.name + ' เข้ามาในห้อง');
         }
-        a.userData.p = p; setHold(a, TYPE === 'loy' ? p.hold || '' : ''); if (XMAS) setSanta(a, !!p.santa);
+        a.userData.p = p; setHold(a, TYPE === 'loy' ? p.hold || '' : ''); if (XMAS) setSanta(a, !!p.santa); if (TYPE === 'wian') setOffer(a, p);
     });
     avatars.forEach((a, uid) => { if (!peersCache[uid]) { if (chatReady && uid !== NET.uid) sysMsg((a.userData.p && a.userData.p.name || 'มีคน') + ' ออกจากห้อง'); a.userData.leaving = 1; avatars.delete(uid); leaving.push(a); } });
     $('onlineN').textContent = Object.keys(peersCache).length;
@@ -913,12 +1049,29 @@ function ringPos(uid, p, now) {
     const el = wianState(p, now), a = ringAngle0(uid, p) + (el == null ? 0 : el / ROUND_MS * Math.PI * 2), r = WORLD.r + ((hash(uid) >> 4) % 5 - 2) * 0.18;
     return [Math.cos(a) * r, Math.sin(a) * r, a, el != null];
 }
+const ringR = uid => WORLD.r + ((hash(uid) >> 4) % 5 - 2) * 0.18;
+function buSpot(uid) {   // จุดยืนหน้าโต๊ะหมู่บูชา (แต่ละคนเหลื่อมกันเล็กน้อย)
+    const b = WORLD.bu, fx = -Math.cos(b.ang), fz = -Math.sin(b.ang), s = ((hash(uid) >> 3) % 7 - 3) * 0.32, f = 5.7 + ((hash(uid) >> 7) % 2) * 0.7;
+    return [b.x + fx * f - fz * s, b.z + fz * f + fx * s];
+}
 function animateAvatars(t, dt) {
     const now = NET.now();
     avatars.forEach((a, uid) => {
         const u = a.userData, p = u.p || {}; let moving = false;
         if (u.pop < 1) { u.pop = Math.min(1, u.pop + dt * 3); a.scale.setScalar(easeBack(u.pop)); }
-        if (TYPE === 'wian') {
+        if (TYPE === 'wian' && (p.at === 'b' || u.off)) {   // ไป/กลับ จากหน้าพระพุทธรูป (เดินตามทางเวียนก่อน แล้วค่อยออกไปตรงๆ ไม่ทะลุองค์เจดีย์)
+            const r = ringR(uid), BA = WORLD.bu.ang;
+            if (p.at === 'b' && !u.off) {
+                if (u.ang == null) u.ang = BA; const d = ((BA - u.ang) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+                if (Math.abs(d) > 0.02) { u.ang += Math.sign(d) * Math.min(Math.abs(d), dt * 2.4 / r); a.position.set(Math.cos(u.ang) * r, 0, Math.sin(u.ang) * r); a.rotation.y = d > 0 ? -u.ang : -u.ang + Math.PI; moving = true; }
+                else u.off = 1;
+            } else {
+                const tg = p.at === 'b' ? buSpot(uid) : [Math.cos(BA) * r, Math.sin(BA) * r], dx = tg[0] - a.position.x, dz = tg[1] - a.position.z, d = Math.hypot(dx, dz);
+                if (d > 0.05) { const st = Math.min(d, dt * 2.4); a.position.x += dx / d * st; a.position.z += dz / d * st; a.rotation.y = lerpAng(a.rotation.y, Math.atan2(dx, dz), dt * 10); moving = true; }
+                else if (p.at === 'b') { a.rotation.y = lerpAng(a.rotation.y, WORLD.bu.ry + Math.PI, dt * 6); if (uid === NET.uid && myOffer) offerArrived(); }
+                else { u.off = 0; u.ang = BA; }
+            }
+        } else if (TYPE === 'wian') {
             const [, , ang, walking] = ringPos(uid, p, now), r = WORLD.r + ((hash(uid) >> 4) % 5 - 2) * 0.18;
             if (u.ang == null) u.ang = ang;
             let d = 0; if (walking) u.ang = ang; else { d = ((ang - u.ang) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI; const st = Math.sign(d) * Math.min(Math.abs(d), dt * 2.4 / r); u.ang += st; }   // เดินตามแนววงกลม ไม่ทะลุองค์เจดีย์
@@ -943,7 +1096,7 @@ function animateAvatars(t, dt) {
         else if (u.waving) { u.waving = 0; const w = u.arms[1]; if (TYPE === 'wian') { w.rotation.x = -1.0; w.rotation.z = -0.25; } else { w.rotation.x = 0; w.rotation.z = 0.35; } }
         if (!u.dancing && !u.building) u.body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.06 : Math.sin(ph) * 0.02;
         u.head.rotation.z = Math.sin(t * 1.3 + u.phase) * 0.05;
-        if (u.flame) u.flame.scale.y = 1 + Math.sin(t * 13 + u.phase) * 0.18;
+        if (u.flame) { u.flame.scale.y = 1 + Math.sin(t * 13 + u.phase) * 0.18; const w = u.flame.userData.w; if (w && w.smk.visible) { const f = (t * 0.6 + u.phase) % 1; w.smk.position.set(Math.sin(t * 2 + u.phase) * 0.05 * f, 0.36 + f * 0.7, 0); w.smk.scale.setScalar(0.08 + f * 0.3); w.smk.material.opacity = (1 - f) * 0.6; } }
         if (u.bubble) { u.bubbleT -= dt; u.bubble.material.opacity = Math.min(1, u.bubbleT); if (u.bubbleT <= 0) { a.remove(u.bubble); u.bubble.material.map.dispose(); u.bubble = null; } }
     });
     for (let i = leaving.length - 1; i >= 0; i--) { const a = leaving[i]; a.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); if (a.scale.x < 0.03) { scene.remove(a); leaving.splice(i, 1); } }
@@ -953,6 +1106,12 @@ function setHold(a, style) {
     const u = a.userData; if ((u.holdStyle || '') === style) return; u.holdStyle = style;
     if (u.holdMesh) { u.body.remove(u.holdMesh); u.holdMesh = null; u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); }
     if (style) { const k = makeKrathong(style); k.scale.setScalar(0.62); k.position.set(0, 0.68, 0.46); u.body.add(k); u.holdMesh = k; }
+}
+// ห้องเวียนเทียน: ถือดอกไม้ที่เลือก · จุดธูป (ปลายธูปแดง+ควัน) · จุดเทียน (เปลวไฟ)
+function setOffer(a, p) {
+    const fl = a.userData.flame; if (!fl) return; const w = fl.userData.w;
+    fl.visible = w.gl.visible = !!p.cl; w.tips.forEach(x => x.visible = !!p.ic); w.smk.visible = !!p.ic;
+    const k = p.fl || ''; if (w.kind !== k) { w.kind = k; w.fs.clear(); if (k) { const f = makeFlower(k); f.scale.setScalar(k === 'bua' ? 0.95 : 0.8); w.fs.add(f); } }
 }
 const easeBack = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const lerpAng = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * Math.min(1, k); };
@@ -992,6 +1151,7 @@ const NET = {
             this.base.child('gift').orderByChild('t').startAt(this.now() - 20000).on('child_added', s => onGift(s.key, s.val()));
             this.base.child('snowball').orderByChild('t').startAt(this.now() - 8000).on('child_added', s => onBall(s.key, s.val()));
         }
+        if (TYPE === 'wian') this.base.child('flower').limitToLast(90).on('child_added', s => addOffering(s.key, s.val()));
         this.base.child('stats').on('value', s => onStats(s.val() || {}));
     },
     set(patch) { Object.assign(this.me, patch); if (this.demo) return this.demoSet(); this.pref && this.pref.update(patch); },
@@ -1004,16 +1164,19 @@ const NET = {
         this.base.child('ornament').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); this.base.child('stats/ornament').transaction(n => (n || 0) + 1); },
     gift(k) { k.uid = this.uid; k.name = this.me.name; if (this.demo) return onGift('d' + Math.random(), Object.assign(k, { t: this.now() })); this.base.child('gift').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); },
     snowball(k) { k.uid = this.uid; k.name = this.me.name; if (this.demo) return onBall('d' + Math.random(), Object.assign(k, { t: this.now() })); this.base.child('snowball').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); },
-    wianDone() { if (this.demo) { onStats({ krathong: this.ds.krathong, wian: ++this.ds.wian }); return; } this.base.child('stats/wian').transaction(n => (n || 0) + 1); },
+    flower(k) { k.uid = this.uid; k.name = this.me.name; if (this.demo) { addOffering('d' + Math.random(), k); this.ds.flower++; onStats(this.ds); return; }
+        this.base.child('flower').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); this.base.child('stats/flower').transaction(n => (n || 0) + 1); },
+    wianDone() { if (this.demo) { this.ds.wian++; onStats(this.ds); return; } this.base.child('stats/wian').transaction(n => (n || 0) + 1); },
     // ---------- โหมดทดลอง: มีเพื่อนจำลองเดินไปมา/พิมพ์แชท ----------
     startDemo() { this.demo = true; this.uid = 'me-' + Math.random().toString(36).slice(2, 8); $('demo').style.display = 'block'; return false; },
     demoJoin(me) {
-        this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
+        this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42, flower: 24 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
         const names = ['ปาล์ม', 'อู๋', 'แวว', 'หนึ่ง', 'มอส', 'ตอง', 'เอก', 'นก', 'โอม'], lines = XMAS ? ['Merry Christmas ทุกคน 🎄', 'ตุ๊กตาหิมะใครน่ารักสุด ⛄', 'หนาวจัง ❄️', 'ขอให้ปีหน้ายอดปังๆ 🎁', 'มาช่วยกันปั้นเยอะๆ', 'ซานต้ามาแล้ว 🎅'] : LOUNGE ? ['สวัสดีครับทุกคน 👋', 'วันนี้ยอดเป็นไงบ้าง', 'กินข้าวยังจ้า', 'สู้ๆ นะทีม 💪', 'ใครอยู่สาขาไหนบ้าง', 'เย็นนี้ฝนตกไหมนะ', '555 น่ารักมาก'] : ['สุขสันต์วันลอยกระทงครับ 🪷', 'ขอให้ยอดขายปังๆ', 'สวยมากเลย ✨', 'สาธุ 🙏', 'ปีนี้ขอให้สุขภาพแข็งแรง', 'ลอยแล้วววว', 'ทีม SD มาครบ!'];
-        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: COLORS[i % COLORS.length], x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0 }; });
+        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: COLORS[i % COLORS.length], x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
+        if (TYPE === 'wian') for (let i = 0; i < 24; i++) addOffering('o' + i, { kind: i % 3 ? 'dao' : 'bua' });
         syncPeers(Object.assign({}, P));
         setInterval(() => { const ids = Object.keys(P).filter(x => x.startsWith('bot')), id = ids[Math.floor(Math.random() * ids.length)]; const s = this.spawn();
-            if (TYPE === 'wian') { if (Math.random() < 0.3) P[id].wian = this.now(); } else { P[id].x = s[0]; P[id].z = s[1]; }
+            if (TYPE === 'wian') { const q = P[id], rn = Math.random(); if (q.at === 'b') { if (rn < 0.4) { q.at = ''; q.fl = rn < 0.2 ? 'dao' : 'bua'; } } else if (rn < 0.25) q.wian = this.now(); else if (rn < 0.4 && !wianState(q, this.now())) { q.at = 'b'; setTimeout(() => { addOffering('b' + Math.random(), { kind: q.fl || 'dao' }); this.ds.flower++; onStats(this.ds); }, 4500); } } else { P[id].x = s[0]; P[id].z = s[1]; }
             if (SOCIAL && Math.random() < 0.15) P[id].dance = this.now();
             syncPeers(Object.assign({}, P)); }, 2200);
         setInterval(() => { const i = Math.floor(Math.random() * names.length); onChat({ uid: 'bot' + i, name: names[i], text: lines[Math.floor(Math.random() * lines.length)], t: this.now() }); }, 6500);
@@ -1092,7 +1255,7 @@ $('chat').addEventListener('transitionend', layoutChat);
 window.togglePeople = () => { $('people').classList.toggle('on'); renderPeople(); };
 function renderPeople() { const list = Object.keys(peersCache).map(k => peersCache[k]).filter(p => p && p.name); $('people').innerHTML = `<b>ผู้เข้าร่วม ${list.length} คน</b>` + list.map(p => `<div>${p.sex === 'm' ? '👦' : '👧'} ${esc(p.name)}</div>`).join(''); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2200); }
-function onStats(s) { ktTotal = s.krathong || 0; if (XMAS) { smTotal = s.snowman || 0; orTotal = s.ornament || 0; $('stat').innerHTML = `⛄ ปั้นแล้ว <b>${smTotal.toLocaleString('th-TH')}</b> · 🎄 แขวนแล้ว <b>${orTotal.toLocaleString('th-TH')}</b>`; return; } if (LOUNGE) { $('stat').style.display = 'none'; return; } $('stat').innerHTML = TYPE === 'loy' ? `ลอยแล้ว <b>${(s.krathong || 0).toLocaleString('th-TH')}</b> กระทง` : `เวียนเทียนครบแล้ว <b>${(s.wian || 0).toLocaleString('th-TH')}</b> ครั้ง`; }
+function onStats(s) { ktTotal = s.krathong || 0; if (XMAS) { smTotal = s.snowman || 0; orTotal = s.ornament || 0; $('stat').innerHTML = `⛄ ปั้นแล้ว <b>${smTotal.toLocaleString('th-TH')}</b> · 🎄 แขวนแล้ว <b>${orTotal.toLocaleString('th-TH')}</b>`; return; } if (LOUNGE) { $('stat').style.display = 'none'; return; } $('stat').innerHTML = TYPE === 'loy' ? `ลอยแล้ว <b>${(s.krathong || 0).toLocaleString('th-TH')}</b> กระทง` : `🕯️ เวียนแล้ว <b>${(s.wian || 0).toLocaleString('th-TH')}</b> ครั้ง · 🌼 ถวายดอกไม้ <b>${(s.flower || 0).toLocaleString('th-TH')}</b>`; }
 
 // ===================== ปุ่มกิจกรรม =====================
 let myWianDoneAt = 0;
@@ -1103,16 +1266,36 @@ function renderActions() {
         ? `<button class="act" id="floatBtn" onclick="floatKrathong()">🪷 ลอยกระทง</button><button class="act alt" onclick="openKt()" aria-label="เปลี่ยนกระทง"><i class="fa-solid fa-pen"></i></button><button class="act alt" onclick="dropKrathong()" aria-label="วางกระทงลง"><i class="fa-solid fa-xmark"></i></button>`
         : `<button class="act" onclick="openKt()">🪷 เลือกกระทง</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`;
     else {
-        const el = wianState(NET.me, NET.now()), r = el == null ? 0 : Math.floor(el / ROUND_MS) + 1;
-        $('actions').innerHTML = el == null ? `<button class="act" onclick="startWian()">🕯️ เริ่มเวียนเทียน</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`
-            : `<button class="act" disabled>🕯️ กำลังเวียน รอบที่ ${r}/${ROUNDS}</button>`;
+        const me = NET.me || {}, now = NET.now(), el = wianState(me, now), r = el == null ? 0 : Math.floor(el / ROUND_MS) + 1, shirt = `<button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`, chg = `<button class="act alt" onclick="openFlw()" aria-label="เปลี่ยนดอกไม้"><i class="fa-solid fa-pen"></i></button>`;
+        $('actions').innerHTML = el != null ? `<button class="act" disabled>🕯️ กำลังเวียน รอบที่ ${r}/${ROUNDS}</button>`
+            : me.wian > now ? `<button class="act" disabled>🚶 กำลังเดินไปทางเวียนเทียน…</button>`
+            : myOffer ? `<button class="act" disabled>🌸 กำลังนำดอกไม้ไปถวาย…</button>`
+            : !me.fl ? `<button class="act" onclick="openFlw()">🌼 เลือกดอกไม้</button>${shirt}`
+            : me.done ? `<button class="act" onclick="placeFlower()">🌸 วางดอกไม้</button><button class="act alt" onclick="startWian()">🕯️ เวียนอีกครั้ง</button>`
+            : !me.ic || !me.cl ? `${me.ic ? '' : `<button class="act" onclick="lightIncense()">🔥 จุดธูป</button>`}${me.cl ? '' : `<button class="act" onclick="lightCandle()">🕯️ จุดเทียน</button>`}${chg}`
+            : `<button class="act" onclick="startWian()">🙏 เริ่มเวียนเทียน</button>${chg}`;
     }
 }
 let lastEmote = 0;
 window.waveAll = () => { if (Date.now() - lastEmote < 2500) return; lastEmote = Date.now(); NET.set({ wave: NET.now() }); NET.chat('👋 สวัสดีทุกคน'); };
 window.dance = () => { if (Date.now() - lastEmote < 2500) return; lastEmote = Date.now(); NET.set({ dance: NET.now() }); };
-window.startWian = () => { NET.set({ wian: NET.now() }); myWianDoneAt = NET.now() + ROUND_MS * ROUNDS; renderActions(); toast('ตั้งจิตอธิษฐาน แล้วเดินเวียนขวา 3 รอบ 🙏'); };
-setInterval(() => { if (TYPE !== 'wian' || !NET.me) return; renderActions(); if (myWianDoneAt && NET.now() >= myWianDoneAt) { myWianDoneAt = 0; NET.wianDone(); toast('เวียนเทียนครบ 3 รอบแล้ว สาธุ 🙏'); NET.chat('เวียนเทียนครบ 3 รอบแล้ว 🙏'); } }, 1000);
+window.startWian = () => {
+    const me = NET.me || {}; if (!me.fl) return openFlw(); if (!me.ic || !me.cl) { toast('จุดธูปและเทียนก่อนนะ 🔥🕯️'); return; }
+    const back = me.at === 'b', t0 = NET.now() + (back ? 3500 : 0);   // อยู่หน้าพระ = เดินกลับมาที่ทางเวียนก่อน แล้วค่อยเริ่มนับรอบ
+    NET.set(back ? { at: '', ang: WORLD.bu.ang, wian: t0, done: 0 } : { wian: t0, done: 0 }); myWianDoneAt = t0 + ROUND_MS * ROUNDS; renderActions(); toast('ตั้งจิตอธิษฐาน แล้วเดินเวียนขวา 3 รอบ 🙏');
+};
+setInterval(() => { if (TYPE !== 'wian' || !NET.me) return; renderActions(); if (myWianDoneAt && NET.now() >= myWianDoneAt) { myWianDoneAt = 0; NET.wianDone(); NET.set({ done: 1 }); renderActions(); toast('เวียนเทียนครบ 3 รอบแล้ว กด "วางดอกไม้" ถวายพระได้เลย 🙏'); NET.chat('เวียนเทียนครบ 3 รอบแล้ว 🙏'); } }, 1000);
+let flwKind = 'dao', myOffer = null;
+window.openFlw = () => { $('flwOpts').innerHTML = FLW.map(f => `<button class="opt${f.id === flwKind ? ' on' : ''}" data-k="${f.id}"><span>${f.icon}</span>${f.label}</button>`).join(''); $('flw').classList.add('on'); };
+$('flwOpts').onclick = e => { const b = e.target.closest('button'); if (!b) return; flwKind = b.dataset.k; [...$('flwOpts').children].forEach(x => x.classList.toggle('on', x === b)); };
+window.holdFlower = () => { closeModal('flw'); NET.set({ fl: flwKind }); renderActions(); toast(NET.me.ic && NET.me.cl ? 'ถือดอกไม้แล้ว 🙏' : 'ถือดอกไม้แล้ว ต่อไปจุดธูปและเทียน 🔥🕯️'); };
+window.lightIncense = () => { NET.set({ ic: 1 }); renderActions(); toast('จุดธูปแล้ว 🔥'); };
+window.lightCandle = () => { NET.set({ cl: 1 }); renderActions(); toast('จุดเทียนแล้ว 🕯️'); };
+window.placeFlower = () => { const me = NET.me || {}; if (!me.done || !me.fl) return; myOffer = { kind: me.fl }; NET.set({ at: 'b' }); renderActions(); toast('กำลังเดินไปวางดอกไม้หน้าพระพุทธรูป 🌸'); };
+function offerArrived() {
+    const o = myOffer; myOffer = null; NET.flower({ kind: o.kind }); NET.set({ fl: '', ic: 0, cl: 0, done: 0 }); renderActions();
+    toast('วางดอกไม้ถวายพระแล้ว สาธุ 🙏'); NET.chat((o.kind === 'bua' ? '🪷' : '🌼') + ' ถวายดอกไม้แด่พระพุทธรูปแล้ว สาธุ 🙏');
+}
 let ktStyle = KT[1].id;
 $('ktOpts').innerHTML = KT.map(k => `<button class="opt" data-k="${k.id}"><span>${k.icon}</span>${k.label}</button>`).join('');
 $('ktOpts').onclick = e => { const b = e.target.closest('button'); if (!b) return; ktStyle = b.dataset.k; [...$('ktOpts').children].forEach(x => x.classList.toggle('on', x === b)); };
@@ -1237,7 +1420,7 @@ window.enterRoom = () => {
     if (MUSIC.on) MUSIC.start();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
     lsSet('PBD_EV_LOOK', JSON.stringify(LOOK)); $('pick').classList.remove('on');
     if (!NET.me) {
-        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: LOOK.color, x: s[0], z: s[1], wian: 0, hold: '' });
+        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: LOOK.color, x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '' });
         renderActions(); setTimeout(() => { chatReady = true; sysMsg('คุณเข้าร่วม "' + TITLE + '" แล้ว · พิมพ์ทักทายเพื่อนๆ ได้เลย'); }, 1500);
     } else NET.set({ sex: LOOK.sex, color: LOOK.color });
 };
@@ -1282,7 +1465,7 @@ window.fmGo = () => {
     const uid = fmUid, f = avatars.get(uid), me = avatars.get(NET.uid); closeFriendMenu(); if (!f || !me) return;
     if (TYPE === 'wian') {
         if (wianState(NET.me, NET.now()) != null) { toast('รอเวียนเทียนครบ 3 รอบก่อนนะ'); return; }
-        const fa = Math.atan2(f.position.z, f.position.x); NET.set({ ang: +(fa - 0.16).toFixed(3) });   // ไปยืนข้างเพื่อนบนทางเดินรอบเจดีย์
+        if (myOffer) return; const fa = Math.atan2(f.position.z, f.position.x); NET.set({ ang: +(fa - 0.16).toFixed(3), at: (peersCache[uid] || {}).at === 'b' ? 'b' : '' });   // ไปยืนข้างเพื่อนบนทางเดินรอบเจดีย์
     } else {
         const dx = me.position.x - f.position.x, dz = me.position.z - f.position.z, d = Math.hypot(dx, dz) || 1, B = WORLD.bounds;
         NET.set({ x: +THREE.MathUtils.clamp(f.position.x + dx / d * 0.85, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(f.position.z + dz / d * 0.85, B.z0, B.z1).toFixed(2) });
