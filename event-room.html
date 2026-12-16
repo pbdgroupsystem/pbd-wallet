@@ -943,7 +943,7 @@ function makeChar(o) {
     head.add(new THREE.Mesh(G.head, M.skin));
     const hair = new THREE.Mesh(G.hairCap, M.hair); hair.rotation.x = -0.32; hair.position.set(0, 0.03, -0.03); head.add(hair);
     if (o.sex === 'f') {
-        const back = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.45), M.hair); back.rotation.x = 0.5; back.position.set(0, -0.05, -0.06); head.add(back);
+        const back = new THREE.Mesh(new THREE.SphereGeometry(0.53, 24, 14, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.3, Math.PI * 0.5), M.hair); back.rotation.x = 0.12; back.position.set(0, -0.02, -0.04); head.add(back);   // ผมยาวเฉพาะด้านหลัง/ข้างหู (ไม่อ้อมมาใต้คาง)
         [-1, 1].forEach(s => { const b = new THREE.Mesh(G.bun, M.hair); b.position.set(0.43 * s, 0.22, -0.12); head.add(b); const bw = new THREE.Mesh(G.bun, outfit(o.color)); bw.scale.setScalar(0.5); bw.position.set(0.47 * s, 0.33, -0.05); head.add(bw); });
     } else {
         const fr = new THREE.Mesh(G.bun, M.hair); fr.scale.set(1.5, 0.6, 0.8); fr.position.set(0.12, 0.38, 0.33); fr.rotation.z = -0.3; head.add(fr);
