@@ -25,6 +25,11 @@
         #title h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #title p { margin: 0; font-size: 11px; color: var(--mut); }
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
+        #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #f87171; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 16px; flex-shrink: 0; display: none; }
+        #ytBox { position: fixed; left: -400px; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
+        #ytm input[type=text] { width: 100%; border: 1px solid var(--bd); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 12px; padding: 10px; font: inherit; font-size: 14px; outline: none; }
+        #ytm .cur { font-size: 12px; color: var(--mut); margin: 8px 0 10px; line-height: 1.6; word-break: break-all; }
+        #ytm label { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 10px; }
         #shot { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
         #fmenu { position: fixed; z-index: 15; display: none; min-width: 180px; padding: 6px; background: rgba(15, 23, 42, .9); }
         #fmenu.on { display: block; }
@@ -146,6 +151,7 @@
         <div id="title" class="glass"><h1 id="roomTitle">ห้องกิจกรรม</h1><p id="roomSub">PBD Wallet</p></div>
         <button id="online" class="glass" onclick="togglePeople()"><i class="fa-solid fa-circle"></i><span id="onlineN">0</span> คน</button>
         <button id="shot" onclick="snapshot()" aria-label="ถ่ายภาพ"><i class="fa-solid fa-camera"></i></button>
+        <button id="ytBtn" onclick="openYt()" aria-label="ตั้งเพลง YouTube (แอดมิน)"><i class="fa-brands fa-youtube"></i></button>
         <button id="snd" onclick="toggleSound()" aria-label="เปิด/ปิดเสียง"><i class="fa-solid fa-volume-high"></i></button>
     </div>
     <div id="stat" class="glass"></div>
@@ -172,6 +178,7 @@
             <p class="sub" id="pickName">ชื่อที่แสดงในห้อง</p>
             <canvas id="pv"></canvas>
             <div class="seg"><button id="sexM" onclick="pickSex('m')">👦 ผู้ชาย</button><button id="sexF" onclick="pickSex('f')">👧 ผู้หญิง</button></div>
+            <div class="seg" id="thaiSeg" style="display:none;margin-top:0"><button id="dressN" onclick="pickThai(0)">👕 ชุดปกติ</button><button id="dressT" onclick="pickThai(1)">🇹🇭 ชุดไทย</button></div>
             <div class="lbl">สีชุด</div>
             <div class="sw" id="swatch"></div>
             <button class="go" onclick="enterRoom()">เข้าร่วมกิจกรรม</button>
@@ -229,6 +236,21 @@
                 <button class="opt" style="flex:1" onclick="closeModal('sm')">ยกเลิก</button>
                 <button class="go" style="flex:2" onclick="buildSnowman()">⛄ ปั้นเลย</button>
             </div>
+        </div>
+    </div>
+    <div id="ytBox"><div id="ytPlayer"></div></div>
+    <div id="ytm" class="modal">
+        <div class="card glass">
+            <h2>🎵 เพลงในห้องกิจกรรม</h2>
+            <p class="sub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) ทุกคนในห้องจะได้ยินเพลงนี้วนไปเรื่อยๆ แทนเพลงเดิม</p>
+            <input type="text" id="ytUrl" placeholder="https://youtu.be/... หรือ https://www.youtube.com/watch?v=..." autocomplete="off">
+            <label><input type="checkbox" id="ytAll"> ใช้กับทุกห้องกิจกรรม (ห้องที่ไม่ได้ตั้งเพลงเอง)</label>
+            <div class="cur" id="ytCur"></div>
+            <div style="display:flex;gap:8px">
+                <button class="opt" style="flex:1" onclick="clearYt()">ปิดเพลง YouTube</button>
+                <button class="go" style="flex:2" onclick="saveYt()">🎵 เปิดเพลงนี้</button>
+            </div>
+            <button class="opt" style="width:100%;margin-top:8px" onclick="closeModal('ytm')">ปิดหน้าต่าง</button>
         </div>
     </div>
     <div id="flw" class="modal">
@@ -294,6 +316,7 @@ const hash = s => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + 
 // ตัวตน: Wallet เก็บชื่อไว้ในเครื่อง (PBD_EV_ME) ตอนเปิดหน้า Wallet
 let ME = null; try { ME = JSON.parse(lsGet('PBD_EV_ME') || 'null'); } catch (e) { }
 if (!ME || !ME.name) ME = Q.get('demo') ? { name: 'ทดลอง', emp: '' } : null;
+const thaiOn = () => TYPE === 'wian' && LOOK.thai !== 0;   // ห้องเวียนเทียน: ใส่ชุดไทยเป็นค่าเริ่มต้น (เลือกชุดปกติได้)
 const LOOK = (() => { try { return JSON.parse(lsGet('PBD_EV_LOOK') || 'null'); } catch (e) { return null; } })() || { sex: 'f', color: COLORS[7] };
 
 document.title = 'PBD · ' + TITLE;
@@ -926,25 +949,45 @@ const SKIN = 0xffd8b5, HAIR = 0x3b2618;
 const G = { head: new THREE.SphereGeometry(0.5, 28, 20), eye: new THREE.SphereGeometry(0.075, 12, 10), spark: new THREE.SphereGeometry(0.025, 6, 6), blush: new THREE.CircleGeometry(0.075, 14),
     body: new THREE.CapsuleGeometry(0.27, 0.32, 6, 14), limb: new THREE.CapsuleGeometry(0.075, 0.26, 4, 8), leg: new THREE.CapsuleGeometry(0.09, 0.22, 4, 8),
     hairCap: new THREE.SphereGeometry(0.535, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), bun: new THREE.SphereGeometry(0.17, 14, 10), skirt: new THREE.ConeGeometry(0.46, 0.42, 20, 1, true),
+    sin: new THREE.CylinderGeometry(0.26, 0.33, 0.52, 20, 1, true), hem: new THREE.TorusGeometry(0.33, 0.022, 6, 24), belt: new THREE.TorusGeometry(0.27, 0.03, 6, 24), sabai: new THREE.BoxGeometry(0.16, 0.62, 0.04),
+    kraben: new THREE.CylinderGeometry(0.29, 0.3, 0.3, 18), btn: new THREE.SphereGeometry(0.025, 8, 6), collar: new THREE.CylinderGeometry(0.13, 0.15, 0.08, 16), bangle: new THREE.TorusGeometry(0.075, 0.018, 6, 14),
     candle: new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), flame: new THREE.ConeGeometry(0.035, 0.1, 8), mouth: new THREE.TorusGeometry(0.06, 0.016, 6, 12, Math.PI) };
 const M = { skin: new THREE.MeshToonMaterial({ color: SKIN, emissive: 0x3a2a20 }), hair: toon(HAIR), eye: new THREE.MeshBasicMaterial({ color: 0x1a1a1a }), white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     blush: new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.7 }), mouth: new THREE.MeshBasicMaterial({ color: 0x7a2e2e }), shoe: toon(0x3a2a20), pants: toon(0x334155),
-    candle: toon(0xfff5d6), flame: new THREE.MeshBasicMaterial({ color: 0xffc94a }) };
+    candle: toon(0xfff5d6), flame: new THREE.MeshBasicMaterial({ color: 0xffc94a }),
+    cream: new THREE.MeshToonMaterial({ color: 0xf6efdc, emissive: 0x2a2416 }), gold: new THREE.MeshToonMaterial({ color: 0xf2c14e, emissive: 0x5a3c00 }), sabai: new THREE.MeshToonMaterial({ color: 0xe8b04a, emissive: 0x4a2e00 }), jasmine: new THREE.MeshBasicMaterial({ color: 0xfffdf5 }) };
+const sinCache = {}; const sinMat = c => sinCache[c] || (sinCache[c] = new THREE.MeshToonMaterial({ color: new THREE.Color(c).multiplyScalar(0.78), emissive: new THREE.Color(c).multiplyScalar(0.12), side: THREE.DoubleSide }));   // ผ้าซิ่นโทนเข้มกว่าเสื้อเล็กน้อย
 const outfitMat = {}; const outfit = c => outfitMat[c] || (outfitMat[c] = new THREE.MeshToonMaterial({ color: new THREE.Color(c), emissive: new THREE.Color(c).multiplyScalar(0.18) }));   // สว่างขึ้นเล็กน้อยตอนกลางคืน
 
 function makeChar(o) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-    const mat = outfit(o.color || COLORS[0]);
-    const torso = new THREE.Mesh(G.body, mat); torso.position.y = 0.72; body.add(torso);
-    const legs = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(0.12 * s, 0.42, 0); const l = new THREE.Mesh(G.leg, o.sex === 'f' ? M.skin : M.pants); l.position.y = -0.2; pivot.add(l); const sh = new THREE.Mesh(G.bun, M.shoe); sh.scale.set(0.7, 0.45, 1); sh.position.set(0, -0.36, 0.04); pivot.add(sh); body.add(pivot); return pivot; });
-    if (o.sex === 'f') { const sk = new THREE.Mesh(G.skirt, mat); sk.position.y = 0.58; body.add(sk); }
-    const arms = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(0.3 * s, 0.92, 0); const a = new THREE.Mesh(G.limb, mat); a.position.y = -0.17; pivot.add(a); const hand = new THREE.Mesh(G.bun, M.skin); hand.scale.setScalar(0.45); hand.position.y = -0.36; pivot.add(hand); pivot.rotation.z = 0.35 * s; body.add(pivot); return pivot; });
+    const mat = outfit(o.color || COLORS[0]), TH = !!o.thai, F = o.sex === 'f';
+    // ชุดไทย · ชาย: เสื้อราชปะแตนสีครีม กระดุมทอง + โจงกระเบนตามสีที่เลือก · หญิง: สไบทองพาดบ่า + ผ้าซิ่นยาวตามสีที่เลือก เกล้ามวย
+    const topMat = TH ? (F ? outfit(o.color) : M.cream) : mat, armMat = TH ? (F ? M.skin : M.cream) : mat;
+    const torso = new THREE.Mesh(G.body, topMat); torso.position.y = 0.72; body.add(torso);
+    const legs = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(0.12 * s, 0.42, 0); const l = new THREE.Mesh(G.leg, TH ? (F ? M.skin : mat) : F ? M.skin : M.pants); l.position.y = -0.2; pivot.add(l); const sh = new THREE.Mesh(G.bun, M.shoe); sh.scale.set(0.7, 0.45, 1); sh.position.set(0, -0.36, 0.04); pivot.add(sh); body.add(pivot); return pivot; });
+    if (TH && F) {
+        const sk = new THREE.Mesh(G.sin, sinMat(o.color)); sk.position.y = 0.36; body.add(sk);   // ผ้าซิ่นยาวถึงข้อเท้า
+        const hem = new THREE.Mesh(G.hem, M.gold); hem.rotation.x = Math.PI / 2; hem.position.y = 0.1; body.add(hem);
+        const belt = new THREE.Mesh(G.belt, M.gold); belt.rotation.x = Math.PI / 2; belt.position.y = 0.6; body.add(belt);
+        [[0.2, 0.32], [0.2, -0.32]].forEach(([z, ry]) => { const sb = new THREE.Mesh(G.sabai, M.sabai); sb.position.set(0, 0.8, z * (ry > 0 ? 1.38 : -1.38)); sb.rotation.set(0, ry > 0 ? 0 : Math.PI, 0.62); body.add(sb); });   // สไบพาดบ่าซ้าย (หน้า+หลัง)
+        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), M.sabai); sh.scale.set(1, 0.7, 1.4); sh.position.set(-0.2, 0.97, 0); body.add(sh);
+    } else if (TH) {
+        const kb = new THREE.Mesh(G.kraben, mat); kb.position.y = 0.42; body.add(kb);   // โจงกระเบน
+        const belt = new THREE.Mesh(G.belt, M.gold); belt.rotation.x = Math.PI / 2; belt.position.y = 0.55; body.add(belt);
+        [0.85, 0.74, 0.63].forEach(y => { const b = new THREE.Mesh(G.btn, M.gold); b.position.set(0, y, 0.27); body.add(b); });   // กระดุมทอง
+        const col = new THREE.Mesh(G.collar, M.cream); col.position.y = 1.0; body.add(col);   // คอตั้ง
+    } else if (F) { const sk = new THREE.Mesh(G.skirt, mat); sk.position.y = 0.58; body.add(sk); }
+    const arms = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(0.3 * s, 0.92, 0); const a = new THREE.Mesh(G.limb, armMat); if (TH && F) { const bg = new THREE.Mesh(G.bangle, M.gold); bg.rotation.x = Math.PI / 2; bg.position.y = -0.28; pivot.add(bg); } a.position.y = -0.17; pivot.add(a); const hand = new THREE.Mesh(G.bun, M.skin); hand.scale.setScalar(0.45); hand.position.y = -0.36; pivot.add(hand); pivot.rotation.z = 0.35 * s; body.add(pivot); return pivot; });
     const head = new THREE.Group(); head.position.y = 1.47; body.add(head);
     head.add(new THREE.Mesh(G.head, M.skin));
     const hair = new THREE.Mesh(G.hairCap, M.hair); hair.rotation.x = -0.32; hair.position.set(0, 0.03, -0.03); head.add(hair);
     if (o.sex === 'f') {
         const back = new THREE.Mesh(new THREE.SphereGeometry(0.53, 24, 14, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.3, Math.PI * 0.5), M.hair); back.rotation.x = 0.12; back.position.set(0, -0.02, -0.04); head.add(back);   // ผมยาวเฉพาะด้านหลัง/ข้างหู (ไม่อ้อมมาใต้คาง)
-        [-1, 1].forEach(s => { const b = new THREE.Mesh(G.bun, M.hair); b.position.set(0.43 * s, 0.22, -0.12); head.add(b); const bw = new THREE.Mesh(G.bun, outfit(o.color)); bw.scale.setScalar(0.5); bw.position.set(0.47 * s, 0.33, -0.05); head.add(bw); });
+        if (TH) { const b = new THREE.Mesh(G.bun, M.hair); b.scale.setScalar(1.25); b.position.set(0, 0.42, -0.32); head.add(b);   // เกล้ามวย + พวงมาลัยมะลิ + ปิ่นทอง
+            for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, j = new THREE.Mesh(G.spark, M.jasmine); j.scale.setScalar(1.8); j.position.set(Math.cos(a) * 0.22, 0.42 + Math.sin(a) * 0.2, -0.24); head.add(j); }
+            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), M.gold); pin.rotation.z = 1.3; pin.position.set(0, 0.47, -0.36); head.add(pin); }
+        else [-1, 1].forEach(s => { const b = new THREE.Mesh(G.bun, M.hair); b.position.set(0.43 * s, 0.22, -0.12); head.add(b); const bw = new THREE.Mesh(G.bun, outfit(o.color)); bw.scale.setScalar(0.5); bw.position.set(0.47 * s, 0.33, -0.05); head.add(bw); });
     } else {
         const fr = new THREE.Mesh(G.bun, M.hair); fr.scale.set(1.5, 0.6, 0.8); fr.position.set(0.12, 0.38, 0.33); fr.rotation.z = -0.3; head.add(fr);
     }
@@ -1029,9 +1072,9 @@ function syncPeers(map) {
     Object.keys(peersCache).forEach(uid => {
         const p = peersCache[uid]; if (!p || !p.name) return;
         let a = avatars.get(uid);
-        if (a && (a.userData.sex !== p.sex || a.userData.color !== p.color)) { scene.remove(a); avatars.delete(uid); a = null; }
+        if (a && (a.userData.sex !== p.sex || a.userData.color !== p.color || a.userData.thai !== !!p.thai)) { scene.remove(a); avatars.delete(uid); a = null; }
         if (!a) {
-            a = makeChar({ name: p.name, sex: p.sex, color: p.color, self: uid === NET.uid }); a.userData.sex = p.sex; a.userData.color = p.color; a.userData.uid = uid;
+            a = makeChar({ name: p.name, sex: p.sex, color: p.color, thai: TYPE === 'wian' && !!p.thai, self: uid === NET.uid }); a.userData.sex = p.sex; a.userData.color = p.color; a.userData.thai = !!p.thai; a.userData.uid = uid;
             const sp = TYPE === 'wian' ? (p.at === 'b' ? buSpot(uid) : ringPos(uid, p, NET.now())) : [p.x || 0, p.z || 6]; a.position.set(sp[0], 0, sp[1]); if (TYPE === 'wian' && p.at === 'b') a.userData.off = 1; a.userData.pop = 0; a.scale.setScalar(0.01);
             scene.add(a); avatars.set(uid, a);
             if (chatReady && uid !== NET.uid) sysMsg(p.name + ' เข้ามาในห้อง');
@@ -1135,6 +1178,8 @@ const NET = {
             this.uid = firebase.auth(app).currentUser.uid; this.db = firebase.app().database(url); this.base = this.db.ref('rooms/' + ROOM);
             this.db.ref('.info/serverTimeOffset').on('value', s => { this.off = s.val() || 0; });
             await withTimeout(this.base.child('stats').once('value'), 8000);   // ทดสอบสิทธิ์อ่าน/เชื่อมต่อ
+            this.base.child('music').on('value', s => { YTM.room = s.val(); applyYt(); }, () => { });
+            this.db.ref('rooms/_all/music').on('value', s => { YTM.all = s.val(); applyYt(); }, () => { });
             return true;
         } catch (e) { console.warn('realtime off', e); return this.startDemo(); }
     },
@@ -1168,11 +1213,15 @@ const NET = {
         this.base.child('flower').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); this.base.child('stats/flower').transaction(n => (n || 0) + 1); },
     wianDone() { if (this.demo) { this.ds.wian++; onStats(this.ds); return; } this.base.child('stats/wian').transaction(n => (n || 0) + 1); },
     // ---------- โหมดทดลอง: มีเพื่อนจำลองเดินไปมา/พิมพ์แชท ----------
-    startDemo() { this.demo = true; this.uid = 'me-' + Math.random().toString(36).slice(2, 8); $('demo').style.display = 'block'; return false; },
+    music(all, val) {   // แอดมิน: ตั้ง/ปิดเพลง YouTube
+        if (this.demo) { YTM[all ? 'all' : 'room'] = val; lsSet('PBD_EV_YT_' + (all ? '_all' : ROOM), val ? JSON.stringify(val) : ''); applyYt(); return Promise.resolve(); }
+        const ref = all ? this.db.ref('rooms/_all/music') : this.base.child('music'); return val ? ref.set(val) : ref.remove();
+    },
+    startDemo() { this.demo = true; try { YTM.room = JSON.parse(lsGet('PBD_EV_YT_' + ROOM) || 'null'); YTM.all = JSON.parse(lsGet('PBD_EV_YT__all') || 'null'); } catch (e) { } setTimeout(applyYt, 0); this.uid = 'me-' + Math.random().toString(36).slice(2, 8); $('demo').style.display = 'block'; return false; },
     demoJoin(me) {
         this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42, flower: 24 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
         const names = ['ปาล์ม', 'อู๋', 'แวว', 'หนึ่ง', 'มอส', 'ตอง', 'เอก', 'นก', 'โอม'], lines = XMAS ? ['Merry Christmas ทุกคน 🎄', 'ตุ๊กตาหิมะใครน่ารักสุด ⛄', 'หนาวจัง ❄️', 'ขอให้ปีหน้ายอดปังๆ 🎁', 'มาช่วยกันปั้นเยอะๆ', 'ซานต้ามาแล้ว 🎅'] : LOUNGE ? ['สวัสดีครับทุกคน 👋', 'วันนี้ยอดเป็นไงบ้าง', 'กินข้าวยังจ้า', 'สู้ๆ นะทีม 💪', 'ใครอยู่สาขาไหนบ้าง', 'เย็นนี้ฝนตกไหมนะ', '555 น่ารักมาก'] : TYPE === 'wian' ? ['สาธุ 🙏', 'อนุโมทนาบุญด้วยครับ 🙏', 'จุดธูปเทียนแล้ว เวียนกันเลย 🕯️', 'ขอให้ทุกคนสุขภาพแข็งแรง', 'ถวายดอกบัวแล้ว 🪷', 'ทีม SD มาเวียนเทียนครบ!'] : ['สุขสันต์วันลอยกระทงครับ 🪷', 'ขอให้ยอดขายปังๆ', 'สวยมากเลย ✨', 'สาธุ 🙏', 'ปีนี้ขอให้สุขภาพแข็งแรง', 'ลอยแล้วววว', 'ทีม SD มาครบ!'];
-        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: COLORS[i % COLORS.length], x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
+        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: COLORS[i % COLORS.length], x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
         if (TYPE === 'wian') for (let i = 0; i < 24; i++) addOffering('o' + i, { kind: i % 3 ? 'dao' : 'bua' });
         syncPeers(Object.assign({}, P));
         setInterval(() => { const ids = Object.keys(P).filter(x => x.startsWith('bot')), id = ids[Math.floor(Math.random() * ids.length)]; const s = this.spawn();
@@ -1338,18 +1387,22 @@ window.openPick = () => {
 };
 function drawPick() {
     $('sexM').classList.toggle('on', LOOK.sex === 'm'); $('sexF').classList.toggle('on', LOOK.sex === 'f');
+    if (TYPE === 'wian') { $('thaiSeg').style.display = 'grid'; $('dressN').classList.toggle('on', !thaiOn()); $('dressT').classList.toggle('on', thaiOn()); }
     [...$('swatch').children].forEach(b => b.classList.toggle('on', b.dataset.c === LOOK.color));
-    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: LOOK.color, self: true }); pv.ch.userData.tag.visible = false; pv.s.add(pv.ch);
+    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: LOOK.color, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; pv.s.add(pv.ch);
 }
 window.pickSex = s => { LOOK.sex = s; drawPick(); };
+window.pickThai = v => { LOOK.thai = v ? 1 : 0; drawPick(); };
 
 // ===================== เพลงประกอบ =====================
 // มีไฟล์ sounds/loy.mp3 หรือ sounds/wian.mp3 (เพลงที่มีสิทธิ์ใช้) = เล่นไฟล์นั้นวนไป · ไม่มี = เล่นเพลงบรรเลงที่สร้างสดในเครื่อง (แต่งใหม่ ไม่มีลิขสิทธิ์)
 //   ลอยกระทง: ระนาด/ฉิ่ง จังหวะสบายๆ บันไดเสียงเพนทาโทนิก + เสียงน้ำไหล · เวียนเทียน: ขิมช้าๆ + เสียงโดรน + ระฆังวัดเป็นระยะ
 const MUSIC = {
-    on: lsGet('PBD_EV_SOUND') !== '0', started: false, ctx: null, master: null, audio: null, timer: null,
+    on: lsGet('PBD_EV_SOUND') !== '0', started: false, ctx: null, master: null, audio: null, timer: null, yt: null, ytp: null, ytKey: '',
     async start() {
         if (this.started) return; this.started = true; this.ui();
+        if (this.yt) return this.playYt();
+        if (this.ctx) { if (this.on) { this.ctx.resume(); this.master.gain.setTargetAtTime(0.55, this.ctx.currentTime, 0.15); } return; }
         try {
             const url = 'sounds/' + TYPE + '.mp3', r = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
             if (r.ok && /audio|mpeg|octet/.test(r.headers.get('content-type') || '')) { this.audio = new Audio(url); this.audio.loop = true; this.audio.volume = 0.45; if (this.on) this.audio.play().catch(() => { }); return; }
@@ -1404,25 +1457,79 @@ const MUSIC = {
     },
     set(on) {
         this.on = on; lsSet('PBD_EV_SOUND', on ? '1' : '0'); this.ui();
-        if (this.audio) { on ? this.audio.play().catch(() => { }) : this.audio.pause(); }
-        if (this.ctx) { if (on && this.ctx.state !== 'running') this.ctx.resume(); this.master.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.15); }
+        const loc = on && !this.yt;   // เปิดเพลง YouTube อยู่ = เพลงเดิมเงียบ
+        if (this.audio) { loc ? this.audio.play().catch(() => { }) : this.audio.pause(); }
+        if (this.ctx) { if (loc && this.ctx.state !== 'running') this.ctx.resume(); this.master.gain.setTargetAtTime(loc ? 0.55 : 0, this.ctx.currentTime, 0.15); }
+        if (this.ytp && this.ytp.playVideo) { if (on && this.yt) { this.ytp.unMute(); this.ytp.playVideo(); } else this.ytp.pauseVideo(); }
         if (on && !this.started) this.start();
     },
+    // ---------- เพลง YouTube ที่แอดมินตั้ง (ทุกคนในห้องได้ยิน) ----------
+    setYt(m) {
+        const key = m ? (m.v || '') + '|' + (m.list || '') : '';
+        if (key === this.ytKey) return; this.ytKey = key; this.yt = m || null;
+        if (!this.started) return;
+        if (this.yt) { if (this.audio) this.audio.pause(); if (this.ctx) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15); this.playYt(); }
+        else { if (this.ytp && this.ytp.stopVideo) this.ytp.stopVideo(); this.started = false; this.start(); }
+    },
+    async playYt() {
+        const m = this.yt; if (!m) return;
+        if (!window.YT || !YT.Player) await new Promise(ok => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; if (!document.getElementById('ytApi')) { const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => ok(); document.head.appendChild(sc); } });
+        if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.started = false; return this.start(); }
+        const pv = m.list ? { listType: 'playlist', list: m.list } : { playlist: m.v };
+        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); if (!this.on) setTimeout(() => this.ytp.pauseVideo(), 600); return; }
+        this.ytp = new YT.Player('ytPlayer', { width: 320, height: 180, videoId: m.v || undefined, playerVars: Object.assign({ autoplay: 1, loop: 1, controls: 0, playsinline: 1, disablekb: 1, rel: 0 }, pv),
+            events: {
+                onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.unMute(); e.target.playVideo(); } else e.target.pauseVideo(); },
+                onStateChange: e => { if (e.data === 0 && this.yt) { if (this.yt.list) e.target.playVideoAt(0); else e.target.seekTo(0); e.target.playVideo(); } },
+                onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น ใช้เพลงเดิมแทน' : 'เปิดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
+            } });
+    },
+    ytKick() { try { if (this.ytp && this.yt && this.on && this.ytp.getPlayerState && this.ytp.getPlayerState() !== 1) { this.ytp.unMute(); this.ytp.playVideo(); } } catch (e) { } },
     ui() { const b = $('snd'); b.classList.toggle('off', !this.on); b.innerHTML = this.on ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>'; }
 };
 MUSIC.ui();
 window.toggleSound = () => MUSIC.set(!MUSIC.on);
 document.addEventListener('visibilitychange', () => {
     if (MUSIC.ctx) document.hidden ? MUSIC.ctx.suspend() : (MUSIC.on && MUSIC.ctx.resume());
-    if (MUSIC.audio && MUSIC.on) document.hidden ? MUSIC.audio.pause() : MUSIC.audio.play().catch(() => { });
+    if (MUSIC.audio && MUSIC.on && !MUSIC.yt) document.hidden ? MUSIC.audio.pause() : MUSIC.audio.play().catch(() => { });
+    if (MUSIC.ytp && MUSIC.ytp.pauseVideo && MUSIC.on && MUSIC.yt) document.hidden ? MUSIC.ytp.pauseVideo() : MUSIC.ytp.playVideo();
 });
+document.addEventListener('pointerdown', () => MUSIC.ytKick(), true);   // มือถือบางรุ่นต้องแตะจอก่อนถึงเล่นเพลงได้
+
+// ===================== แอดมินตั้งเพลง YouTube (เก็บใน rooms/<ห้อง>/music · ทุกห้อง = rooms/_all/music) =====================
+function parseYt(u) {
+    u = String(u || '').trim(); if (!u) return null; if (/^[\w-]{11}$/.test(u)) return { v: u, list: '' };
+    try {
+        const x = new URL(/^https?:/i.test(u) ? u : 'https://' + u), h = x.hostname.replace(/^(www|m|music)\./, ''); let v = '', list = x.searchParams.get('list') || '';
+        if (h === 'youtu.be') v = x.pathname.slice(1, 12);
+        else if (/(^|\.)youtube(-nocookie)?\.com$/.test(h)) v = x.searchParams.get('v') || ((x.pathname.match(/\/(embed|shorts|live|v)\/([\w-]{11})/) || [])[2] || '');
+        else return null;
+        if (!/^[\w-]{11}$/.test(v)) v = ''; if (!/^[\w-]{10,64}$/.test(list) || /^RD/.test(list)) list = '';   // RD = มิกซ์อัตโนมัติ เปิดแบบฝังไม่ได้
+        return v || list ? { v, list } : null;
+    } catch (e) { return null; }
+}
+const YTM = { room: null, all: null };
+function applyYt() { MUSIC.setYt(YTM.room || YTM.all || null); if ($('ytm').classList.contains('on')) showYtCur(); }
+function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
+    $('ytCur').innerHTML = `ห้องนี้: ${f(YTM.room)}<br>ทุกห้อง: ${f(YTM.all)}`; }
+if ((ME && ME.adm) || (Q.get('demo') && Q.get('admin'))) $('ytBtn').style.display = 'block';
+window.openYt = () => { const m = YTM.room || YTM.all; $('ytUrl').value = m ? m.url || '' : ''; $('ytAll').checked = !YTM.room && !!YTM.all; showYtCur(); $('ytm').classList.add('on'); };
+window.saveYt = async () => {
+    const m = parseYt($('ytUrl').value); if (!m) { toast('ลิงก์ YouTube ไม่ถูกต้อง'); return; }
+    const all = $('ytAll').checked, val = Object.assign(m, { url: $('ytUrl').value.trim().slice(0, 300), by: ME.name, emp: ME.emp || '', t: NET.demo ? NET.now() : firebase.database.ServerValue.TIMESTAMP });
+    try { await NET.music(all, val); closeModal('ytm'); toast(all ? '🎵 ตั้งเพลงให้ทุกห้องแล้ว' : '🎵 ตั้งเพลงในห้องนี้แล้ว'); if (!all && NET.me) NET.chat('🎵 แอดมินเปิดเพลงใหม่ในห้อง'); }
+    catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
+};
+window.clearYt = async () => {
+    const all = $('ytAll').checked; try { await NET.music(all, null); closeModal('ytm'); toast(all ? 'ปิดเพลง YouTube ของทุกห้องแล้ว' : 'ปิดเพลง YouTube ของห้องนี้แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
+};
 window.enterRoom = () => {
     if (MUSIC.on) MUSIC.start();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
     lsSet('PBD_EV_LOOK', JSON.stringify(LOOK)); $('pick').classList.remove('on');
     if (!NET.me) {
-        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: LOOK.color, x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '' });
+        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: LOOK.color, x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0 });
         renderActions(); setTimeout(() => { chatReady = true; sysMsg('คุณเข้าร่วม "' + TITLE + '" แล้ว · พิมพ์ทักทายเพื่อนๆ ได้เลย'); }, 1500);
-    } else NET.set({ sex: LOOK.sex, color: LOOK.color });
+    } else NET.set({ sex: LOOK.sex, color: LOOK.color, thai: thaiOn() ? 1 : 0 });
 };
 
 // ===================== แตะพื้นเพื่อเดิน (ลอยกระทง) =====================
