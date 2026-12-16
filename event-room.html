@@ -25,7 +25,10 @@
         #title h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #title p { margin: 0; font-size: 11px; color: var(--mut); }
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
-        #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #f87171; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 16px; flex-shrink: 0; display: none; }
+        #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
+        #ytBtn.yt { color: #f87171; }
+        #ytm .scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+        #ytm .scope button { font-size: 13px; padding: 8px 4px; }
         #ytBox { position: fixed; left: -400px; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
         #ytm input[type=text] { width: 100%; border: 1px solid var(--bd); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 12px; padding: 10px; font: inherit; font-size: 14px; outline: none; }
         #ytm .cur { font-size: 12px; color: var(--mut); margin: 8px 0 10px; line-height: 1.6; word-break: break-all; }
@@ -151,7 +154,7 @@
         <div id="title" class="glass"><h1 id="roomTitle">ห้องกิจกรรม</h1><p id="roomSub">PBD Wallet</p></div>
         <button id="online" class="glass" onclick="togglePeople()"><i class="fa-solid fa-circle"></i><span id="onlineN">0</span> คน</button>
         <button id="shot" onclick="snapshot()" aria-label="ถ่ายภาพ"><i class="fa-solid fa-camera"></i></button>
-        <button id="ytBtn" onclick="openYt()" aria-label="ตั้งเพลง YouTube (แอดมิน)"><i class="fa-brands fa-youtube"></i></button>
+        <button id="ytBtn" onclick="openYt()" aria-label="เพลงในห้อง"><i class="fa-solid fa-music"></i></button>
         <button id="snd" onclick="toggleSound()" aria-label="เปิด/ปิดเสียง"><i class="fa-solid fa-volume-high"></i></button>
     </div>
     <div id="stat" class="glass"></div>
@@ -242,12 +245,12 @@
     <div id="ytm" class="modal">
         <div class="card glass">
             <h2>🎵 เพลงในห้องกิจกรรม</h2>
-            <p class="sub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) ทุกคนในห้องจะได้ยินเพลงนี้วนไปเรื่อยๆ แทนเพลงเดิม</p>
+            <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ แทนเพลงเดิม</p>
             <input type="text" id="ytUrl" placeholder="https://youtu.be/... หรือ https://www.youtube.com/watch?v=..." autocomplete="off">
-            <label><input type="checkbox" id="ytAll"> ใช้กับทุกห้องกิจกรรม (ห้องที่ไม่ได้ตั้งเพลงเอง)</label>
+            <div class="scope" id="ytScope"><button class="opt" data-s="me">🎧 ฟังคนเดียว</button><button class="opt" data-s="room">🏠 ทั้งห้องนี้</button><button class="opt" data-s="all">🌐 ทุกห้อง</button></div>
             <div class="cur" id="ytCur"></div>
             <div style="display:flex;gap:8px">
-                <button class="opt" style="flex:1" onclick="clearYt()">ปิดเพลง YouTube</button>
+                <button class="opt" style="flex:1" onclick="clearYt()">ปิดเพลงนี้</button>
                 <button class="go" style="flex:2" onclick="saveYt()">🎵 เปิดเพลงนี้</button>
             </div>
             <button class="opt" style="width:100%;margin-top:8px" onclick="closeModal('ytm')">ปิดหน้าต่าง</button>
@@ -1508,20 +1511,29 @@ function parseYt(u) {
         return v || list ? { v, list } : null;
     } catch (e) { return null; }
 }
-const YTM = { room: null, all: null };
-function applyYt() { MUSIC.setYt(YTM.room || YTM.all || null); if ($('ytm').classList.contains('on')) showYtCur(); }
+const YTM = { room: null, all: null, me: (() => { try { return JSON.parse(lsGet('PBD_EV_YT_ME') || 'null'); } catch (e) { return null; } })() };   // me = เพลงที่ฟังคนเดียว (เก็บในเครื่อง)
+const YT_ADM = !!((ME && ME.adm) || (Q.get('demo') && Q.get('admin')));
+let ytScope = 'me';
+function applyYt() { MUSIC.setYt(YTM.me || YTM.room || YTM.all || null); $('ytBtn').classList.toggle('yt', !!(YTM.me || YTM.room || YTM.all)); if ($('ytm').classList.contains('on')) showYtCur(); }
+setTimeout(applyYt, 0);
 function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
-    $('ytCur').innerHTML = `ห้องนี้: ${f(YTM.room)}<br>ทุกห้อง: ${f(YTM.all)}`; }
-if ((ME && ME.adm) || (Q.get('demo') && Q.get('admin'))) $('ytBtn').style.display = 'block';
-window.openYt = () => { const m = YTM.room || YTM.all; $('ytUrl').value = m ? m.url || '' : ''; $('ytAll').checked = !YTM.room && !!YTM.all; showYtCur(); $('ytm').classList.add('on'); };
+    $('ytCur').innerHTML = `ฟังคนเดียว: ${f(YTM.me)}<br>ห้องนี้: ${f(YTM.room)}<br>ทุกห้อง: ${f(YTM.all)}`;
+    [...$('ytScope').children].forEach(b => { b.classList.toggle('on', b.dataset.s === ytScope); b.style.display = b.dataset.s === 'me' || YT_ADM ? '' : 'none'; });
+    $('ytScope').style.gridTemplateColumns = YT_ADM ? '' : '1fr';
+    $('ytSub').textContent = YT_ADM ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เลือกว่าจะฟังคนเดียว หรือเปิดให้ทั้งห้อง/ทุกห้องได้ยิน' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพื่อฟังเพลงที่ชอบคนเดียว — คนอื่นในห้องยังได้ยินเพลงของห้องตามเดิม'; }
+$('ytScope').onclick = e => { const b = e.target.closest('button'); if (!b) return; ytScope = b.dataset.s; const m = YTM[ytScope]; $('ytUrl').value = m ? m.url || '' : ''; showYtCur(); };
+window.openYt = () => { ytScope = YTM.me || !YT_ADM ? 'me' : YTM.room ? 'room' : YTM.all ? 'all' : 'room'; const m = YTM[ytScope]; $('ytUrl').value = m ? m.url || '' : ''; showYtCur(); $('ytm').classList.add('on'); };
+function setMyYt(val) { YTM.me = val; lsSet('PBD_EV_YT_ME', val ? JSON.stringify(val) : ''); applyYt(); }
 window.saveYt = async () => {
     const m = parseYt($('ytUrl').value); if (!m) { toast('ลิงก์ YouTube ไม่ถูกต้อง'); return; }
-    const all = $('ytAll').checked, val = Object.assign(m, { url: $('ytUrl').value.trim().slice(0, 300), by: ME.name, emp: ME.emp || '', t: NET.demo ? NET.now() : firebase.database.ServerValue.TIMESTAMP });
+    if (ytScope === 'me' || !YT_ADM) { setMyYt(Object.assign(m, { url: $('ytUrl').value.trim().slice(0, 300) })); closeModal('ytm'); toast('🎧 เปิดเพลงที่คุณเลือกแล้ว (ได้ยินคนเดียว)'); return; }
+    const all = ytScope === 'all', val = Object.assign(m, { url: $('ytUrl').value.trim().slice(0, 300), by: ME.name, emp: ME.emp || '', t: NET.demo ? NET.now() : firebase.database.ServerValue.TIMESTAMP });
     try { await NET.music(all, val); closeModal('ytm'); toast(all ? '🎵 ตั้งเพลงให้ทุกห้องแล้ว' : '🎵 ตั้งเพลงในห้องนี้แล้ว'); if (!all && NET.me) NET.chat('🎵 แอดมินเปิดเพลงใหม่ในห้อง'); }
     catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
 };
 window.clearYt = async () => {
-    const all = $('ytAll').checked; try { await NET.music(all, null); closeModal('ytm'); toast(all ? 'ปิดเพลง YouTube ของทุกห้องแล้ว' : 'ปิดเพลง YouTube ของห้องนี้แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
+    if (ytScope === 'me' || !YT_ADM) { setMyYt(null); closeModal('ytm'); toast('ปิดเพลงที่ฟังคนเดียวแล้ว'); return; }
+    const all = ytScope === 'all'; try { await NET.music(all, null); closeModal('ytm'); toast(all ? 'ปิดเพลง YouTube ของทุกห้องแล้ว' : 'ปิดเพลง YouTube ของห้องนี้แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
 };
 window.enterRoom = () => {
     if (MUSIC.on) MUSIC.start();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
