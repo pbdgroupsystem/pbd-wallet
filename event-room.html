@@ -25,7 +25,7 @@
         #title h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #title p { margin: 0; font-size: 11px; color: var(--mut); }
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
-        #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
+        #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; display: none; }
         #ytBtn.yt { color: #f87171; }
         #ytm .scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
         #ytm .scope button { font-size: 13px; padding: 8px 4px; }
@@ -1513,7 +1513,8 @@ function parseYt(u) {
 }
 const YTM = { room: null, all: null, me: (() => { try { return JSON.parse(lsGet('PBD_EV_YT_ME') || 'null'); } catch (e) { return null; } })() };   // me = เพลงที่ฟังคนเดียว (เก็บในเครื่อง)
 const YT_ADM = !!((ME && ME.adm) || (Q.get('demo') && Q.get('admin')));
-let ytScope = 'me';
+let ytScope = 'room';
+if (YT_ADM) $('ytBtn').style.display = 'block'; else YTM.me = null;   // ปุ่มเพลงเห็นเฉพาะแอดมิน
 function applyYt() { MUSIC.setYt(YTM.me || YTM.room || YTM.all || null); $('ytBtn').classList.toggle('yt', !!(YTM.me || YTM.room || YTM.all)); if ($('ytm').classList.contains('on')) showYtCur(); }
 setTimeout(applyYt, 0);
 function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
