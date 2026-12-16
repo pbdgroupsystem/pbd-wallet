@@ -1479,13 +1479,19 @@ const MUSIC = {
         if (!window.YT || !YT.Player) await new Promise(ok => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; if (!document.getElementById('ytApi')) { const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => ok(); document.head.appendChild(sc); } });
         if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.started = false; return this.start(); }
         const pv = m.list ? { listType: 'playlist', list: m.list } : { playlist: m.v };
-        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); if (this.on) { this.ytp.unMute(); this.ytp.setVolume(55); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
+        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); this.ytDone = ''; if (this.on) { this.ytp.unMute(); this.ytp.setVolume(55); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
         this.ytp = new YT.Player('ytPlayer', { width: 320, height: 180, videoId: m.v || undefined, playerVars: Object.assign({ autoplay: 1, loop: 1, controls: 0, playsinline: 1, disablekb: 1, rel: 0 }, pv),
             events: {
                 onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.unMute(); e.target.playVideo(); } else e.target.pauseVideo(); },
-                onStateChange: e => { if (e.data === 0 && this.yt) { if (this.yt.list) e.target.playVideoAt(0); else e.target.seekTo(0); e.target.playVideo(); } },
+                onStateChange: e => { if (e.data === 1) this.ytSync(); if (e.data === 0 && this.yt) { if (this.yt.list) e.target.playVideoAt(0); else e.target.seekTo(this.ytPos() || 0, true); e.target.playVideo(); } },
                 onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น ใช้เพลงเดิมแทน' : 'เปิดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
             } });
+    },
+    // ให้ทุกคนได้ยินตรงจุดเดียวกัน: ตำแหน่ง = (เวลาเซิร์ฟเวอร์ตอนนี้ − เวลาที่แอดมินกดเปิดเพลง) วนตามความยาวคลิป
+    ytPos() { const m = this.yt, p = this.ytp; if (!m || !m.t || m.list || !p || !p.getDuration) return null; const d = p.getDuration(); if (!(d > 1)) return null; return ((NET.now() - m.t) / 1000) % d; },
+    ytSync(force) {
+        const p = this.ytp, key = this.ytKey; if (!p || !p.getCurrentTime) return; const pos = this.ytPos(); if (pos == null) return;
+        if (force || this.ytDone !== key || Math.abs(p.getCurrentTime() - pos) > 3) { this.ytDone = key; p.seekTo(pos, true); }
     },
     ytKick() { try { if (this.ytp && this.yt && this.on && this.ytp.getPlayerState && this.ytp.getPlayerState() !== 1) { this.ytp.unMute(); this.ytp.playVideo(); } } catch (e) { } },
     ui() { const b = $('snd'); b.classList.toggle('off', !this.on); b.innerHTML = this.on ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>'; }
@@ -1495,9 +1501,10 @@ window.toggleSound = () => MUSIC.set(!MUSIC.on);
 document.addEventListener('visibilitychange', () => {
     if (MUSIC.ctx) document.hidden ? MUSIC.ctx.suspend() : (MUSIC.on && MUSIC.ctx.resume());
     if (MUSIC.audio && MUSIC.on && !MUSIC.yt) document.hidden ? MUSIC.audio.pause() : MUSIC.audio.play().catch(() => { });
-    if (MUSIC.ytp && MUSIC.ytp.pauseVideo && MUSIC.on && MUSIC.yt) document.hidden ? MUSIC.ytp.pauseVideo() : MUSIC.ytp.playVideo();
+    if (MUSIC.ytp && MUSIC.ytp.pauseVideo && MUSIC.on && MUSIC.yt) { if (document.hidden) MUSIC.ytp.pauseVideo(); else { MUSIC.ytp.playVideo(); setTimeout(() => MUSIC.ytSync(true), 800); } }
 });
-document.addEventListener('pointerdown', () => MUSIC.ytKick(), true);   // มือถือบางรุ่นต้องแตะจอก่อนถึงเล่นเพลงได้
+document.addEventListener('pointerdown', () => MUSIC.ytKick(), true);
+setInterval(() => { try { if (MUSIC.ytp && MUSIC.yt && MUSIC.on && MUSIC.ytp.getPlayerState && MUSIC.ytp.getPlayerState() === 1) MUSIC.ytSync(); } catch (e) { } }, 20000);   // กันเพลงคลาดกันเกิน 3 วินาที   // มือถือบางรุ่นต้องแตะจอก่อนถึงเล่นเพลงได้
 
 // ===================== แอดมินตั้งเพลง YouTube (เก็บใน rooms/<ห้อง>/music · ทุกห้อง = rooms/_all/music) =====================
 function parseYt(u) {
