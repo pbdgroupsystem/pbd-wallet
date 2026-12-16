@@ -178,7 +178,7 @@
             <p class="sub" id="pickName">ชื่อที่แสดงในห้อง</p>
             <canvas id="pv"></canvas>
             <div class="seg"><button id="sexM" onclick="pickSex('m')">👦 ผู้ชาย</button><button id="sexF" onclick="pickSex('f')">👧 ผู้หญิง</button></div>
-            <div class="seg" id="thaiSeg" style="display:none;margin-top:0"><button id="dressN" onclick="pickThai(0)">👕 ชุดปกติ</button><button id="dressT" onclick="pickThai(1)">🇹🇭 ชุดไทย</button></div>
+            <div class="seg" id="thaiSeg" style="display:none;margin-top:0"><button id="dressN" onclick="pickThai(0)">👕 ชุดปกติ</button><button id="dressT" onclick="pickThai(1)">🙏 ชุดไทย</button></div>
             <div class="lbl">สีชุด</div>
             <div class="sw" id="swatch"></div>
             <button class="go" onclick="enterRoom()">เข้าร่วมกิจกรรม</button>
@@ -1476,7 +1476,7 @@ const MUSIC = {
         if (!window.YT || !YT.Player) await new Promise(ok => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; if (!document.getElementById('ytApi')) { const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => ok(); document.head.appendChild(sc); } });
         if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.started = false; return this.start(); }
         const pv = m.list ? { listType: 'playlist', list: m.list } : { playlist: m.v };
-        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); if (!this.on) setTimeout(() => this.ytp.pauseVideo(), 600); return; }
+        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); if (this.on) { this.ytp.unMute(); this.ytp.setVolume(55); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
         this.ytp = new YT.Player('ytPlayer', { width: 320, height: 180, videoId: m.v || undefined, playerVars: Object.assign({ autoplay: 1, loop: 1, controls: 0, playsinline: 1, disablekb: 1, rel: 0 }, pv),
             events: {
                 onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.unMute(); e.target.playVideo(); } else e.target.pauseVideo(); },
