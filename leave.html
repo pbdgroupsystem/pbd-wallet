@@ -74,6 +74,7 @@
             <label class="block text-sm font-semibold">ผู้อนุมัติ
                 <select id="fApprover" class="mt-1 w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-normal bg-white"></select>
                 <span class="text-[11px] font-normal text-gray-500">ผู้จัดการสาขา หรือหัวหน้าทีมของสาขาคุณ — ระบบแจ้งเตือนผู้อนุมัติทันที</span></label>
+            <p id="apInfo" class="hidden -mt-2 text-sm bg-red-50 text-red-800 rounded-xl px-3 py-2"></p>
             <button id="sendBtn" onclick="submitLeave()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-700 to-red-500 text-white font-bold text-lg shadow active:scale-[.98] transition disabled:opacity-50"><i class="fa-solid fa-paper-plane"></i> ส่งคำขอลา</button>
         </section>
 
@@ -144,6 +145,7 @@
                 $('fName').value = j.me.name; $('fId').value = j.me.empId;
                 $('fApprover').innerHTML = (j.approvers || []).length ? '<option value="">— เลือกผู้อนุมัติ —</option>' + j.approvers.map(a => `<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.title)}</option>`).join('') : '<option value="">ไม่พบผู้จัดการ/หัวหน้าทีมของสาขา — ติดต่อแอดมิน</option>';
                 if (j.approvers && j.approvers.length === 1) $('fApprover').value = j.approvers[0].id;
+                updAp();
                 const lo = addDays(j.today, -j.backDays), hi = addDays(j.today, j.aheadDays);
                 ['fFrom', 'fTo'].forEach(k => { $(k).min = lo; $(k).max = hi; });
                 if (!$('fFrom').value) { $('fFrom').value = j.today; $('fTo').value = j.today; }
@@ -172,6 +174,13 @@
     document.querySelectorAll('#partBox .seg').forEach(b => b.onclick = () => { part = b.dataset.v; document.querySelectorAll('#partBox .seg').forEach(x => x.setAttribute('aria-pressed', x === b)); updDays(); });
     $('fFrom').onchange = () => { if (!$('fTo').value || $('fTo').value < $('fFrom').value) $('fTo').value = $('fFrom').value; updDays(); };
     $('fTo').onchange = updDays;
+    // แสดงชื่อคนที่ใบลาจะถูกส่งไปให้อนุมัติ (ก่อนกดส่ง)
+    function updAp() {
+        const a = (D && D.approvers || []).find(x => x.id === $('fApprover').value);
+        $('apInfo').innerHTML = a ? `<i class="fa-solid fa-user-check"></i> ใบลาจะส่งให้: <strong>${esc(a.name)}</strong> <span class="text-xs text-red-600">${esc(a.title)}</span>` : '';
+        $('apInfo').classList.toggle('hidden', !a);
+    }
+    $('fApprover').onchange = updAp;
     function days() {
         const f = $('fFrom').value, t = $('fTo').value;
         if (!f || !t || t < f) return 0;
@@ -194,7 +203,7 @@
         if (!v.approver) return Swal.fire('เลือกผู้อนุมัติ', '', 'warning');
         const ap = $('fApprover').selectedOptions[0].textContent, n = days();
         const c = await Swal.fire({ title: 'ส่งคำขอลา?', icon: 'question', showCancelButton: true, confirmButtonText: 'ส่งคำขอ', cancelButtonText: 'แก้ไข', confirmButtonColor: '#dc2626',
-            html: `<div class="text-left text-sm bg-gray-50 rounded-xl p-3 space-y-1"><p><strong>${esc(v.type)}</strong> · ${esc(range({ from: v.from, to: v.to, days: n, part: v.part }))}</p><p class="text-gray-600">${esc(v.reason)}</p><p class="text-xs text-gray-500">ผู้อนุมัติ: ${esc(ap)}</p></div>` });
+            html: `<div class="text-left text-sm bg-gray-50 rounded-xl p-3 space-y-1"><p><strong>${esc(v.type)}</strong> · ${esc(range({ from: v.from, to: v.to, days: n, part: v.part }))}</p><p class="text-gray-600">${esc(v.reason)}</p><p class="text-xs text-gray-500">ส่งให้: <strong>${esc(ap)}</strong></p></div>` });
         if (!c.isConfirmed) return;
         busy = true; $('sendBtn').disabled = true;
         Swal.fire({ title: 'กำลังส่ง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -219,7 +228,8 @@
                     ${opt.who ? `<p class="font-bold truncate">${esc(v.name)} <span class="text-xs font-normal text-gray-400">${esc(v.empId)} · ${esc(v.branch)}</span></p>` : ''}
                     <p class="${opt.who ? 'text-sm' : 'font-bold'}">${esc(v.type)} · ${esc(range(v))}</p>
                     <p class="text-sm text-gray-600 mt-0.5 break-words">${esc(v.reason)}</p>
-                    <p class="text-[11px] text-gray-400 mt-1">ส่ง ${esc(thd(String(v.sent).slice(0, 10)))} ${esc(String(v.sent).slice(11, 16))}${opt.who ? '' : ' · ผู้อนุมัติ ' + esc(v.approver)}${v.decided ? ' · ' + (v.status === 'ยกเลิก' ? 'ยกเลิก ' : 'ตัดสิน ') + esc(thd(String(v.decided).slice(0, 10))) : ''}</p>
+                    ${!opt.who || (D && D.admin) ? `<p class="text-xs text-gray-700 mt-1"><i class="fa-solid fa-user-check text-red-500"></i> ส่งให้: <strong>${esc(v.approver || '-')}</strong></p>` : ''}
+                    <p class="text-[11px] text-gray-400 mt-1">ส่ง ${esc(thd(String(v.sent).slice(0, 10)))} ${esc(String(v.sent).slice(11, 16))}${v.decided ? ' · ' + (v.status === 'ยกเลิก' ? 'ยกเลิก ' : 'ตัดสิน ') + esc(thd(String(v.decided).slice(0, 10))) : ''}</p>
                     ${v.note ? `<p class="text-xs mt-1 ${v.status === 'ไม่อนุมัติ' ? 'text-red-700' : 'text-gray-600'}"><i class="fa-regular fa-comment"></i> ${esc(v.note)}</p>` : ''}
                     ${v.status === 'อนุมัติ' && v.yunatt ? `<p class="text-[11px] mt-1 ${/^ลงแล้ว|^มีอยู่แล้ว/.test(v.yunatt) ? 'text-green-700' : 'text-amber-700'}"><i class="fa-solid ${/^ลงแล้ว|^มีอยู่แล้ว/.test(v.yunatt) ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i> ระบบสแกนหน้า: ${/^ลงแล้ว|^มีอยู่แล้ว/.test(v.yunatt) ? 'ลงใบลาแล้ว' : 'ลงไม่สำเร็จ — แอดมินสาขาลงเอง'}</p>` : ''}
                 </div>
