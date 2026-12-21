@@ -354,7 +354,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 7; controls.maxDistance = 32;
-controls.maxPolarAngle = Math.PI * 0.46; controls.minPolarAngle = Math.PI * 0.12;
+controls.maxPolarAngle = Math.PI * 0.49; controls.minPolarAngle = 0.02;   // หมุนรอบได้อิสระ 360° ก้ม-เงยได้เกือบสุด (ไม่ลอดใต้พื้น)
+controls.enablePan = true; controls.screenSpacePanning = false; controls.panSpeed = 0.8; controls.minDistance = 4;   // ลากสองนิ้ว/คลิกขวาเพื่อเลื่อนมุมมอง
+controls.addEventListener('change', () => { const B = WORLD.bounds, tg = controls.target; if (!B) return; tg.x = THREE.MathUtils.clamp(tg.x, B.x0 - 6, B.x1 + 6); tg.z = THREE.MathUtils.clamp(tg.z, B.z0 - 6, B.z1 + 6); tg.y = THREE.MathUtils.clamp(tg.y, 0, 5); });
 
 function glowTex(c1 = 'rgba(255,220,140,1)', c2 = 'rgba(255,160,40,0)') {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
@@ -1903,7 +1905,7 @@ function frameCamera() {
         else if (XMAS) { if (portrait) { camera.fov = 62; camera.position.set(0, 7.5, 21); controls.target.set(0, 3, -2); } else { camera.fov = 48; camera.position.set(0, 7, 17); controls.target.set(0, 2.2, -2); } }
         else if (LOUNGE) { if (portrait) { camera.fov = 60; camera.position.set(0, 17, 25); controls.target.set(0, 1.5, -3); } else { camera.fov = 46; camera.position.set(0, 14, 19); controls.target.set(0, 0.5, -3); } }
         else { if (portrait) { camera.fov = 62; camera.position.set(0, 7.5, 21); controls.target.set(0, 3.6, 0); } else { camera.fov = 48; camera.position.set(0, 11, 19); controls.target.set(0, 2, 0); } }
-        controls.maxDistance = portrait ? 40 : 32;
+        controls.maxDistance = portrait ? 60 : 50;
     }
     const ch = mob ? Math.min($('chat').getBoundingClientRect().height + 8, h * 0.4) : 0, cw = mob ? 0 : 350;
     camera.aspect = (w + cw) / (h + ch);
@@ -1911,7 +1913,7 @@ function frameCamera() {
     camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-if (TYPE === 'loy') { buildLoy(); controls.minAzimuthAngle = -1.0; controls.maxAzimuthAngle = 1.0; }   // ลอยกระทง: หมุนได้ไม่เกิน ~57° ไม่ให้มองเลียบท่าน้ำ/โคมไฟจ่อกล้อง
+if (TYPE === 'loy') buildLoy();   // ลอยกระทง: หมุนได้ไม่เกิน ~57° ไม่ให้มองเลียบท่าน้ำ/โคมไฟจ่อกล้อง
 else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
