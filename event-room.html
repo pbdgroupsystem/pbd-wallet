@@ -499,13 +499,12 @@ function buildLounge() {
     const flat = (geo, mat, x, z, y = 0.01, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.rotation.z = ry; m.position.set(x, y, z); scene.add(m); return m; };
     // เกาะ: แผ่นหญ้าหนา ขอบสีเทาอมฟ้า
     const lawn = toon(0xb3d78f), side = toon(0xd3d9e0);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(50, 3, 56), [side, side, lawn, side, side, side]); slab.position.set(0, -1.5, -7); scene.add(slab);
-    for (let i = 0; i < 14; i++) flat(new THREE.CircleGeometry(R(2, 5), 20), toon(i % 2 ? 0xa9cf84 : 0xbcdd9a), R(-22, 22), R(-33, 18), 0.004);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(56, 3, 52), [side, side, lawn, side, side, side]); slab.position.set(0, -1.5, -3); scene.add(slab);
+    for (let i = 0; i < 14; i++) flat(new THREE.CircleGeometry(R(2, 5), 20), toon(i % 2 ? 0xa9cf84 : 0xbcdd9a), R(-20, 20), R(-21, 16), 0.004);
     // ทางเดินทราย
     const sand = toon(0xf1e1b4), strip = (x, z, w, d) => flat(new THREE.PlaneGeometry(w, d), sand, x, z, 0.012);
-    strip(0, 10.5, 2.4, 19); strip(-15.5, 0, 17, 2.2); strip(15.5, 0, 17, 2.2); strip(0, -9.5, 2.4, 5);
-    [-12.8, -17.7, -22.7, -27.7, -32.7].forEach(z => strip(0, z, 43.4, 1.4));
-    [-21, -15, -9, -3, 3, 9, 15, 21].forEach(x => strip(x, -22.75, 1.4, 20.6));
+    strip(0, 12.3, 2.4, 18.4); strip(-17.5, 0, 21, 2.2); strip(17.5, 0, 21, 2.2); strip(0, -18.3, 2.4, 19.6);   // ทางเข้า 4 ทิศ ถึงขอบเกาะ
+    strip(0, -23.3, 47.2, 1.4); strip(0, 17.7, 47.2, 1.4); strip(-22.9, -2.8, 1.4, 41.4); strip(22.9, -2.8, 1.4, 41.4);   // ทางเดินวงรอบ หน้าแปลงดอกไม้
     // ลานกลาง: พื้นหินขาว + ต้นไม้ใหญ่ + ม้านั่งวงกลม + โคมม่วง
     flat(new THREE.CircleGeometry(8.2, 48), sand, 0, 0, 0.014); flat(new THREE.CircleGeometry(7, 48), toon(0xe8e6e1), 0, 0, 0.018);
     const wood = toon(0xc08a4f), woodD = toon(0x8a5a2e), bark = toon(0x7a5232), iron = toon(0x3d3a36);
@@ -520,22 +519,25 @@ function buildLounge() {
         const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lantern); b.scale.y = 1.25; g.add(b); g.position.set(Math.cos(a) * r, 5.1 + (i % 3) * 0.12, Math.sin(a) * r); g.userData.ph = i; scene.add(g); lant.push(g); }
     WORLD.update.push(t => lant.forEach(g => g.rotation.z = Math.sin(t * 1.3 + g.userData.ph) * 0.08));
     // ม้านั่งริมลาน (เว้นทางเดิน 4 ทิศ) หันเข้าหาต้นไม้
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, g = new THREE.Group();
+    const benchAt = (x, z, lx, lz, id) => { const g = new THREE.Group();
         const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.55), wood); seat.position.y = 0.45; g.add(seat);
         const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.09), wood); back.position.set(0, 0.78, -0.25); g.add(back);
         [-0.8, 0.8].forEach(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.45, 0.5), iron); l.position.set(x, 0.22, 0); g.add(l); });
-        g.position.set(Math.cos(a) * 5.6, 0, Math.sin(a) * 5.6); g.lookAt(0, 0, 0); scene.add(g); g.updateMatrixWorld(true);
-        [seat, back].forEach(m => { m.userData.bench = 'b' + i; WORLD.seatHits.push(m); });
-        [-0.5, 0.5].forEach(lx => { const v = new THREE.Vector3(lx, 0, 0.04).applyMatrix4(g.matrixWorld); WORLD.seats.push({ b: 'b' + i, x: +v.x.toFixed(2), z: +v.z.toFixed(2), ry: Math.atan2(-g.position.x, -g.position.z) }); }); }
+        g.position.set(x, 0, z); g.lookAt(lx, 0, lz); scene.add(g); g.updateMatrixWorld(true);
+        [seat, back].forEach(m => { m.userData.bench = id; WORLD.seatHits.push(m); });
+        [-0.5, 0.5].forEach(ox => { const v = new THREE.Vector3(ox, 0, 0.04).applyMatrix4(g.matrixWorld); WORLD.seats.push({ b: id, x: +v.x.toFixed(2), z: +v.z.toFixed(2), ry: Math.atan2(lx - x, lz - z) }); }); };
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; benchAt(Math.cos(a) * 5.6, Math.sin(a) * 5.6, 0, 0, 'b' + i); }
+    [[-9, -17], [9, -17], [16, -12]].forEach(([x, z], i) => benchAt(x, z, x * 1.6, z * 1.6, 'g' + i));   // ม้านั่งชมแปลงดอกไม้ (หันออกหาแปลงรอบนอก)
     const mail = new THREE.Group(), mb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 14), toon(0xd8332a)); mb.position.y = 0.45; mail.add(mb);
     const mt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xd8332a)); mt.position.y = 0.9; mail.add(mt); mail.position.set(-3.1, 0, 4.9); scene.add(mail);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
     // แปลงปลูก: ขอบไม้ ดินเข้ม ต้นไม้ดอกหลากสี (ทุกต้นวาดรวมเป็นชุดเดียว เบาเครื่อง)
     const soil = toon(0x5c3b27), stems = [], balls = [], discs = [], PAL = [0xe8453c, 0xf28c28, 0xf7c531, 0xf06aa8, 0x8a5cd6, 0x4b8be8, 0xffffff, 0xff7a59, 0xd63f8c];
-    const bed = (cx, cz, w, d, id) => {
-        [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.42, bd), wood); b.position.set(cx + x, 0.21, cz + z); scene.add(b); });
-        const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.36, d), soil); s.position.set(cx, 0.18, cz); scene.add(s);
-        if (id) { s.userData.plot = id; WORLD.plots.push(makePlot(id, cx, cz, w, d, s)); return; }   // แปลงจับจองได้: ดอกไม้มาจากข้อมูลจริง
+    const bed = (cx, cz, w, d, id, ry = 0) => {
+        const bg = new THREE.Group(); bg.position.set(cx, 0, cz); bg.rotation.y = ry; scene.add(bg);
+        [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.42, bd), wood); b.position.set(x, 0.21, z); bg.add(b); });
+        const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.36, d), soil); s.position.set(0, 0.18, 0); bg.add(s); bg.updateMatrixWorld(true);
+        if (id) { s.userData.plot = id; WORLD.plots.push(makePlot(id, cx, cz, ry, w, d, s)); return; }   // แปลงจับจองได้: ดอกไม้มาจากข้อมูลจริง
         for (let i = 0; i < 15; i++) {
             const x = cx + R(-w / 2 + 0.35, w / 2 - 0.35), z = cz + R(-d / 2 + 0.35, d / 2 - 0.35), k = Math.random();
             if (k < 0.12) { balls.push([x, 0.5, z, 0.3, 0.22, 0.3, 0xf08a24]); continue; }                       // ฟักทอง
@@ -546,7 +548,10 @@ function buildLounge() {
             if (Math.random() < 0.5) balls.push([x, 0.36 + h + 0.02, z, 0.07, 0.07, 0.07, 0xffe27a]);
         }
     };
-    WORLD.plots = []; [-15.2, -20.2, -25.2, -30.2].forEach((z, r) => [-18, -12, -6, 0, 6, 12, 18].forEach((x, c) => bed(x, z, 4.2, 3.1, 'P' + String(r * 7 + c + 1).padStart(2, '0'))));   // 28 แปลง P01–P28
+    // แปลงจับจอง 30 แปลง วางรอบนอกของสวน (ป้ายชื่อหันเข้าด้านใน เว้นช่องทางเข้า 4 ทิศ)
+    WORLD.plots = []; const PL = [], RX = [-24, -18, -12, -6, 6, 12, 18, 24], RZ = [-20, -15, -10, -5, 5, 10, 15];
+    RX.forEach(x => PL.push([x, -26, 0])); RZ.forEach(z => PL.push([25.5, z, -Math.PI / 2])); RX.slice().reverse().forEach(x => PL.push([x, 20, Math.PI])); RZ.slice().reverse().forEach(z => PL.push([-25.5, z, Math.PI / 2]));
+    PL.forEach(([x, z, ry], i) => bed(x, z, 4.2, 3.1, 'P' + String(i + 1).padStart(2, '0'), ry));
     bed(-18.5, 5.5, 3.4, 4); bed(-18.5, -6.5, 3.4, 4);
     const stemM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), toon(0x3f8a34), stems.length);
     stems.forEach(([x, h, z], i) => { dummy.position.set(x, 0.36 + h / 2, z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); stemM.setMatrixAt(i, dummy.matrix); }); scene.add(stemM);
@@ -557,7 +562,7 @@ function buildLounge() {
         dummy.scale.set(0.16, 0.08, 0.16); dummy.updateMatrix(); discM.setMatrixAt(i * 2 + 1, dummy.matrix); discM.setColorAt(i * 2 + 1, col.setHex(c2)); }); scene.add(discM);
     // หญ้าเป็นกระจุก
     const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.4, 4), toon(0x6c9c47), 420); let n = 0;
-    while (n < 420) { const x = R(-24, 24), z = R(-34, 20); if (Math.abs(x) < 8.5 && Math.abs(z) < 8.5) continue; if (z < -12 && z > -33.5 && Math.abs(x) < 21.8) continue;
+    while (n < 420) { const x = R(-21.6, 21.6), z = R(-22.2, 16.6); if (Math.abs(x) < 8.5 && Math.abs(z) < 8.5) continue; if (Math.abs(x) < 1.6 || Math.abs(z) < 1.4) continue;
         for (let j = 0; j < 3 && n < 420; j++, n++) { dummy.position.set(x + R(-0.15, 0.15), 0.2, z + R(-0.15, 0.15)); dummy.rotation.set(R(-0.3, 0.3), 0, R(-0.3, 0.3)); dummy.scale.set(1, R(0.6, 1.3), 1); dummy.updateMatrix(); tufts.setMatrixAt(n, dummy.matrix); } }
     scene.add(tufts);
     // บ่อน้ำ + หินขอบ + ใบบัว + เป็ด
@@ -581,12 +586,12 @@ function buildLounge() {
         g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
     const poplar = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), bark); tr.position.y = 0.6; g.add(tr);
         const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshToonMaterial({ color: 0x9ccf73, flatShading: true })); c.scale.set(0.8, 1.9, 0.8); c.position.y = 2.6; g.add(c); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
-    [[-21, -9], [-22, 9], [-13, 16], [21, 8], [23.3, -11.2], [-6, 17.5], [22, 16]].forEach(([x, z], i) => roundTree(x, z, R(1.4, 1.9), 0x6fae4f, 0x86c665));
-    [[-22, -2], [23.6, -30], [-23.6, -27], [9, 17]].forEach(([x, z]) => pine(x, z, R(1.2, 1.6)));
-    [[17, -9], [-17, -10.5], [23, 2]].forEach(([x, z]) => poplar(x, z, R(1.2, 1.5)));
+    [[-19, -10], [-19.5, 9.5], [-11, 15], [19.5, 7.5], [19.5, -16], [-5, 14.8], [-15, -19.5], [14, -19.5], [4.5, -13]].forEach(([x, z], i) => roundTree(x, z, R(1.4, 1.9), 0x6fae4f, 0x86c665));
+    [[-12, -4.5], [5, -20], [-4.5, -19.5]].forEach(([x, z]) => pine(x, z, R(1.2, 1.6)));
+    [[17, -8.5], [-12.5, -12.5], [20, 13.5]].forEach(([x, z]) => poplar(x, z, R(1.2, 1.5)));
     roundTree(7.5, 15.5, 1.5, 0xf4a9c8, 0xf7c0d6);   // ต้นซากุระชมพู
-    [[23.3, -16.5], [23.4, -23.5], [-11, 12], [16.5, 16.5], [-23, 15], [5.5, -9.6], [-5.5, -9.6]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(R(0.5, 0.9), 0), new THREE.MeshToonMaterial({ color: 0xe6e7ea, flatShading: true })); r.scale.y = 0.7; r.position.set(x, 0.25, z); scene.add(r); });
-    for (let i = 0; i < 16; i++) { const x = R(-23, 23), z = R(-34, 19); if ((Math.abs(x) < 9 && Math.abs(z) < 9) || (z < -12 && z > -34 && Math.abs(x) < 22.2) || Math.abs(x) < 1.6) continue;
+    [[20.5, -20.5], [-20.5, -15.5], [-11, 12], [11.5, -13], [-20.5, 15.5], [5.5, -9.6], [-5.5, -9.6]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(R(0.5, 0.9), 0), new THREE.MeshToonMaterial({ color: 0xe6e7ea, flatShading: true })); r.scale.y = 0.7; r.position.set(x, 0.25, z); scene.add(r); });
+    for (let i = 0; i < 16; i++) { const x = R(-21, 21), z = R(-21.5, 16); if ((Math.abs(x) < 9 && Math.abs(z) < 9) || Math.abs(x) < 1.6 || Math.abs(z) < 1.4) continue;
         const b = new THREE.Mesh(new THREE.IcosahedronGeometry(R(0.4, 0.7), 1), new THREE.MeshToonMaterial({ color: 0x5f9e45, flatShading: true })); b.scale.y = 0.8; b.position.set(x, 0.3, z); scene.add(b); }
     // บ้านหลังเล็ก (มุมซ้ายหน้า)
     const house = new THREE.Group(), hw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2, 2.6), toon(0xf6f3ea)); hw.position.y = 1; house.add(hw);
@@ -606,38 +611,48 @@ function buildLounge() {
     // ผีเสื้อบินวนแปลงดอกไม้
     const flies = []; for (let i = 0; i < 8; i++) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: [0xffffff, 0xffd84d, 0xff9ec7, 0x9ec9ff][i % 4], side: THREE.DoubleSide });
         [-1, 1].forEach(sd => { const w = new THREE.Mesh(new THREE.CircleGeometry(0.16, 8), m); w.position.x = sd * 0.14; w.userData.sd = sd; g.add(w); });
-        g.userData = { cx: R(-19, 19), cz: R(-31, -13), r: R(1, 2.5), sp: R(0.4, 0.9), ph: R(0, 6), y: R(1.3, 2.4) }; scene.add(g); flies.push(g); }
+        const pc = PL[i * 4 % PL.length]; g.userData = { cx: pc[0] * 0.92, cz: pc[1] * 0.92 - (pc[1] > 0 ? 0 : 0.5), r: R(1, 2.5), sp: R(0.4, 0.9), ph: R(0, 6), y: R(1.3, 2.4) }; scene.add(g); flies.push(g); }
     WORLD.update.push(t => flies.forEach(g => { const u = g.userData, a = t * u.sp + u.ph; g.position.set(u.cx + Math.cos(a) * u.r, u.y + Math.sin(t * 2 + u.ph) * 0.25, u.cz + Math.sin(a) * u.r); g.rotation.y = -a;
         g.children.forEach(w => w.rotation.y = w.userData.sd * (0.3 + Math.abs(Math.sin(t * 14 + u.ph)) * 1.1)); }));
-    WORLD.ground = slab; WORLD.bounds = { x0: -21.5, x1: 21.5, z0: -33, z1: 13 }; renderGarden();
+    WORLD.ground = slab; WORLD.bounds = { x0: -23.6, x1: 23.6, z0: -23.6, z1: 18.4 }; renderGarden();
     WORLD.spawn = () => { const a = Math.random() * Math.PI * 2, r = R(3.2, 7); return [Math.cos(a) * r, Math.sin(a) * r]; };
 }
 // ===================== PBD Garden: จองแปลง + ขอบคุณแล้วดอกไม้งอกในแปลงของเพื่อน =====================
 const GF = [{ id: 'sun', icon: '🌻', label: 'ทานตะวัน' }, { id: 'tulip', icon: '🌷', label: 'ทิวลิป' }, { id: 'rose', icon: '🌹', label: 'กุหลาบ' }, { id: 'daisy', icon: '🌼', label: 'เดซี่' }, { id: 'lav', icon: '💜', label: 'ลาเวนเดอร์' }, { id: 'hib', icon: '🌺', label: 'ชบา' }];
-const GARDEN = { plots: {}, thanks: [], tk: new Set(), grow: new Map(), growing: [], im: null, joinT: 0, lastThank: 0, lastOwn: 0, cam: null, focused: false };
+const GARDEN = { plots: {}, thanks: [], reqs: [], rk: new Set(), myCo: null, tk: new Set(), grow: new Map(), growing: [], im: null, joinT: 0, lastThank: 0, lastOwn: 0, cam: null, focused: false };
 const gfIcon = k => (GF.find(f => f.id === k) || GF[0]).icon;
 const gHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const plotKey = rec => rec ? (rec.emp || rec.uid) : '';
 const myGKey = () => (ME && ME.emp) || NET.uid;
 const isMine = rec => !!rec && (rec.uid === NET.uid || (!!(ME && ME.emp) && rec.emp === ME.emp));
 const myPlot = () => (WORLD.plots || []).find(P => isMine(GARDEN.plots[P.id]));
-function makePlot(id, cx, cz, w, d, soilMesh) {
+const reqKey = r => r.emp || r.uid, coOf = rec => (rec && rec.co && typeof rec.co === 'object') ? rec.co : {}, isCo = rec => !!coOf(rec)[myGKey()];
+const coPlot = () => (WORLD.plots || []).find(P => isCo(GARDEN.plots[P.id]));
+function pendingReqs(id) {   // คำขอปลูกร่วมที่ยังรอเจ้าของแปลงตอบ (ล่าสุดของแต่ละคน)
+    const rec = GARDEN.plots[id]; if (!rec) return []; const co = coOf(rec), dec = rec.dec || {}, out = {};
+    GARDEN.reqs.forEach(r => { const k = reqKey(r); if (r.plot === id && k !== plotKey(rec) && !co[k] && !((dec[k] || 0) >= (r.t || 0))) out[k] = r; }); return Object.values(out);
+}
+const plotW = (P, lx, lz) => { const c = Math.cos(P.ry), sn = Math.sin(P.ry); return [P.cx + lx * c + lz * sn, P.cz - lx * sn + lz * c]; };   // พิกัดในแปลง (+lz = หันเข้าในสวน) → พิกัดโลก
+function makePlot(id, cx, cz, ry, w, d, soilMesh) {
     const cv = document.createElement('canvas'); cv.width = 320; cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group(), board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.64), new THREE.MeshBasicMaterial({ map: tx })); board.position.set(0, 0.95, 0.05); g.add(board);
     const bk = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.74, 0.07), toon(0x8a5a2e)); bk.position.y = 0.95; g.add(bk);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.7, 0.09), toon(0x8a5a2e)); post.position.set(0, 0.35, -0.02); g.add(post);
-    g.position.set(cx - w / 2 + 0.95, 0, cz + d / 2 + 0.34); g.rotation.x = -0.12; scene.add(g);
-    board.userData.plot = id; bk.userData.plot = id;
-    (WORLD.plotHits = WORLD.plotHits || []).push(soilMesh, board, bk);
-    return { id, cx, cz, w, d, cv, tx, sig: null };
+    const b2 = new THREE.Mesh(board.geometry, board.material); b2.position.set(0, 0.95, -0.05); b2.rotation.y = Math.PI; g.add(b2);   // ป้ายสองหน้า
+    const P = { id, cx, cz, ry, w, d, cv, tx, sig: null }, sp = plotW(P, -w / 2 + 0.95, d / 2 + 0.34);
+    g.position.set(sp[0], 0, sp[1]); g.rotation.set(-0.12, ry, 0, 'YXZ'); scene.add(g);
+    board.userData.plot = id; bk.userData.plot = id; b2.userData.plot = id;
+    (WORLD.plotHits = WORLD.plotHits || []).push(soilMesh, board, bk, b2);
+    return P;
 }
-function drawSign(P, rec, n, mine) {
+function drawSign(P, rec, n, mine, nc) {
     const g = P.cv.getContext('2d'), W = 320, H = 128; g.clearRect(0, 0, W, H);
     g.fillStyle = mine ? '#fff0b8' : rec ? '#fffdf6' : '#f3efe6'; g.fillRect(0, 0, W, H);
     g.strokeStyle = mine ? '#f59e0b' : '#c08a4f'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8);
     g.textBaseline = 'middle'; g.fillStyle = '#a39a8c'; g.font = '500 18px Kanit, sans-serif'; g.textAlign = 'right'; g.fillText(P.id, W - 16, 22); g.textAlign = 'left';
     if (rec) {
         let nm = String(rec.name || '').trim() || 'เพื่อน'; g.font = '700 44px Kanit, sans-serif'; while (g.measureText(nm).width > 250 && nm.length > 2) nm = nm.slice(0, -2) + '…';
+        if (nc) { const w0 = g.measureText(nm).width; g.font = '600 26px Kanit, sans-serif'; g.fillStyle = '#2f7d4a'; g.fillText('+' + nc + ' 🤝', 22 + Math.min(w0, 250), 56); g.font = '700 44px Kanit, sans-serif'; }
         g.fillStyle = '#2b2a27'; g.fillText(nm, 18, 52); g.font = '500 26px Kanit, sans-serif'; g.fillStyle = '#b4483a'; g.fillText('🌸 ' + n + ' ดอกขอบคุณ', 18, 98);
     } else { g.fillStyle = '#8a7a66'; g.font = '700 40px Kanit, sans-serif'; g.fillText('แปลงว่าง', 18, 52); g.font = '400 25px Kanit, sans-serif'; g.fillText('แตะเพื่อจองแปลงนี้', 18, 98); }
     P.tx.needsUpdate = true;
@@ -659,7 +674,7 @@ function gSetPart(pt, g) {
     const m = GARDEN.im[pt[0]], i = pt.i, s = Math.max(0.001, g), Y = 0.36;
     if (pt[0] === 'stem') { gDummy.position.set(pt[1], Y + (pt[2] - Y) * s, pt[3]); gDummy.scale.set(1, pt[5] * s, 1); }
     else { gDummy.position.set(pt[1], Y + (pt[2] - Y) * s, pt[3]); gDummy.scale.set(pt[4] * s, pt[5] * s, pt[6] * s); }
-    gDummy.rotation.set(pt[8], 0, 0); gDummy.updateMatrix(); m.setMatrixAt(i, gDummy.matrix);
+    gDummy.rotation.set(pt[8], pt[9] || 0, 0, 'YXZ'); gDummy.updateMatrix(); m.setMatrixAt(i, gDummy.matrix);
 }
 const growF = ms => { const u = Math.min(1, Math.max(0, ms / 1400)), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
 function renderGarden() {
@@ -672,18 +687,19 @@ function renderGarden() {
             const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) GARDEN.cam = null; }
         });
     }
-    const byKey = {}; GARDEN.thanks.forEach(t => { if (t.to) (byKey[t.to] = byKey[t.to] || []).push(t); });
+    const byKey = {}, coFl = {}; GARDEN.thanks.forEach(t => { if (t.co) { if (t.plot) (coFl[t.plot] = coFl[t.plot] || []).push(t); } else if (t.to) (byKey[t.to] = byKey[t.to] || []).push(t); });
     const cnt = { stem: 0, ball: 0, disc: 0 }, cap = { stem: 900, ball: 4200, disc: 1900 }, now = performance.now(); GARDEN.growing = [];
     WORLD.plots.forEach(P => {
         const rec = GARDEN.plots[P.id], key = plotKey(rec), list = key ? (byKey[key] || []) : [], mine = isMine(rec);
-        const sig = rec ? [rec.name, list.length, mine].join('|') : '-'; if (sig !== P.sig) { P.sig = sig; drawSign(P, rec, list.length, mine); }
+        const co = coOf(rec), nc = Object.keys(co).length, sig = rec ? [rec.name, list.length, mine, nc].join('|') : '-'; if (sig !== P.sig) { P.sig = sig; drawSign(P, rec, list.length, mine, nc); }
         if (!rec) return;
         const items = []; (Array.isArray(rec.own) ? rec.own : []).slice(-6).forEach((o, i) => items.push({ key: 'own:' + P.id + ':' + o, kind: String(o).split(':')[0], slot: i }));
-        list.slice(-18).forEach((t, i) => items.push({ key: t.k, kind: t.kind, slot: 6 + i }));
+        (coFl[P.id] || []).filter(t => co[t.fromEmp || t.uid] && t.to === key).slice(-6).forEach((t, i) => items.push({ key: t.k, kind: t.kind, slot: 6 + i }));   // แถว 2: ดอกไม้ของเพื่อนที่ปลูกร่วม
+        list.slice(-12).forEach((t, i) => items.push({ key: t.k, kind: t.kind, slot: 12 + i }));   // แถว 3-4: ดอกไม้ขอบคุณ
         items.forEach(f => {
             const hs = gHash(f.key), col = f.slot % 6, row = Math.floor(f.slot / 6);
-            const x = P.cx - P.w / 2 + 0.42 + col * (P.w - 0.84) / 5 + (((hs >>> 4) & 15) / 15 - 0.5) * 0.22, z = P.cz - P.d / 2 + 0.4 + row * (P.d - 0.8) / 3 + (((hs >>> 8) & 15) / 15 - 0.5) * 0.2;
-            const parts = flowerParts(f.kind, x, z, hs), born = GARDEN.grow.get(f.key), g = born ? growF(now - born) : 1;
+            const [x, z] = plotW(P, -P.w / 2 + 0.42 + col * (P.w - 0.84) / 5 + (((hs >>> 4) & 15) / 15 - 0.5) * 0.22, -P.d / 2 + 0.4 + row * (P.d - 0.8) / 3 + (((hs >>> 8) & 15) / 15 - 0.5) * 0.2);
+            const parts = flowerParts(f.kind, x, z, hs); parts.forEach(pt => pt[9] = P.ry); const born = GARDEN.grow.get(f.key), g = born ? growF(now - born) : 1;
             if (parts.some(pt => cnt[pt[0]] >= cap[pt[0]])) return;
             parts.forEach(pt => { pt.i = cnt[pt[0]]++; gSetPart(pt, g); GARDEN.im[pt[0]].setColorAt(pt.i, gCol.setHex(pt[7])); });
             if (born && now - born < 1450) GARDEN.growing.push({ parts, born });
@@ -693,37 +709,54 @@ function renderGarden() {
 }
 let gRT = 0; const gardenSoon = () => { clearTimeout(gRT); gRT = setTimeout(renderGarden, 40); };
 function onPlots(v) { GARDEN.plots = v || {}; gardenSoon();
+    const mc = new Set((WORLD.plots || []).filter(P => isCo(GARDEN.plots[P.id])).map(P => P.id));
+    if (GARDEN.myCo) mc.forEach(id => { if (!GARDEN.myCo.has(id)) { toast('🤝 ' + (GARDEN.plots[id].name || 'เพื่อน') + ' ให้คุณปลูกร่วมแปลง ' + id + ' แล้ว'); sparkle(); } }); GARDEN.myCo = mc; if (NET.me) renderActions();
     if (!NET.demo && ME && ME.emp && NET.base) Object.entries(GARDEN.plots).forEach(([id, r]) => { if (r && r.emp === ME.emp && r.uid !== NET.uid && GARDEN.reown !== id) { GARDEN.reown = id; NET.base.child('plots/' + id + '/uid').set(NET.uid).catch(e => console.warn('reown', e)); } });
     if ($('plotm').classList.contains('on') && plotOpen) openPlot(plotOpen, true); }   // ↑ เปิดจากเครื่องใหม่: ย้ายสิทธิ์แปลงมาเครื่องนี้ด้วยรหัสพนักงาน
+function onReq(k, v) {
+    if (!v || GARDEN.rk.has(k)) return; GARDEN.rk.add(k); GARDEN.reqs.push(v); if (GARDEN.reqs.length > 400) GARDEN.reqs.shift();
+    const P = myPlot(); if (P && v.plot === P.id && (v.t || 0) > GARDEN.joinT - 4000 && v.uid !== NET.uid) { toast('🤝 ' + (v.name || 'เพื่อน') + ' ขอปลูกร่วมแปลงของคุณ · แตะ 🌷 แปลงดอกไม้'); sparkle(); }
+    if (NET.me) renderActions(); if ($("plotm").classList.contains("on") && plotOpen) openPlot(plotOpen, true);
+}
 function onThank(k, v) {
     if (!v || GARDEN.tk.has(k)) return; GARDEN.tk.add(k); v.k = k; GARDEN.thanks.push(v); if (GARDEN.thanks.length > 900) GARDEN.thanks.shift();
     if ((v.t || 0) > GARDEN.joinT - 4000) { GARDEN.grow.set(k, performance.now()); if (v.to === myGKey() && v.uid !== NET.uid) { toast('🌸 ' + (v.from || 'เพื่อน') + ' ขอบคุณคุณ · ดอกไม้งอกในแปลงแล้ว'); sparkle(); } }
     gardenSoon();
 }
 function sparkle() { try { if (!MUSIC.on || !MUSIC.ctx) return; const c = MUSIC.ctx, t = c.currentTime; [0, 4, 7, 12].forEach((k, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784 * Math.pow(2, k / 12); g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.08, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.6); o.connect(g); g.connect(c.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7); }); } catch (e) { } }
-function camFocus(x, z, back) {
+function camFocus(x, z, back, ry = 0) {
     const tt = back ? new THREE.Vector3(0, camMode === 'p' ? 1.5 : 0.5, -3) : new THREE.Vector3(x, 0.4, z);
-    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(0, 13, 13) : new THREE.Vector3(0, 10.5, 11));
+    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(Math.sin(ry) * 13, 13, Math.cos(ry) * 13) : new THREE.Vector3(Math.sin(ry) * 11, 10.5, Math.cos(ry) * 11));
     GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; GARDEN.focused = !back; renderActions();
 }
 window.gardenBtn = () => {
     if (GARDEN.focused) { camFocus(0, 0, true); return; }
-    const P = myPlot(); if (P) { camFocus(P.cx, P.cz); openPlot(P.id); return; }
-    camFocus(0, -21); GARDEN.focused = true; renderActions(); toast('🌱 แตะแปลงว่าง (ป้าย "แปลงว่าง") เพื่อจองแปลงของคุณ');
+    const P = myPlot() || coPlot(); if (P) { openPlot(P.id); return; }
+    camFocus(0, -26); GARDEN.focused = true; renderActions(); toast('🌱 แตะแปลงว่าง (ป้าย "แปลงว่าง") เพื่อจองแปลงของคุณ');
 };
 let plotOpen = '';
 window.openPlot = (id, keepCam) => {
     const P = WORLD.plots.find(p => p.id === id); if (!P) return; plotOpen = id; closeFriendMenu();
     const rec = GARDEN.plots[id], key = plotKey(rec), mine = isMine(rec), list = key ? GARDEN.thanks.filter(t => t.to === key) : [], mp = myPlot();
-    if (!keepCam) camFocus(P.cx, P.cz);
+    if (!keepCam) camFocus(P.cx, P.cz, false, P.ry);
     const d = rec && rec.t ? new Date(rec.t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
     let h = `<h2>🌱 แปลง ${id} · ${rec ? esc(rec.name) : 'ว่าง'}${mine ? ' (ของคุณ)' : ''}</h2>`;
     h += `<p class="sub">${rec ? `จองไว้${d ? 'เมื่อ ' + d : ''} · ได้รับดอกไม้ขอบคุณ <b>${list.length}</b> ดอก` : 'แปลงนี้ยังว่าง — จองไว้ปลูกดอกไม้ของคุณเอง มีป้ายชื่อหน้าแปลง และเพื่อนๆ ขอบคุณคุณได้ ดอกไม้จะงอกในแปลงนี้'}</p>`;
     if (list.length) h += '<div class="tkl">' + list.slice(-8).reverse().map(t => `<div>${gfIcon(t.kind)} <b>${esc(t.from || 'เพื่อน')}</b>${t.msg ? ' · ' + esc(t.msg) : ''}</div>`).join('') + '</div>';
     h += '<div style="display:grid;gap:8px">';
     if (!rec) h += mp ? `<button class="go" onclick="claimPlot('${id}')">🌱 ย้ายมาแปลงนี้ (ปล่อยแปลง ${mp.id})</button>` : `<button class="go" onclick="claimPlot('${id}')">🌱 จองแปลงนี้</button>`;
-    else if (mine) h += `<button class="go" onclick="openThank('','',true)">🌷 ปลูกดอกไม้ในแปลงของฉัน</button>`;
-    else if (key !== myGKey()) h += `<button class="go" onclick="openThank('${esc(key)}','${esc(rec.name).replace(/'/g, '')}')">🌸 ขอบคุณ ${esc(rec.name)} (ดอกไม้จะงอกในแปลงนี้)</button>`;
+    else if (mine) {
+        h += `<button class="go" onclick="openThank('','',true)">🌷 ปลูกดอกไม้ในแปลงของฉัน</button>`;
+        const co = coOf(rec), pr = pendingReqs(id), ck = Object.keys(co);
+        h += `<div class="lbl" style="margin-top:4px">🤝 ปลูกร่วมกับเพื่อน${ck.length ? ' · ' + ck.length + ' คน' : ''}</div>`;
+        pr.forEach(r => { h += `<div class="tkl" style="margin:0"><div style="display:flex;align-items:center;gap:6px"><span style="flex:1">🙋 <b>${esc(r.name || 'เพื่อน')}</b> ขอปลูกร่วม</span><button class="opt" style="padding:6px 10px" onclick="coAnswer('${id}','${esc(reqKey(r))}',1)">✓ ตอบรับ</button><button class="opt" style="padding:6px 10px" onclick="coAnswer('${id}','${esc(reqKey(r))}',0)">✕</button></div></div>`; });
+        ck.forEach(k => { h += `<div class="tkl" style="margin:0"><div style="display:flex;align-items:center;gap:6px"><span style="flex:1">🌿 ${esc(co[k].name || 'เพื่อน')}</span><button class="opt" style="padding:6px 10px" onclick="coRemove('${id}','${esc(k)}')">เอาออก</button></div></div>`; });
+        if (!pr.length && !ck.length) h += `<p class="sub" style="margin:0">ยังไม่มีเพื่อนปลูกร่วม — เพื่อนกด "ขอปลูกร่วม" ที่แปลงนี้ แล้วคุณตอบรับได้ที่นี่</p>`;
+    } else if (key !== myGKey()) {
+        if (isCo(rec)) h += `<button class="go" onclick="openThank('${esc(key)}','${esc(rec.name).replace(/'/g, '')}',false,'${id}')">🌷 ปลูกดอกไม้ร่วมในแปลงนี้</button>`;
+        h += `<button class="${isCo(rec) ? 'opt' : 'go'}" onclick="openThank('${esc(key)}','${esc(rec.name).replace(/'/g, '')}')">🌸 ขอบคุณ ${esc(rec.name)} (ดอกไม้จะงอกในแปลงนี้)</button>`;
+        if (!isCo(rec)) h += pendingReqs(id).some(r => reqKey(r) === myGKey()) ? `<button class="opt" disabled>🤝 ส่งคำขอปลูกร่วมแล้ว · รอ ${esc(rec.name)} ตอบรับ</button>` : `<button class="opt" onclick="coRequest('${id}')">🤝 ขอปลูกร่วมกับ ${esc(rec.name)}</button>`;
+    }
     h += `<div style="display:flex;gap:8px"><button class="opt" style="flex:1" onclick="walkPlot('${id}')">🚶 เดินไปที่แปลง</button>${mine ? `<button class="opt" style="flex:1" onclick="releasePlot('${id}')">ปล่อยแปลง</button>` : ''}<button class="opt" style="flex:1" onclick="closeModal('plotm')">ปิด</button></div></div>`;
     $('plotBody').innerHTML = h; $('plotm').classList.add('on');
 };
@@ -734,27 +767,28 @@ window.sitBench = (b, pt) => {
     if (!free.length) { toast('ม้านั่งตัวนี้มีคนนั่งเต็มแล้ว 🪑'); return; }
     const o = free[0]; NET.set({ x: o.st.x, z: o.st.z, sit: o.i }); toast('🪑 กำลังเดินไปนั่ง · แตะพื้นเพื่อลุกเดิน');
 };
-window.walkPlot = id => { const P = WORLD.plots.find(p => p.id === id), B = WORLD.bounds; if (!P || !NET.me) return; closeModal('plotm'); NET.set({ x: +THREE.MathUtils.clamp(P.cx + 1.2, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(P.cz + P.d / 2 + 1.0, B.z0, B.z1).toFixed(2), sit: null }); toast('กำลังเดินไปแปลง ' + id); };
+window.walkPlot = id => { const P = WORLD.plots.find(p => p.id === id), B = WORLD.bounds; if (!P || !NET.me) return; closeModal('plotm'); const wp = plotW(P, 1.2, P.d / 2 + 1.0); NET.set({ x: +THREE.MathUtils.clamp(wp[0], B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(wp[1], B.z0, B.z1).toFixed(2), sit: null }); toast('กำลังเดินไปแปลง ' + id); };
 window.claimPlot = async id => {
     if (!NET.me) return; const old = myPlot();
     try {
-        const ok = await NET.claimPlot(id, { uid: NET.uid, emp: ME.emp || '', name: NET.me.name, own: old && Array.isArray(GARDEN.plots[old.id].own) ? GARDEN.plots[old.id].own : null });
+        const ok = await NET.claimPlot(id, { uid: NET.uid, emp: ME.emp || '', name: NET.me.name, own: old && Array.isArray(GARDEN.plots[old.id].own) ? GARDEN.plots[old.id].own : null, co: old && GARDEN.plots[old.id].co || null });
         if (!ok) { toast('มีคนจองแปลงนี้ไปแล้ว ลองแปลงอื่นนะ'); return; }
         if (old && old.id !== id) await NET.releasePlot(old.id);
         closeModal('plotm'); toast('🌱 จองแปลง ' + id + ' แล้ว · ป้ายชื่อขึ้นหน้าแปลงแล้ว'); NET.chat('🌱 จองแปลงดอกไม้ ' + id + ' ใน PBD Garden แล้ว'); walkPlot(id);
     } catch (e) { toast('จองไม่สำเร็จ: ' + (e && e.message || e)); }
 };
 window.releasePlot = async id => { if (!confirmRel(id)) return; try { await NET.releasePlot(id); closeModal('plotm'); toast('ปล่อยแปลง ' + id + ' แล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + (e && e.message || e)); } };
-let relAsk = ''; function confirmRel(id) { if (relAsk === id) { relAsk = ''; return true; } relAsk = id; toast('แตะ "ปล่อยแปลง" อีกครั้งเพื่อยืนยัน (ดอกไม้ที่ปลูกเองจะหายไป)'); setTimeout(() => { if (relAsk === id) relAsk = ''; }, 4000); return false; }
-let thkTo = '', thkName = '', thkOwn = false, thkKind = 'sun';
-window.openThank = (key, name, own) => {
-    thkTo = key; thkName = name; thkOwn = !!own; closeModal('plotm'); closeFriendMenu();
-    $('thkTitle').textContent = own ? '🌷 ปลูกดอกไม้ในแปลงของคุณ' : '🌸 ขอบคุณ ' + name;
+let relAsk = ''; function confirmRel(id) { if (relAsk === id) { relAsk = ''; return true; } relAsk = id; toast(String(id).startsWith('co') ? 'แตะ "เอาออก" อีกครั้งเพื่อยืนยัน' : 'แตะ "ปล่อยแปลง" อีกครั้งเพื่อยืนยัน (ดอกไม้ที่ปลูกเองจะหายไป)'); setTimeout(() => { if (relAsk === id) relAsk = ''; }, 4000); return false; }
+let thkTo = '', thkName = '', thkOwn = false, thkKind = 'sun', thkCo = '';
+window.openThank = (key, name, own, coId) => {
+    thkTo = key; thkName = name; thkOwn = !!own; thkCo = coId || ''; closeModal('plotm'); closeFriendMenu();
+    $('thkTitle').textContent = own ? '🌷 ปลูกดอกไม้ในแปลงของคุณ' : coId ? '🌷 ปลูกร่วมในแปลงของ ' + name : '🌸 ขอบคุณ ' + name;
     const hasPlot = own || WORLD.plots.some(P => plotKey(GARDEN.plots[P.id]) === key);
     $('thkSub').textContent = own ? 'เลือกดอกไม้ที่อยากปลูก (แถวหลังของแปลง ปลูกได้ 6 ต้น ต้นที่ 7 จะแทนต้นเก่าสุด)' : hasPlot ? 'เลือกดอกไม้และเขียนคำขอบคุณ — ดอกไม้จะงอกในแปลงของ ' + name + ' ทันที' : name + ' ยังไม่ได้จองแปลง — ดอกไม้จะไปงอกเมื่อเขาจองแปลงแล้ว';
-    $('thkMsgBox').style.display = own ? 'none' : ''; $('thkMsg').value = '';
+    if (coId) $('thkSub').textContent = 'เลือกดอกไม้ — จะปลูกในแถวปลูกร่วม (แสดง 6 ต้นล่าสุดของเพื่อนที่ปลูกร่วม)';
+    $('thkMsgBox').style.display = own || coId ? 'none' : ''; $('thkMsg').value = '';
     $('thkOpts').innerHTML = GF.map(f => `<button class="opt${f.id === thkKind ? ' on' : ''}" data-k="${f.id}"><span>${f.icon}</span>${f.label}</button>`).join('');
-    $('thkGo').textContent = own ? '🌱 ปลูกเลย' : '🌸 ส่งคำขอบคุณ'; $('thk').classList.add('on');
+    $('thkGo').textContent = own || coId ? '🌱 ปลูกเลย' : '🌸 ส่งคำขอบคุณ'; $('thk').classList.add('on');
 };
 window.sendThank = async () => {
     if (!NET.me) return;
@@ -764,14 +798,32 @@ window.sendThank = async () => {
         GARDEN.grow.set('own:' + P.id + ':' + own[own.length - 1], performance.now());
         try { await NET.plotOwn(P.id, own); closeModal('thk'); toast(gfIcon(thkKind) + ' ปลูกแล้ว'); } catch (e) { toast('ปลูกไม่สำเร็จ: ' + (e && e.message || e)); } return;
     }
+    if (thkCo) {
+        if (Date.now() - GARDEN.lastOwn < 4000) { toast('รอสักครู่ก่อนปลูกต้นต่อไป'); return; } GARDEN.lastOwn = Date.now();
+        NET.thank({ to: thkTo, toName: thkName, kind: thkKind, co: 1, plot: thkCo }); closeModal('thk'); toast(gfIcon(thkKind) + ' ปลูกร่วมในแปลง ' + thkCo + ' แล้ว'); return;
+    }
     const wait = 30000 - (Date.now() - GARDEN.lastThank); if (wait > 0) { toast('ขอบคุณได้อีกครั้งใน ' + Math.ceil(wait / 1000) + ' วินาที'); return; }
     if (!thkTo || thkTo === myGKey()) { toast('ขอบคุณตัวเองไม่ได้นะ 😄'); return; }
     const msg = $('thkMsg').value.trim().slice(0, 80); GARDEN.lastThank = Date.now();
     NET.thank({ to: thkTo, toName: thkName, kind: thkKind, msg }); closeModal('thk');
     const tx = gfIcon(thkKind) + ' ขอบคุณ @' + thkName + (msg ? ' · ' + msg : ''); NET.chat(tx, mentionsOf(tx));
     const P = WORLD.plots.find(p => plotKey(GARDEN.plots[p.id]) === thkTo);
-    if (P) { camFocus(P.cx, P.cz); toast('🌸 ดอกไม้งอกในแปลงของ ' + thkName + ' แล้ว'); } else toast('ส่งคำขอบคุณแล้ว · ดอกไม้จะงอกเมื่อ ' + thkName + ' จองแปลง');
+    if (P) { camFocus(P.cx, P.cz, false, P.ry); toast('🌸 ดอกไม้งอกในแปลงของ ' + thkName + ' แล้ว'); } else toast('ส่งคำขอบคุณแล้ว · ดอกไม้จะงอกเมื่อ ' + thkName + ' จองแปลง');
 };
+window.coRequest = id => {
+    const rec = GARDEN.plots[id]; if (!rec || !NET.me) return; if (isMine(rec) || isCo(rec)) return;
+    if (pendingReqs(id).some(r => reqKey(r) === myGKey())) { toast('ส่งคำขอไปแล้ว รอ ' + rec.name + ' ตอบรับ'); return; }
+    NET.plotReq({ plot: id, to: plotKey(rec) }); closeModal('plotm'); toast('🤝 ส่งคำขอปลูกร่วมถึง ' + rec.name + ' แล้ว');
+    const tx = '🤝 ขอปลูกดอกไม้ร่วมแปลง ' + id + ' กับ @' + rec.name; NET.chat(tx, mentionsOf(tx));
+};
+window.coAnswer = async (id, k, yes) => {
+    const r = pendingReqs(id).find(x => reqKey(x) === k); if (!r) return;
+    const patch = {}; if (yes) { patch['co/' + k] = { name: r.name || 'เพื่อน', t: NET.now() }; patch['dec/' + k] = null; } else patch['dec/' + k] = NET.now();
+    try { await NET.plotUpdate(id, patch); toast(yes ? '🤝 ตอบรับ ' + (r.name || 'เพื่อน') + ' ให้ปลูกร่วมแล้ว' : 'ปฏิเสธคำขอแล้ว'); if (yes) { const tx = '🤝 ยินดีต้อนรับ @' + (r.name || '') + ' มาปลูกดอกไม้ร่วมแปลง ' + id; NET.chat(tx, mentionsOf(tx)); } }
+    catch (e) { toast('ทำไม่สำเร็จ: ' + (e && e.message || e)); }
+};
+window.coRemove = async (id, k) => { if (!confirmRel('co' + k)) return; try { await NET.plotUpdate(id, { ['co/' + k]: null }); toast('เอาออกจากแปลงร่วมแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + (e && e.message || e)); } };
+window.fmCo = () => { const p = peersCache[fmUid], uid = fmUid; closeFriendMenu(); if (!p) return; const P = WORLD.plots.find(q => plotKey(GARDEN.plots[q.id]) === (p.emp || uid)); if (!P) { toast(p.name + ' ยังไม่ได้จองแปลง'); return; } openPlot(P.id); };
 window.fmThank = () => { const p = peersCache[fmUid], uid = fmUid; closeFriendMenu(); if (p) openThank(p.emp || uid, p.name); };
 function gardenDemo(names) {
     const now = NET.now(), own = k => k.map((x, i) => x + ':d' + i);
@@ -1458,7 +1510,7 @@ const NET = {
             this.base.child('snowball').orderByChild('t').startAt(this.now() - 8000).on('child_added', s => onBall(s.key, s.val()));
         }
         if (TYPE === 'wian') this.base.child('flower').limitToLast(90).on('child_added', s => addOffering(s.key, s.val()));
-        if (LOUNGE) { GARDEN.joinT = this.now(); this.base.child('plots').on('value', s => onPlots(s.val()), e => console.warn('plots', e)); this.base.child('thanks').limitToLast(800).on('child_added', s => onThank(s.key, s.val()), e => console.warn('thanks', e)); }
+        if (LOUNGE) { GARDEN.joinT = this.now(); this.base.child('plots').on('value', s => onPlots(s.val()), e => console.warn('plots', e)); this.base.child('thanks').limitToLast(800).on('child_added', s => onThank(s.key, s.val()), e => console.warn('thanks', e)); this.base.child('plotreq').limitToLast(300).on('child_added', s => onReq(s.key, s.val()), e => console.warn('plotreq', e)); }
         this.base.child('stats').on('value', s => onStats(s.val() || {}));
     },
     set(patch) { Object.assign(this.me, patch); if (this.demo) return this.demoSet(); this.pref && this.pref.update(patch); },
@@ -1473,10 +1525,13 @@ const NET = {
     snowball(k) { k.uid = this.uid; k.name = this.me.name; if (this.demo) return onBall('d' + Math.random(), Object.assign(k, { t: this.now() })); this.base.child('snowball').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); },
     flower(k) { k.uid = this.uid; k.name = this.me.name; if (this.demo) { addOffering('d' + Math.random(), k); this.ds.flower++; onStats(this.ds); return; }
         this.base.child('flower').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); this.base.child('stats/flower').transaction(n => (n || 0) + 1); },
-    claimPlot(id, rec) { rec.t = this.demo ? this.now() : firebase.database.ServerValue.TIMESTAMP; if (!rec.own) delete rec.own;
+    claimPlot(id, rec) { rec.t = this.demo ? this.now() : firebase.database.ServerValue.TIMESTAMP; if (!rec.own) delete rec.own; if (!rec.co) delete rec.co;
         if (this.demo) { if (GARDEN.plots[id]) return Promise.resolve(false); GARDEN.plots[id] = Object.assign(rec, { t: this.now() }); onPlots(Object.assign({}, GARDEN.plots)); return Promise.resolve(true); }
         return this.base.child('plots/' + id).transaction(cur => cur ? undefined : rec).then(r => r.committed); },
     releasePlot(id) { if (this.demo) { delete GARDEN.plots[id]; onPlots(Object.assign({}, GARDEN.plots)); return Promise.resolve(); } return this.base.child('plots/' + id).remove(); },
+    plotUpdate(id, patch) { if (this.demo) { const r = GARDEN.plots[id]; Object.entries(patch).forEach(([k, v]) => { const [a, b] = k.split('/'); r[a] = r[a] || {}; if (v == null) delete r[a][b]; else r[a][b] = v; }); onPlots(Object.assign({}, GARDEN.plots)); return Promise.resolve(); } return this.base.child('plots/' + id).update(patch); },
+    plotReq(k) { Object.assign(k, { uid: this.uid, emp: ME.emp || '', name: this.me.name }); if (this.demo) { onReq('dr' + Math.random(), Object.assign(k, { t: this.now() })); const r = GARDEN.plots[k.plot]; if (r && String(r.uid).startsWith('bot')) setTimeout(() => { this.plotUpdate(k.plot, { ['co/' + reqKey(k)]: { name: k.name, t: this.now() } }); onChat({ uid: r.uid, name: r.name, text: '🤝 ยินดีต้อนรับมาปลูกร่วมแปลง ' + k.plot + ' จ้า', t: this.now() }); }, 3500); return; }
+        this.base.child('plotreq').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); },
     plotOwn(id, own) { if (this.demo) { GARDEN.plots[id].own = own; onPlots(Object.assign({}, GARDEN.plots)); return Promise.resolve(); } return this.base.child('plots/' + id + '/own').set(own); },
     thank(k) { Object.assign(k, { uid: this.uid, from: this.me.name, fromEmp: ME.emp || '' }); if (this.demo) return onThank('d' + Math.random(), Object.assign(k, { t: this.now() }));
         this.base.child('thanks').push(Object.assign(k, { t: firebase.database.ServerValue.TIMESTAMP })); },
@@ -1580,7 +1635,7 @@ function onStats(s) { ktTotal = s.krathong || 0; if (XMAS) { smTotal = s.snowman
 let myWianDoneAt = 0;
 function renderActions() {
     if (XMAS) { $('actions').innerHTML = `<button class="act" onclick="openSm()">⛄ ปั้น</button><button class="act" onclick="openOrn()">🎄 แขวน</button><button class="act snow" onclick="throwBall()" aria-label="ปาหิมะใส่เพื่อนที่อยู่ใกล้ที่สุด">❄️ ปาหิมะ</button><button class="act alt" onclick="toggleSanta()" aria-label="หมวกซานต้า">${NET.me && NET.me.santa ? '🎅✓' : '🎅'}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
-    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act alt" onclick="dance()">💃 เต้น</button><button class="act alt" onclick="gardenBtn()">${GARDEN.focused ? '↩ ลานกลาง' : '🌷 แปลงดอกไม้'}</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
+    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act alt" onclick="dance()">💃 เต้น</button><button class="act alt" onclick="gardenBtn()">${GARDEN.focused ? '↩ ลานกลาง' : '🌷 แปลงดอกไม้' + ((n => n ? ' (' + n + ')' : '')(myPlot() ? pendingReqs(myPlot().id).length : 0))}</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
     if (TYPE === 'loy') $('actions').innerHTML = NET.me && NET.me.hold
         ? `<button class="act" id="floatBtn" onclick="floatKrathong()">🪷 ลอยกระทง</button><button class="act alt" onclick="openKt()" aria-label="เปลี่ยนกระทง"><i class="fa-solid fa-pen"></i></button><button class="act alt" onclick="dropKrathong()" aria-label="วางกระทงลง"><i class="fa-solid fa-xmark"></i></button>`
         : `<button class="act" onclick="openKt()">🪷 เลือกกระทง</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`;
@@ -1850,7 +1905,8 @@ function friendMenu(uid, cx, cy) {
         <button onclick="fmGo()"><i class="fa-solid fa-person-walking"></i>เดินไปหา</button>
         <button onclick="fmWave()"><i class="fa-solid fa-hand"></i>โบกมือทักทาย</button>
         <button onclick="fmTag()"><i class="fa-solid fa-at"></i>แท็กในแชท</button>${LOUNGE ? `
-        <button onclick="fmThank()"><i class="fa-solid fa-seedling"></i>ขอบคุณ (ดอกไม้งอกในแปลง)</button>` : ''}${XMAS ? `
+        <button onclick="fmThank()"><i class="fa-solid fa-seedling"></i>ขอบคุณ (ดอกไม้งอกในแปลง)</button>
+        <button onclick="fmCo()"><i class="fa-solid fa-handshake"></i>ดูแปลง / ขอปลูกร่วม</button>` : ''}${XMAS ? `
         <button onclick="fmGift()"><i class="fa-solid fa-gift"></i>ส่งของขวัญ</button>
         <button onclick="fmBall()"><i class="fa-solid fa-snowflake"></i>ปาหิมะใส่</button>` : ''}`;
     m.classList.add('on'); const w = m.offsetWidth, h = m.offsetHeight;
