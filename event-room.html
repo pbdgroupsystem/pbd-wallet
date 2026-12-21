@@ -586,7 +586,7 @@ function buildLounge() {
         g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
     const poplar = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), bark); tr.position.y = 0.6; g.add(tr);
         const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshToonMaterial({ color: 0x9ccf73, flatShading: true })); c.scale.set(0.8, 1.9, 0.8); c.position.y = 2.6; g.add(c); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
-    [[-19, -10], [-19.5, 9.5], [-11, 15], [19.5, 7.5], [19.5, -16], [-5, 14.8], [-15, -19.5], [14, -19.5], [4.5, -13]].forEach(([x, z], i) => roundTree(x, z, R(1.4, 1.9), 0x6fae4f, 0x86c665));
+    [[-19, -10], [-19.5, 9.5], [-11, 15], [19.5, 7.5], [19.5, -16], [-5, 14.8], [-15, -19.5], [14, -19.5], [4.5, -13]].forEach(([x, z], i) => roundTree(x, z, Math.abs(z) > 14 || Math.abs(x) > 18 ? R(1.1, 1.3) : R(1.4, 1.9), 0x6fae4f, 0x86c665));
     [[-12, -4.5], [5, -20], [-4.5, -19.5]].forEach(([x, z]) => pine(x, z, R(1.2, 1.6)));
     [[17, -8.5], [-12.5, -12.5], [20, 13.5]].forEach(([x, z]) => poplar(x, z, R(1.2, 1.5)));
     roundTree(7.5, 15.5, 1.5, 0xf4a9c8, 0xf7c0d6);   // ต้นซากุระชมพู
@@ -726,7 +726,7 @@ function onThank(k, v) {
 function sparkle() { try { if (!MUSIC.on || !MUSIC.ctx) return; const c = MUSIC.ctx, t = c.currentTime; [0, 4, 7, 12].forEach((k, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784 * Math.pow(2, k / 12); g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.08, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.6); o.connect(g); g.connect(c.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7); }); } catch (e) { } }
 function camFocus(x, z, back, ry = 0) {
     const tt = back ? new THREE.Vector3(0, camMode === 'p' ? 1.5 : 0.5, -3) : new THREE.Vector3(x, 0.4, z);
-    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(Math.sin(ry) * 13, 13, Math.cos(ry) * 13) : new THREE.Vector3(Math.sin(ry) * 11, 10.5, Math.cos(ry) * 11));
+    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(Math.sin(ry) * 9, 16, Math.cos(ry) * 9) : new THREE.Vector3(Math.sin(ry) * 7.5, 13, Math.cos(ry) * 7.5));
     GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; GARDEN.focused = !back; renderActions();
 }
 window.gardenBtn = () => {
