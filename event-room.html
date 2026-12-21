@@ -509,7 +509,9 @@ function buildLounge() {
     const wood = toon(0xc08a4f), woodD = toon(0x8a5a2e), bark = toon(0x7a5232), iron = toon(0x3d3a36);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 5.2, 10), bark); trunk.position.y = 2.6; scene.add(trunk);   // ลำต้นสูง พุ่มอยู่สูง ไม่บังตัวละครด้านหลัง
     [[0, 4.6, 0, 2.2, 0x6fae4f], [1.5, 4.1, 0.4, 1.5, 0x5f9e45], [-1.4, 4.2, -0.3, 1.6, 0x7cbc5c], [0.2, 5.6, 0, 1.5, 0x86c665], [0, 4.2, 1.5, 1.4, 0x6aa84c], [0, 4.3, -1.5, 1.4, 0x76b456]].forEach(([x, y, z, r, c]) => { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.8, 1), new THREE.MeshToonMaterial({ color: c, flatShading: true })); s.position.set(x * 0.85, y + 2.2, z * 0.85); scene.add(s); });
+    WORLD.seats = []; WORLD.seatHits = [];   // ที่นั่ง: แตะม้านั่ง = เดินไปนั่ง
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.45), wood); s.position.set(Math.cos(a) * 1.35, 0.45, Math.sin(a) * 1.35); s.rotation.y = -a + Math.PI / 2; scene.add(s);
+        s.userData.bench = 'r' + i; WORLD.seatHits.push(s); WORLD.seats.push({ b: 'r' + i, x: +(Math.cos(a) * 1.45).toFixed(2), z: +(Math.sin(a) * 1.45).toFixed(2), ry: Math.atan2(Math.cos(a), Math.sin(a)) });
         const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.3), woodD); l.position.set(Math.cos(a) * 1.35, 0.2, Math.sin(a) * 1.35); l.rotation.y = s.rotation.y; scene.add(l); }
     const lantern = new THREE.MeshToonMaterial({ color: 0x7b5cd6, emissive: 0x2a1a66 }), lant = [];
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 2.1 : 2.8, g = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 3), iron); st.position.y = 0.35; g.add(st);
@@ -520,7 +522,9 @@ function buildLounge() {
         const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.55), wood); seat.position.y = 0.45; g.add(seat);
         const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.09), wood); back.position.set(0, 0.78, -0.25); g.add(back);
         [-0.8, 0.8].forEach(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.45, 0.5), iron); l.position.set(x, 0.22, 0); g.add(l); });
-        g.position.set(Math.cos(a) * 5.6, 0, Math.sin(a) * 5.6); g.lookAt(0, 0, 0); scene.add(g); }
+        g.position.set(Math.cos(a) * 5.6, 0, Math.sin(a) * 5.6); g.lookAt(0, 0, 0); scene.add(g); g.updateMatrixWorld(true);
+        [seat, back].forEach(m => { m.userData.bench = 'b' + i; WORLD.seatHits.push(m); });
+        [-0.5, 0.5].forEach(lx => { const v = new THREE.Vector3(lx, 0, 0.04).applyMatrix4(g.matrixWorld); WORLD.seats.push({ b: 'b' + i, x: +v.x.toFixed(2), z: +v.z.toFixed(2), ry: Math.atan2(-g.position.x, -g.position.z) }); }); }
     const mail = new THREE.Group(), mb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 14), toon(0xd8332a)); mb.position.y = 0.45; mail.add(mb);
     const mt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xd8332a)); mt.position.y = 0.9; mail.add(mt); mail.position.set(-3.1, 0, 4.9); scene.add(mail);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
@@ -719,7 +723,14 @@ window.openPlot = (id, keepCam) => {
     h += `<div style="display:flex;gap:8px"><button class="opt" style="flex:1" onclick="walkPlot('${id}')">🚶 เดินไปที่แปลง</button>${mine ? `<button class="opt" style="flex:1" onclick="releasePlot('${id}')">ปล่อยแปลง</button>` : ''}<button class="opt" style="flex:1" onclick="closeModal('plotm')">ปิด</button></div></div>`;
     $('plotBody').innerHTML = h; $('plotm').classList.add('on');
 };
-window.walkPlot = id => { const P = WORLD.plots.find(p => p.id === id), B = WORLD.bounds; if (!P || !NET.me) return; closeModal('plotm'); NET.set({ x: +THREE.MathUtils.clamp(P.cx + 1.2, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(P.cz + P.d / 2 + 1.0, B.z0, B.z1).toFixed(2) }); toast('กำลังเดินไปแปลง ' + id); };
+window.sitBench = (b, pt) => {
+    if (!NET.me) return; closeFriendMenu();
+    const taken = new Set(Object.entries(peersCache).filter(([k, q]) => k !== NET.uid && q && q.sit != null).map(([, q]) => q.sit));
+    const free = WORLD.seats.map((st, i) => ({ st, i })).filter(o => o.st.b === b && !taken.has(o.i)).sort((m, n) => Math.hypot(m.st.x - pt.x, m.st.z - pt.z) - Math.hypot(n.st.x - pt.x, n.st.z - pt.z));
+    if (!free.length) { toast('ม้านั่งตัวนี้มีคนนั่งเต็มแล้ว 🪑'); return; }
+    const o = free[0]; NET.set({ x: o.st.x, z: o.st.z, sit: o.i }); toast('🪑 กำลังเดินไปนั่ง · แตะพื้นเพื่อลุกเดิน');
+};
+window.walkPlot = id => { const P = WORLD.plots.find(p => p.id === id), B = WORLD.bounds; if (!P || !NET.me) return; closeModal('plotm'); NET.set({ x: +THREE.MathUtils.clamp(P.cx + 1.2, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(P.cz + P.d / 2 + 1.0, B.z0, B.z1).toFixed(2), sit: null }); toast('กำลังเดินไปแปลง ' + id); };
 window.claimPlot = async id => {
     if (!NET.me) return; const old = myPlot();
     try {
@@ -1369,8 +1380,9 @@ function animateAvatars(t, dt) {
             const tx = p.x == null ? a.position.x : p.x, tz = p.z == null ? a.position.z : p.z, dx = tx - a.position.x, dz = tz - a.position.z, d = Math.hypot(dx, dz);
             if (d > 0.05) { const st = Math.min(d, dt * 2.4); a.position.x += dx / d * st; a.position.z += dz / d * st; a.rotation.y = lerpAng(a.rotation.y, Math.atan2(dx, dz), dt * 10); moving = true; }
         }
-        const ph = t * (moving ? 9 : 2) + u.phase;
-        u.legs[0].rotation.x = moving ? Math.sin(ph) * 0.6 : 0; u.legs[1].rotation.x = moving ? -Math.sin(ph) * 0.6 : 0;
+        const ph = t * (moving ? 9 : 2) + u.phase, st = !moving && p.sit != null && WORLD.seats && WORLD.seats[p.sit], sitting = !!st && Math.hypot(st.x - a.position.x, st.z - a.position.z) < 0.08;
+        if (sitting) a.rotation.y = lerpAng(a.rotation.y, st.ry, dt * 10);
+        u.legs[0].rotation.x = sitting ? -1.45 : moving ? Math.sin(ph) * 0.6 : 0; u.legs[1].rotation.x = sitting ? -1.45 : moving ? -Math.sin(ph) * 0.6 : 0;
         if (u.holdMesh) { u.arms.forEach((ar, i) => { ar.rotation.x = -1.15; ar.rotation.z = (i ? -1 : 1) * 0.15; }); u.holdMesh.position.y = 0.66 + (moving ? Math.abs(Math.sin(ph)) * 0.03 : 0); u.holdMesh.userData.glow.material.opacity = 0.75 + Math.sin(t * 9 + u.phase) * 0.25; }
         else if (TYPE !== 'wian') { u.arms[0].rotation.x = moving ? -Math.sin(ph) * 0.5 : Math.sin(ph) * 0.06; u.arms[1].rotation.x = moving ? Math.sin(ph) * 0.5 : -Math.sin(ph) * 0.06; }
         const bd = XMAS && p.build && now - p.build < SM_BUILD_MS ? (now - p.build) / 1000 : -1;   // ก้มปั้นหิมะ
@@ -1381,7 +1393,8 @@ function animateAvatars(t, dt) {
         else if (u.dancing) { u.dancing = 0; u.body.rotation.y = 0; u.arms.forEach((ar, i) => { ar.rotation.z = (i ? 1 : -1) * 0.35; }); }
         if (p.wave && !u.holdMesh && now - p.wave < 2200) { const w = u.arms[1]; w.rotation.x = 0; w.rotation.z = 2.5 + Math.sin(t * 14) * 0.35; u.waving = 1; }   // โบกมือ
         else if (u.waving) { u.waving = 0; const w = u.arms[1]; if (TYPE === 'wian') { w.rotation.x = -1.0; w.rotation.z = -0.25; } else { w.rotation.x = 0; w.rotation.z = 0.35; } }
-        if (!u.dancing && !u.building) u.body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.06 : Math.sin(ph) * 0.02;
+        if (sitting && !u.dancing) u.body.position.y = 0.09 + Math.sin(ph) * 0.01;
+        else if (!u.dancing && !u.building) u.body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.06 : Math.sin(ph) * 0.02;
         u.head.rotation.z = Math.sin(t * 1.3 + u.phase) * 0.05;
         if (u.flame) { u.flame.scale.y = 1 + Math.sin(t * 13 + u.phase) * 0.18; const w = u.flame.userData.w; if (w && w.smk.visible) { const f = (t * 0.6 + u.phase) % 1; w.smk.position.set(Math.sin(t * 2 + u.phase) * 0.05 * f, 0.36 + f * 0.7, 0); w.smk.scale.setScalar(0.08 + f * 0.3); w.smk.material.opacity = (1 - f) * 0.6; } }
         if (u.bubble) { u.bubbleT -= dt; u.bubble.material.opacity = Math.min(1, u.bubbleT); if (u.bubbleT <= 0) { a.remove(u.bubble); u.bubble.material.map.dispose(); u.bubble = null; } }
@@ -1814,11 +1827,12 @@ renderer.domElement.addEventListener('pointerup', e => {
     const hitA = ray.intersectObjects(objs, true)[0];
     if (hitA) { let o = hitA.object; while (o && !o.userData.uid) o = o.parent; const p = o && peersCache[o.userData.uid]; if (p) { friendMenu(o.userData.uid, e.clientX, e.clientY); return; } }
     closeFriendMenu();
+    if (LOUNGE && WORLD.seatHits) { const hs = ray.intersectObjects(WORLD.seatHits, false)[0]; if (hs) { sitBench(hs.object.userData.bench, hs.point); return; } }
     if (LOUNGE && WORLD.plotHits) { const hp = ray.intersectObjects(WORLD.plotHits, false)[0]; if (hp && hp.object.userData.plot) { openPlot(hp.object.userData.plot); return; } }   // แตะแปลง/ป้าย = เปิดหน้าต่างแปลง
     if (!WALK) return;
     const hit = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.18), hit)) return;
     const B = WORLD.bounds; if (LOUNGE) { const r = Math.hypot(hit.x, hit.z); if (r < 2.5) { const k = 2.5 / (r || 1); hit.x = (r ? hit.x : 1) * k; hit.z *= k; } }   // ไม่เดินทะลุน้ำพุ
-    NET.set({ x: +THREE.MathUtils.clamp(hit.x, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(hit.z, B.z0, B.z1).toFixed(2) });
+    NET.set({ x: +THREE.MathUtils.clamp(hit.x, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(hit.z, B.z0, B.z1).toFixed(2), sit: null });
     marker.position.set(THREE.MathUtils.clamp(hit.x, B.x0, B.x1), 0.2, THREE.MathUtils.clamp(hit.z, B.z0, B.z1)); marker.userData.t = 1;
 });
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; marker.userData.t = 0; scene.add(marker);
@@ -1848,7 +1862,7 @@ window.fmGo = () => {
         if (myOffer) return; const fa = Math.atan2(f.position.z, f.position.x); NET.set({ ang: +(fa - 0.16).toFixed(3), at: (peersCache[uid] || {}).at === 'b' ? 'b' : '' });   // ไปยืนข้างเพื่อนบนทางเดินรอบเจดีย์
     } else {
         const dx = me.position.x - f.position.x, dz = me.position.z - f.position.z, d = Math.hypot(dx, dz) || 1, B = WORLD.bounds;
-        NET.set({ x: +THREE.MathUtils.clamp(f.position.x + dx / d * 0.85, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(f.position.z + dz / d * 0.85, B.z0, B.z1).toFixed(2) });
+        NET.set({ x: +THREE.MathUtils.clamp(f.position.x + dx / d * 0.85, B.x0, B.x1).toFixed(2), z: +THREE.MathUtils.clamp(f.position.z + dz / d * 0.85, B.z0, B.z1).toFixed(2), sit: null });
     }
     toast('กำลังเดินไปหา ' + (peersCache[uid] ? peersCache[uid].name : 'เพื่อน'));
 };
