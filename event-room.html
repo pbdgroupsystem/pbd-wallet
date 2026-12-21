@@ -692,7 +692,9 @@ function renderGarden() {
     Object.entries(GARDEN.im).forEach(([k, m]) => { m.count = cnt[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
 }
 let gRT = 0; const gardenSoon = () => { clearTimeout(gRT); gRT = setTimeout(renderGarden, 40); };
-function onPlots(v) { GARDEN.plots = v || {}; gardenSoon(); if ($('plotm').classList.contains('on') && plotOpen) openPlot(plotOpen, true); }
+function onPlots(v) { GARDEN.plots = v || {}; gardenSoon();
+    if (!NET.demo && ME && ME.emp && NET.base) Object.entries(GARDEN.plots).forEach(([id, r]) => { if (r && r.emp === ME.emp && r.uid !== NET.uid && GARDEN.reown !== id) { GARDEN.reown = id; NET.base.child('plots/' + id + '/uid').set(NET.uid).catch(e => console.warn('reown', e)); } });
+    if ($('plotm').classList.contains('on') && plotOpen) openPlot(plotOpen, true); }   // ↑ เปิดจากเครื่องใหม่: ย้ายสิทธิ์แปลงมาเครื่องนี้ด้วยรหัสพนักงาน
 function onThank(k, v) {
     if (!v || GARDEN.tk.has(k)) return; GARDEN.tk.add(k); v.k = k; GARDEN.thanks.push(v); if (GARDEN.thanks.length > 900) GARDEN.thanks.shift();
     if ((v.t || 0) > GARDEN.joinT - 4000) { GARDEN.grow.set(k, performance.now()); if (v.to === myGKey() && v.uid !== NET.uid) { toast('🌸 ' + (v.from || 'เพื่อน') + ' ขอบคุณคุณ · ดอกไม้งอกในแปลงแล้ว'); sparkle(); } }
