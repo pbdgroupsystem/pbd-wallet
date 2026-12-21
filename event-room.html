@@ -695,7 +695,7 @@ function onThank(k, v) {
 function sparkle() { try { if (!MUSIC.on || !MUSIC.ctx) return; const c = MUSIC.ctx, t = c.currentTime; [0, 4, 7, 12].forEach((k, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784 * Math.pow(2, k / 12); g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.08, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.6); o.connect(g); g.connect(c.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7); }); } catch (e) { } }
 function camFocus(x, z, back) {
     const tt = back ? new THREE.Vector3(0, camMode === 'p' ? 1.5 : 0.5, -3) : new THREE.Vector3(x, 0.4, z);
-    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : new THREE.Vector3(0, 7.5, 10.5);
+    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(0, 13, 13) : new THREE.Vector3(0, 10.5, 11));
     GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; GARDEN.focused = !back; renderActions();
 }
 window.gardenBtn = () => {
@@ -762,7 +762,7 @@ function gardenDemo(names) {
     const now = NET.now(), own = k => k.map((x, i) => x + ':d' + i);
     GARDEN.plots = { P02: { uid: 'bot0', emp: 'E100', name: names[0], t: now - 864e5, own: own(['sun', 'tulip', 'rose']) }, P04: { uid: 'bot1', emp: 'E101', name: names[1], t: now, own: own(['lav', 'lav']) }, P09: { uid: 'bot2', emp: 'E102', name: names[2], t: now, own: own(['hib', 'daisy', 'sun', 'tulip']) }, P12: { uid: 'bot3', emp: 'E103', name: names[3], t: now }, P16: { uid: 'bot5', emp: 'E105', name: names[5], t: now, own: own(['rose']) } };
     const msgs = ['ขอบคุณที่ช่วยปิดยอดนะ', 'ขอบคุณที่สอนงาน 🙏', 'ช่วยเปิดร้านแทน ขอบคุณมาก', '', 'สู้ๆ นะ'], tos = ['E100', 'E102', 'E100', 'E103', 'E105', 'E102', 'E100'];
-    GARDEN.joinT = now + 1e9; for (let i = 0; i < 16; i++) onThank('dt' + i, { uid: 'bot' + (i % 9), from: names[(i + 3) % names.length], to: tos[i % tos.length], toName: '', kind: GF[i % GF.length].id, msg: msgs[i % msgs.length], t: now - 6e5 });
+    GARDEN.joinT = now + 1e9; for (let i = 0; i < 16; i++) if (names[(i + 3) % names.length] !== (Object.values(GARDEN.plots).find(r => r.emp === tos[i % tos.length]) || {}).name) onThank('dt' + i, { uid: 'bot' + (i % 9), from: names[(i + 3) % names.length], to: tos[i % tos.length], toName: '', kind: GF[i % GF.length].id, msg: msgs[i % msgs.length], t: now - 6e5 });
     GARDEN.joinT = now; gardenSoon();
     setInterval(() => { const i = Math.floor(Math.random() * names.length), to = tos[Math.floor(Math.random() * tos.length)], p = Object.values(GARDEN.plots).find(r => r.emp === to); if (!p || p.name === names[i]) return; const kind = GF[Math.floor(Math.random() * GF.length)].id, msg = msgs[Math.floor(Math.random() * msgs.length)];
         onThank('db' + Math.random(), { uid: 'bot' + i, from: names[i], to, toName: p.name, kind, msg, t: NET.now() }); onChat({ uid: 'bot' + i, name: names[i], text: gfIcon(kind) + ' ขอบคุณ @' + p.name + (msg ? ' · ' + msg : ''), t: NET.now() }); }, 14000);
