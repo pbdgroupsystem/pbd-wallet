@@ -62,7 +62,7 @@
         #actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--chat-h, 0px)); display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 16px); gap: 8px; z-index: 5; }
         #side { position: fixed; left: 8px; top: calc(150px + env(safe-area-inset-top)); z-index: 5; display: flex; flex-direction: column; gap: 8px; } #side:empty { display: none; }   /* ปุ่มรองอยู่ริมซ้าย ล่างจอเหลือเฉพาะปุ่มหลัก */
         #side button { position: relative; width: 50px; height: 50px; border-radius: 16px; border: 1px solid var(--bd); background: var(--gl); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; font: 600 10px/1.15 Kanit, sans-serif; white-space: nowrap; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-        #side button span { font-size: 19px; line-height: 1.15; } #side button b { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #ef4444; font: 700 11px/18px Kanit, sans-serif; padding: 0 4px; } #side button.fx { background: linear-gradient(135deg, #f87171, #dc2626); } #side button.ny { background: linear-gradient(135deg, #c084fc, #7c3aed); }
+        #side button span { font-size: 19px; line-height: 1.15; } #side button b { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #ef4444; font: 700 11px/18px Kanit, sans-serif; padding: 0 4px; } #side button.ct { background: linear-gradient(135deg, #a7f3d0, #34d399); color: #1f2937; } #side button.ct b { color: #fff; }
         @media (max-height: 640px) { #side { top: calc(118px + env(safe-area-inset-top)); gap: 5px; } #side button { width: 44px; height: 44px; border-radius: 14px; } #side button span { font-size: 16px; } }
         .act { border: 0; border-radius: 999px; padding: 11px 18px; font-size: 15px; font-weight: 600; color: #1f2937; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 20px rgba(245, 158, 11, .45); white-space: nowrap; }
         @media (max-width: 430px) { #actions { gap: 5px; } .act { padding: 10px 11px; font-size: 14px; } }
@@ -199,7 +199,7 @@
     <div id="demo" class="glass">โหมดทดลอง · ยังไม่เชื่อมต่อเรียลไทม์</div>
     <div id="people" class="glass"></div>
 
-    <div id="vw"><button id="vwC" aria-label="กลับมุมมองเริ่มต้น"><svg id="vwN" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2l4 10H8z" fill="#ef4444"/><path d="M12 22l-4-10h8z" fill="#e2e8f0"/></svg></button><button id="vwL" aria-label="หมุนไปทางซ้าย"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13.5"/></svg></button><button id="vwR" aria-label="หมุนไปทางขวา"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 20 13.5"/></svg></button></div>
+    <div id="vw"><button id="vwC" aria-label="กลับมุมมองเริ่มต้น"><svg id="vwN" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2l4 10H8z" fill="#ef4444"/><path d="M12 22l-4-10h8z" fill="#e2e8f0"/></svg></button></div>
     <div id="side"></div>
     <div id="actions"></div>
 
@@ -3318,13 +3318,13 @@ let myWianDoneAt = 0;
 const sideB = (fn, i, t, c = '', id = '', n = 0) => `<button onclick="${fn}"${c ? ` class="${c}"` : ''}${id ? ` id="${id}"` : ''} aria-label="${t}"><span>${i}</span>${t}${n ? `<b>${n}</b>` : ''}</button>`;
 function sideBar() {   // เมืองและในบ้าน: ปุ่มรองริมซ้าย
     if (!LOUNGE) return ''; const me = sideB('openPick()', '👕', 'แต่งตัว'), dn = sideB('dance()', '💃', 'เต้น'); if (HOME.on) return dn + me; const P = myPlot(), dry = !GARDEN.focused && P && gHasFl(P.id) && gDry(P.id);
-    return (FX ? sideB('openFest()', '🎄', 'คริสต์มาส', 'fx') : '') + (CNR ? sideB('openCn()', '🧧', 'ตรุษจีน', 'fx') + sideB('cnBoom()', '🧨', 'ประทัด') : '') + (NYR ? sideB('openNy()', '🎆', 'ปีใหม่', 'ny') + sideB('nyFire()', '🎇', 'จุดพลุ') : '') + dn + sideB('ledMenuBtn()', '📺', 'จอ LED', '', 'ledBtn') + (GARDEN.focused ? sideB('gardenBtn()', '↩️', 'ลานกลาง') : sideB('gardenBtn()', dry ? '🥀' : '🌷', dry ? 'รดน้ำ' : 'ดอกไม้', '', '', P ? pendingReqs(P.id).length : 0)) + me;
+    return (FX || CNR || NYR ? sideB('openCity()', '🏙️', 'เมือง', 'ct', '', CITY_ADM ? pendLot().length : 0) : '') + (CNR ? sideB('cnBoom()', '🧨', 'ประทัด') : '') + (NYR ? sideB('nyFire()', '🎇', 'จุดพลุ') : '') + dn + sideB('ledMenuBtn()', '📺', 'จอ LED', '', 'ledBtn') + (GARDEN.focused ? sideB('gardenBtn()', '↩️', 'ลานกลาง') : sideB('gardenBtn()', dry ? '🥀' : '🌷', dry ? 'รดน้ำ' : 'ดอกไม้', '', '', P ? pendingReqs(P.id).length : 0)) + me;
 }
 function renderActions() {
     $('side').innerHTML = sideBar();
     if (XMAS) { $('actions').innerHTML = `<button class="act" onclick="openSm()">⛄ ปั้น</button><button class="act" onclick="openOrn()">🎄 แขวน</button><button class="act" onclick="goSlide()" aria-label="เล่นสไลเดอร์น้ำแข็ง">🛝 สไลด์</button><button class="act snow" onclick="throwBall()" aria-label="ปาหิมะใส่เพื่อนที่อยู่ใกล้ที่สุด">❄️ ปาหิมะ</button><button class="act alt" onclick="toggleSanta()" aria-label="หมวกซานต้า">${NET.me && NET.me.santa ? '🎅✓' : '🎅'}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
     if (HOME.on) { $('actions').innerHTML = `<button class="act" onclick="homeExit()">🚪 ออกจากบ้าน</button><button class="act alt" onclick="startHome('${HOME.id.split('/')[0]}')">🔨 เปลี่ยนแบบบ้าน</button>`; return; }
-    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act" style="background:linear-gradient(135deg,#a7f3d0,#34d399);box-shadow:none" onclick="openCity()">🏙️ เมือง${CITY_ADM && pendLot().length ? ' (' + pendLot().length + ')' : ''}</button><button class="act alt" onclick="goHome()">🏠 กลับบ้าน</button>`; return; }
+    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button>${FX ? '<button class="act" style="background:linear-gradient(135deg,#fecaca,#ef4444);color:#fff;box-shadow:none" onclick="openFest()">🎄 คริสต์มาส</button>' : CNR ? '<button class="act" style="background:linear-gradient(135deg,#ff6a4a,#c4161c);color:#fff;box-shadow:none" onclick="openCn()">🧧 ตรุษจีน</button>' : NYR ? '<button class="act" style="background:linear-gradient(135deg,#f0abfc,#7c3aed);color:#fff;box-shadow:none" onclick="openNy()">🎆 ปีใหม่</button>' : `<button class="act" style="background:linear-gradient(135deg,#a7f3d0,#34d399);box-shadow:none" onclick="openCity()">🏙️ เมือง${CITY_ADM && pendLot().length ? ' (' + pendLot().length + ')' : ''}</button>`}<button class="act alt" onclick="goHome()">🏠 กลับบ้าน</button>`; return; }
     if (TYPE === 'loy') $('actions').innerHTML = NET.me && NET.me.hold
         ? `<button class="act" id="floatBtn" onclick="floatKrathong()">🪷 ลอยกระทง</button><button class="act alt" onclick="openKt()" aria-label="เปลี่ยนกระทง"><i class="fa-solid fa-pen"></i></button><button class="act alt" onclick="dropKrathong()" aria-label="วางกระทงลง"><i class="fa-solid fa-xmark"></i></button>`
         : `<button class="act" onclick="openKt()">🪷 เลือกกระทง</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`;
@@ -3807,8 +3807,8 @@ else buildWian();
 resize();
 const clock = new THREE.Clock(); let T = 0;
 if (LOUNGE) { controls.minPolarAngle = 0.12; controls.rotateSpeed = 0.8; controls.dampingFactor = 0.075; }
-// ===================== หมุนเมืองให้ง่าย: ปุ่มหมุนซ้าย/ขวา + เข็มทิศ + บิดสองนิ้ว (ในสวนหมุนรอบหอนาฬิกา · นอกสวนหมุนรอบจุดที่กำลังดู) =====================
-const VW = { a: null, sp: 0, hold: 0, dn: 0, tch: new Map(), ang: null, acc: 0, tw: false };
+// ===================== หมุนเมืองให้ง่าย: ลากนิ้วเดียว + เข็มทิศ + บิดสองนิ้ว (ในสวนหมุนรอบหอนาฬิกา · นอกสวนหมุนรอบจุดที่กำลังดู) =====================
+const VW = { a: null, tch: new Map(), ang: null, acc: 0, tw: false };
 const vwC = () => HOME.on ? [HOME.cam, HOME.ctl] : [camera, controls];
 function vwTurn(d, el) {   // d = มุมหมุน (เรเดียน) · el = มุมเงยใหม่ (ถ้ากำหนด)
     const [c, k] = vwC(), o = c.position.clone().sub(k.target), r = o.length(), az = Math.atan2(o.x, o.z) + d, e = el == null ? Math.asin(THREE.MathUtils.clamp(o.y / r, -1, 1)) : el; c.position.set(k.target.x + Math.sin(az) * Math.cos(e) * r, k.target.y + Math.sin(e) * r, k.target.z + Math.cos(az) * Math.cos(e) * r); c.lookAt(k.target);
@@ -3818,10 +3818,8 @@ function vwGo(d, el) { const [c, k] = vwC(), o = c.position.clone().sub(k.target
 function vwStep(dt) {
     const n = $('vwN'); if (GARDEN.cam && !HOME.on) VW.a = null; const A = VW.a; if (A && A.k !== HOME.on) VW.a = null;
     else if (A) { const f = u => u * u * (3 - 2 * u), u0 = A.u; A.u = Math.min(1, A.u + dt / 0.38); vwTurn(A.d * (f(A.u) - f(u0)), A.e1 == null ? null : A.e0 + (A.e1 - A.e0) * f(A.u)); if (A.u >= 1) VW.a = null; }
-    const w = VW.hold && performance.now() - VW.dn > 260 ? VW.hold * 1.15 : 0; VW.sp += (w - VW.sp) * Math.min(1, dt * 7); if (Math.abs(VW.sp) > 0.004) { if (w && GARDEN.cam && !HOME.on) GARDEN.cam = null; vwTurn(VW.sp * dt); }
     const g = Math.round(vwAz() * 57.296); if (n && VW.deg !== g) { VW.deg = g; n.style.transform = `rotate(${g}deg)`; }
 }
-[['vwL', -1], ['vwR', 1]].forEach(([id, s]) => { const b = $(id), up = e => { if (!VW.hold) return; const q = performance.now() - VW.dn <= 260 && e.type === 'pointerup'; VW.hold = 0; if (q) vwGo(s * Math.PI / 4); }; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { } VW.a = null; VW.hold = s; VW.dn = performance.now(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => b.addEventListener(k, up)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) vwGo(s * Math.PI / 4); }); });
 $('vwC').addEventListener('click', () => { let d = -vwAz(); vwGo(d, HOME.on ? 0.67 : 0.42); });
 // บิดสองนิ้ว = หมุน (ต้องบิดเกิน 7 องศาก่อน กันหมุนเองตอนซูมหรือเลื่อน)
 { const el = renderer.domElement, ang = () => { const [a, b] = [...VW.tch.values()]; return Math.atan2(b.y - a.y, b.x - a.x); }, rst = () => { VW.ang = null; VW.acc = 0; VW.tw = false; };
