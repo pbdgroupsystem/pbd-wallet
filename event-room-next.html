@@ -271,7 +271,7 @@
             <div id="ledBody" style="display:none"></div>
             <div id="ytMus">
             <h2>🎵 เพลงในห้องกิจกรรม</h2>
-            <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ แทนเพลงเดิม</p>
+            <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ </p>
             <input type="text" id="ytUrl" placeholder="https://youtu.be/... หรือ https://www.youtube.com/watch?v=..." autocomplete="off">
             <div class="scope" id="ytScope"><button class="opt" data-s="me">🎧 ฟังคนเดียว</button><button class="opt" data-s="room">🏠 ทั้งห้องนี้</button><button class="opt" data-s="all">🌐 ทุกห้อง</button></div>
             <div class="cur" id="ytCur"></div>
@@ -3075,7 +3075,7 @@ const MUSIC = {
         if (this.started) return; this.started = true; this.ui();
         if (this.yt) return this.playYt();
         if (this.ctx) { if (this.on) { this.ctx.resume(); this.master.gain.setTargetAtTime(0.55 * this.dk, this.ctx.currentTime, 0.15); } return; }
-        try {
+        if (!LOUNGE) try {
             const url = 'sounds/' + TYPE + '.mp3', r = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
             if (r.ok && /audio|mpeg|octet/.test(r.headers.get('content-type') || '')) { this.audio = new Audio(url); this.audio.loop = true; this.audio.volume = 0.45 * this.dk; if (this.on && this.dk > 0.04) this.audio.play().catch(() => { }); return; }
         } catch (e) { }
@@ -3095,6 +3095,7 @@ const MUSIC = {
         } else if (TYPE === 'wian') {   // โดรนต่ำๆ
             [65.4, 98, 130.8].forEach((fq, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fq; o.detune.value = i * 3; g.gain.value = 0.045; o.connect(g); g.connect(m); g.connect(rv); o.start(); });
         }
+        if (LOUNGE) return;   // เมือง: ใช้ ctx เฉพาะเสียงเอฟเฟกต์ (ฝน ปาหิมะ ชัตเตอร์)
         const SC = [0, 2, 4, 7, 9], BASE = TYPE === 'loy' ? 392 : SOCIAL ? 329.6 : 261.6;   // G / C เพนทาโทนิก
         const freq = n => BASE * Math.pow(2, (SC[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
         const note = (t, f, dur, vol, type) => {
@@ -3146,14 +3147,14 @@ const MUSIC = {
     async playYt() {
         const m = this.yt; if (!m) return;
         if (!window.YT || !YT.Player) await new Promise(ok => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; if (!document.getElementById('ytApi')) { const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => ok(); document.head.appendChild(sc); } });
-        if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.started = false; return this.start(); }
+        if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน')); this.yt = null; this.started = false; return this.start(); }
         const pv = m.list ? { listType: 'playlist', list: m.list } : { playlist: m.v };
         if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); this.ytDone = ''; if (this.on) { if (this.dk > 0.04) this.ytp.unMute(); this.ytp.setVolume(55 * this.dk); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
         this.ytp = new YT.Player('ytPlayer', { width: 320, height: 180, videoId: m.v || undefined, playerVars: Object.assign({ autoplay: 1, loop: 1, controls: 0, playsinline: 1, disablekb: 1, rel: 0 }, pv),
             events: {
                 onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.setVolume(55 * this.dk); if (this.dk > 0.04) e.target.unMute(); else e.target.mute(); e.target.playVideo(); } else e.target.pauseVideo(); },
                 onStateChange: e => { if (e.data === 1) this.ytSync(); if (e.data === 0 && this.yt) { if (this.yt.list) e.target.playVideoAt(0); else e.target.seekTo(this.ytPos() || 0, true); e.target.playVideo(); } },
-                onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น ใช้เพลงเดิมแทน' : 'เปิดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
+                onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน') : 'เปิดเพลง YouTube ไม่ได้' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน')); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
             } });
     },
     // ให้ทุกคนได้ยินตรงจุดเดียวกัน: ตำแหน่ง = (เวลาเซิร์ฟเวอร์ตอนนี้ − เวลาที่แอดมินกดเปิดเพลง) วนตามความยาวคลิป
@@ -3166,7 +3167,7 @@ const MUSIC = {
         k = Math.round(k * 20) / 20; if (k === this.dk) return; const was = this.dk; this.dk = k; if (!this.on) return;
         if (this.yt) { try { if (this.ytp && this.ytp.setVolume) { this.ytp.setVolume(55 * k); if (k < 0.05) this.ytp.mute(); else if (was < 0.05) { this.ytp.unMute(); this.ytp.playVideo(); } } } catch (e) { } return; }
         if (this.audio) { try { this.audio.volume = 0.45 * k; } catch (e) { } if (k < 0.05) this.audio.pause(); else if (this.audio.paused) this.audio.play().catch(() => { }); }
-        if (this.ctx && this.master) this.master.gain.setTargetAtTime(0.55 * k, this.ctx.currentTime, 0.2);
+        if (!LOUNGE && this.ctx && this.master) this.master.gain.setTargetAtTime(0.55 * k, this.ctx.currentTime, 0.2);
     },
     ytKick() { try { if (this.dk > 0.04 && this.ytp && this.yt && this.on && this.ytp.getPlayerState && this.ytp.getPlayerState() !== 1) { this.ytp.unMute(); this.ytp.playVideo(); } } catch (e) { } },
     ui() { const b = $('snd'); b.classList.toggle('off', !this.on); b.innerHTML = this.on ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>'; }
@@ -3199,7 +3200,7 @@ let ytScope = 'room';
 if (YT_ADM) $('ytBtn').style.display = 'block'; else YTM.me = null;   // ปุ่มเพลงเห็นเฉพาะแอดมิน
 function applyYt() { MUSIC.setYt(YTM.me || YTM.room || YTM.all || null); $('ytBtn').classList.toggle('yt', !!(YTM.me || YTM.room || YTM.all)); if ($('ytm').classList.contains('on')) showYtCur(); }
 setTimeout(applyYt, 0);
-function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
+function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : LOUNGE ? 'ไม่ได้ตั้ง' : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
     $('ytCur').innerHTML = `ฟังคนเดียว: ${f(YTM.me)}<br>ห้องนี้: ${f(YTM.room)}<br>ทุกห้อง: ${f(YTM.all)}`;
     [...$('ytScope').children].forEach(b => { b.classList.toggle('on', b.dataset.s === ytScope); b.style.display = b.dataset.s === 'me' || YT_ADM ? '' : 'none'; });
     $('ytScope').style.gridTemplateColumns = YT_ADM ? '' : '1fr';
@@ -3336,7 +3337,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='s1'; window.__R = { camera, controls, NET, scene, CITY, LED, LV, GARDEN, MUSIC, ledVol, avatars }; const clock = new THREE.Clock(); let T = 0;
+window.__B='s2'; window.__R = { camera, controls, NET, scene, CITY, LED, LV, GARDEN, MUSIC, ledVol, avatars }; const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
