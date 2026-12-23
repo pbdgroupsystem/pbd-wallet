@@ -985,7 +985,7 @@ const MGR = String((ME && ME.mgr) || (Q.get('demo') && Q.get('mgr')) || '').toUp
 const lotsOfBr = br => CITY.L.filter(l => CITY.lots[l.id] && CITY.lots[l.id].br === br);
 const canBuild = id => !!MGR && !!CITY.lots[id] && CITY.lots[id].br === MGR;
 const lotNear = (a, b) => Math.abs(a.gx - b.gx) + Math.abs(a.gz - b.gz) === 1;
-const BRC = br => ['#e0342f', '#2f7de0', '#2f9d5b', '#e08a1f', '#8a55d6', '#d6478f', '#178f9c', '#7a6a2a', '#4d5bd0', '#b0502a'][gHash(br) % 10];
+const BRC = br => ({ NT: '#d6478f', ZH: '#e08a1f', JK: '#8a55d6', TG: '#3d6fe0', SD: '#178f9c', LS: '#2f9d5b', APT: '#d8382f', AP: '#d8382f', OF: '#8a5a2b' })[br] || ['#e0342f', '#2f7de0', '#2f9d5b', '#e08a1f', '#8a55d6', '#d6478f', '#178f9c', '#7a6a2a', '#4d5bd0', '#b0502a'][gHash(br) % 10];
 // ของที่สร้างได้: size = กี่ช่อง (จัตุรัส) · solid = รัศมีกันเดินทะลุ
 const BK = { h1: { n: 3, l: 'บ้านเดี่ยว', i: '🏠', c: 'house', solid: 2.7 }, h2: { n: 3, l: 'บ้านสองชั้น', i: '🏡', c: 'house', solid: 2.8 }, h3: { n: 3, l: 'เรือนไทย', i: '🛖', c: 'house', solid: 2.7 }, h4: { n: 3, l: 'ร้าน PBD', i: '🏪', c: 'house', solid: 2.8 }, h5: { n: 3, l: 'ตึกออฟฟิศ', i: '🏢', c: 'house', solid: 2.8 },
     rd: { n: 1, l: 'ถนน', i: '🛣️', c: 'road' }, pv: { n: 1, l: 'ทางเดินหิน', i: '🪨', c: 'road' },
@@ -2890,7 +2890,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='c5'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
+window.__B='c6'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
