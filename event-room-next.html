@@ -51,6 +51,7 @@
         @media (max-width: 370px) { #actions { gap: 4px; } .act { padding: 9px 8px; font-size: 13.5px; } }
         #bld { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 16px)); padding: 10px; background: rgba(15, 23, 42, .84); z-index: 7; display: none; }
         body.building #bld { display: block; } body.building #actions, body.building #chat { display: none !important; }
+        @media (min-width: 820px) { #bld { left: calc(50% - 170px); } body.building #demo, body.building #toast { z-index: 30; } }
         #bld .bh { display: flex; gap: 6px; align-items: center; } #bld .bh b { flex: 1; font-size: 14px; } #bld .opt { padding: 7px 10px; white-space: nowrap; } #bld .act { padding: 8px 14px; font-size: 14px; }
         #bld .bc, #bld .bi { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; } #bld .bi .opt { min-width: 78px; padding: 6px 8px; } #bld .bi small { display: block; color: var(--mut); font-size: 10.5px; } #bld .bi .opt span { font-size: 26px; margin: 0; }
         .cmap { position: relative; width: 100%; aspect-ratio: 168 / 156; border-radius: 14px; background: #7fbf69; overflow: hidden; } .cmap::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#cfe9ff, #cfe9ff) 0 0 / 33.3% 33.3% no-repeat, linear-gradient(#cfe9ff, #cfe9ff) 100% 0 / 33.3% 33.3% no-repeat, linear-gradient(#cfe9ff, #cfe9ff) 0 100% / 33.3% 33.3% no-repeat, linear-gradient(#cfe9ff, #cfe9ff) 100% 100% / 33.3% 33.3% no-repeat; }
@@ -822,7 +823,7 @@ const gDummy = new THREE.Object3D();
 function gSetFl(f, g) { const s = Math.max(0.001, g) * f.s; gDummy.position.set(f.x, f.y == null ? 0.36 : f.y, f.z); gDummy.scale.setScalar(s); gDummy.rotation.set(0, f.ry, 0); gDummy.updateMatrix(); f.m.setMatrixAt(f.i, gDummy.matrix); }
 function floraDraw() {   // จัดดอกไม้ลงชุดวาด: ใกล้กล้อง = ละเอียด · ไกล = แบบเบา
     const by = {}, now = performance.now(), c = camera.position; FLORA.cam.copy(c); GARDEN.growing = [];
-    CITY.fl.concat(FLORA.all).forEach(f => { if (f.y != null && Math.hypot(f.x - c.x, f.z - c.z) > 58) return; const id = f.id + (Math.hypot(f.x - c.x, f.z - c.z, c.y) > 13 ? ':lo' : ''); (by[id] = by[id] || []).push(f); }); Object.entries(FLORA.im).forEach(([id, m]) => { if (!by[id]) m.count = 0; });
+    CITY.fl.concat(FLORA.all).forEach(f => { if (f.y != null) { const q = Math.hypot(f.x - c.x, f.z - c.z); if (q > 120 || (q > 58 && f.far)) return; } const id = f.id + (Math.hypot(f.x - c.x, f.z - c.z, c.y) > 13 ? ':lo' : ''); (by[id] = by[id] || []).push(f); }); Object.entries(FLORA.im).forEach(([id, m]) => { if (!by[id]) m.count = 0; });
     Object.entries(by).forEach(([id, L]) => { const m = floraMesh(id, L.length); m.count = L.length; L.forEach((f, i) => { f.m = m; f.i = i; gSetFl(f, f.born ? growF(now - f.born) : 1); if (f.born && now - f.born < 1450) GARDEN.growing.push(f); }); m.instanceMatrix.needsUpdate = true; });
 }
 const growF = ms => { const u = Math.min(1, Math.max(0, ms / 1400)), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
@@ -1078,7 +1079,7 @@ function renderCity() {
         const e = LOTW / 2 - 0.08; [[0, 1, 0], [0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2]].forEach(([ex, ez, ry]) => { if (rec && CITY.L.some(M => M !== L && CITY.lots[M.id] && CITY.lots[M.id].br === rec.br && lotNear(L, M) && Math.hypot(L.cx - M.cx, L.cz - M.cz) < 24 && Math.sign(Math.round(M.cx - L.cx)) === ex && Math.sign(Math.round(M.cz - L.cz)) === ez)) return; add('edge', L.cx + ex * e, L.cz + ez * e, ry, 1, rec ? BRC(rec.br) : '#efe8d8'); });
         if (!rec) return; const its = itemsOf(rec), map = cellMap(rec);
         its.forEach(o => { const [x, z] = cellW(L, o.c, o.r, o.n), hs = gHash(L.id + o.key), B = BK[o.k], ry = o.rot * Math.PI / 2; if (B.solid) CITY.solids.push([x, z, B.solid]);
-            if (B.c === 'flower') { add('bed', x, z); for (let i = 0; i < 5; i++) { const a = i * 1.257 + (hs & 7), r = i ? 0.55 : 0; CITY.fl.push({ id: floraId(o.k.slice(2), Math.imul(hs, i * 2 + 3) >>> 0), x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: 0.13, ry: ((hs >>> i * 3) & 7) / 7 * 1.6 - 0.8, s: 0.82 + ((hs >>> (i + 9)) & 7) / 7 * 0.25, born: 0 }); } return; }
+            if (B.c === 'flower') { add('bed', x, z); for (let i = 0; i < 5; i++) { const a = i * 1.257 + (hs & 7), r = i ? 0.55 : 0; CITY.fl.push({ id: floraId(o.k.slice(2), Math.imul(hs, i * 2 + 3) >>> 0), x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: 0.13, far: i > 2, ry: ((hs >>> i * 3) & 7) / 7 * 1.6 - 0.8, s: 0.82 + ((hs >>> (i + 9)) & 7) / 7 * 0.25, born: 0 }); } return; }
             if (B.c === 'tree') { add(o.k, x, z, (hs & 63) / 10, 0.95 + ((hs >>> 6) & 7) / 7 * 0.3); return; }
             add(o.k, x, z, ry); if (o.k === 'h4') shops.push([x, z, ry]);
             if (o.k === 'rd') [[0, 1, 0], [1, 0, 1], [0, -1, 2], [-1, 0, 3]].forEach(([dx, dz, q]) => { const c = o.c + dx, r = o.r + dz, inL = c >= 0 && r >= 0 && c < CN && r < CN, nb = !inL || (map[c + '_' + r] && map[c + '_' + r].k === 'rd'); add(nb ? 'dash' : 'curb', x, z, q * Math.PI / 2); }); });
@@ -1110,7 +1111,7 @@ function cityStep(p, tx, tz, dt, u) {
 }
 // ---- หน้าต่าง: แผนที่เมือง / แปลงสาขา ----
 let lotOpen = '';
-function camLot(L, top) { const m = camMode === 'p', tt = new THREE.Vector3(L.cx, 0.3, L.cz), off = top ? (m ? new THREE.Vector3(0, 40, 17) : new THREE.Vector3(0, 27, 16)) : m ? new THREE.Vector3(0, 24, 27) : new THREE.Vector3(0, 16, 24); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); }
+function camLot(L, top) { const m = camMode === 'p', tt = new THREE.Vector3(L.cx, 0.3, L.cz + (top ? (m ? 4.5 : 3) : 0)), off = top ? (m ? new THREE.Vector3(0, 41, 14) : new THREE.Vector3(0, 32, 15)) : m ? new THREE.Vector3(0, 24, 27) : new THREE.Vector3(0, 16, 24); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); }
 window.openCity = () => {
     const pr = CITY_ADM ? pendLot() : [], my = MGR ? lotsOfBr(MGR) : [];
     let h = `<h2>🏙️ เมือง PBD</h2><p class="sub">${MGR ? (my.length ? `สาขา ${esc(MGR)} มีพื้นที่ ${my.map(l => l.id).join(', ')} · แตะพื้นที่ว่างที่ติดกันเพื่อขอขยายเขต` : `เลือกพื้นที่ว่าง 1 แปลง ให้สาขา ${esc(MGR)} แล้วเริ่มสร้างได้เลย`) : 'แตะพื้นที่เพื่อไปเยี่ยมชม · การเลือกและสร้างพื้นที่ทำได้เฉพาะผู้จัดการสาขา'}</p><div class="cmap"><button class="cgd" onclick="goGarden()">🌷<br>PBD Garden</button>`;
@@ -2879,7 +2880,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='c1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
+window.__B='c2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
