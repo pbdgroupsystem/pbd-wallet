@@ -3647,8 +3647,10 @@ window.clearYt = async () => {
     if (ytScope === 'me' || !YT_ADM) { setMyYt(null); closeModal('ytm'); toast('ปิดเพลงที่ฟังคนเดียวแล้ว'); return; }
     const all = ytScope === 'all'; try { await NET.music(all, null); closeModal('ytm'); toast(all ? 'ปิดเพลง YouTube ของทุกห้องแล้ว' : 'ปิดเพลง YouTube ของห้องนี้แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
 };
+const fxCtx = () => { if (!LOUNGE || !MUSIC.on) return; if (!MUSIC.ctx) MUSIC.synth(); else if (MUSIC.ctx.state !== 'running' && !document.hidden) MUSIC.ctx.resume(); };   // เสียงเอฟเฟกต์ใช้ได้แม้แอดมินเปิดเพลง YouTube อยู่
+addEventListener('pointerup', () => { if (NET.me) fxCtx(); });
 window.enterRoom = () => {
-    if (MUSIC.on) MUSIC.start();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
+    if (MUSIC.on) MUSIC.start(); fxCtx();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
     lsSet('PBD_EV_LOOK', JSON.stringify(LOOK)); $('pick').classList.remove('on');
     if (!NET.me) {
         const gf = FX && Q.get('go') === 'fest', s = gf ? festSpot() : NET.spawn(); if (gf) setTimeout(viewFest, 300); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: myColor(), lk: myLk(), santa: xmOn(), x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0 });
@@ -3783,7 +3785,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='s1'; window.__R = { NY, MUSIC, SND, nySnd, nySnd }; const clock = new THREE.Clock(); let T = 0;
+window.__B='s2'; window.__R = { NY, MUSIC, SND, nySnd, nySnd }; const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
