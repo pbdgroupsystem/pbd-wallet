@@ -1299,7 +1299,7 @@ function ledYt(id) {
     LED.yt.style.display = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')';
 }
 function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if ($('ledm').classList.contains('on')) openLed(); }
-window.viewLed = () => { closeModal('lotm'); closeModal('ledm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 8.5, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(39, 11, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
+window.viewLed = () => { closeModal('lotm'); closeModal('ledm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 10, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(34.6, 11.5, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goPlaza = () => { closeModal('lotm'); if (NET.me) { const [x, z] = walkSpot(50 + Math.random() * 6, LEDZ + (Math.random() - 0.5) * 12); NET.set({ x, z, sit: null }); } toast('🚶 กำลังเดินไปลานกิจกรรมกลาง'); };
 window.openLed = () => {
     if (!CITY_ADM) { viewLed(); return; } const L = ledList(), V = L.filter(i => i.t !== 'img'), I = L.filter(i => i.t === 'img'), row = (i, l) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${l}<button class="opt" style="padding:6px 10px;margin-left:auto" onclick="ledDel('${esc(i.k)}')">🗑️</button></div>`;
@@ -3066,7 +3066,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='f2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
+window.__B='f3'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
