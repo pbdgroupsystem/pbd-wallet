@@ -223,6 +223,7 @@
                 <div id="colorBox"><div class="lbl">สีชุด</div><div class="sw" id="swatch"></div></div>
                 <div id="hairBox"><div class="lbl">ทรงผม</div><div class="chips" id="lkHair"></div></div>
                 <div class="lbl">สีผม</div><div class="sw" id="lkHc"></div>
+                <div class="lbl">แว่นตา</div><div class="chips" id="lkGl"></div>
                 <div class="lbl">สีตา</div><div class="sw" id="lkEy"></div>
                 <div class="lbl">สีผิว</div><div class="sw" id="lkSk"></div>
             </div>
@@ -366,6 +367,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { peopleKit } from './people.js?v=3';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ===================== ตั้งค่าห้อง =====================
@@ -395,7 +397,7 @@ if (!ME || !ME.name) ME = Q.get('demo') ? { name: 'ทดลอง', emp: '' } :
 const xmOn = () => XF && LOOK.xm !== 0;   // ห้องคริสต์มาส: ชุดคริสต์มาส (เลือกชุดปกติได้)
 const nyOn = () => NYR && LOOK.ny !== 0, cnOn = () => CNR && LOOK.cny !== 0, fsOn = () => xmOn() || nyOn() || cnOn();   // ปีใหม่: ชุดปาร์ตี้
 const thaiOn = () => TYPE === 'wian' && LOOK.thai !== 0;   // ห้องเวียนเทียน: ใส่ชุดไทยเป็นค่าเริ่มต้น (เลือกชุดปกติได้)
-const LOOK = (() => { try { return JSON.parse(lsGet('PBD_EV_LOOK') || 'null'); } catch (e) { return null; } })() || { sex: 'f', color: COLORS[7] };
+const LOOK = (() => { try { return JSON.parse(lsGet('PBD_EV_LOOK') || 'null'); } catch (e) { return null; } })() || { sex: 'f' }; if (LOOK.v !== 2) { LOOK.v = 2; LOOK.outfit = 'uni'; LOOK.color = '#fffffe'; }   // ตัวละครแบบใหม่: เริ่มที่ยูนิฟอร์ม PBD
 if (LOOK.sex !== 'm') LOOK.sex = 'f';
 
 document.title = 'PBD · ' + TITLE;
@@ -648,7 +650,7 @@ function boats() {
         // คนพาย (ตัวจิบิ + หมวกงอบ)
         const ch = makeChar({ name: '', sex: i % 2 ? 'f' : 'm', color: COLORS[(i * 3 + 1) % COLORS.length], lk: (i % 2 ? 'uni.bob' : 'uni.crop') + '.0.0.1' }); ch.userData.tag.visible = false;
         ch.scale.setScalar(0.72); ch.position.set(0.35, 0.05, 0); ch.rotation.y = Math.PI / 2; g.add(ch);
-        ch.userData.legs.forEach(l => l.rotation.x = -1.35);
+        ch.userData.legs.forEach(l => { l.rotation.x = -1.35; l.scale.y = 0.66; }); ch.userData.body.position.y = -0.3;
         const hat = new THREE.Mesh(softCone(0.75, 0.32, 18), straw); hat.position.y = 2.03; ch.userData.body.add(hat);
         const paddle = new THREE.Group(); const shaft = new THREE.Mesh(softCyl(0.03, 0.03, 1.6, 6), woodD); shaft.position.y = -0.4; paddle.add(shaft);
         const blade = new THREE.Mesh(softBox(0.22, 0.45, 0.04), woodD); blade.position.y = -1.2; paddle.add(blade);
@@ -2104,7 +2106,7 @@ function slideStep(a, u, uid, p, now, t) {
     u.sliding = 1; const s = slidePos(e), ph = t * 10; a.position.set(s.x, s.y, s.z); a.rotation.y = s.ry;
     if (s.mode === 'climb') { u.arms.forEach((ar, i) => { ar.rotation.z = (i ? 1 : -1) * 0.6; ar.rotation.x = -1.7 + Math.sin(ph + i * Math.PI) * 0.4; }); u.legs[0].rotation.x = Math.sin(ph) * 0.5; u.legs[1].rotation.x = -Math.sin(ph) * 0.5; u.body.position.y = 0; }
     else if (s.mode === 'walk' || s.mode === 'stand') { u.legs[0].rotation.x = Math.sin(ph) * 0.6; u.legs[1].rotation.x = -Math.sin(ph) * 0.6; u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); u.body.position.y = 0; }
-    else { u.body.position.y = -0.27; u.legs.forEach(l => l.rotation.x = -1.45); u.arms.forEach((ar, i) => { ar.rotation.x = -0.4; ar.rotation.z = (i ? 1 : -1) * 1.75; });   // นั่งไถล ชูมือ
+    else { u.body.position.y = -0.55; u.legs.forEach(l => l.rotation.x = -1.45); u.arms.forEach((ar, i) => { ar.rotation.x = -0.4; ar.rotation.z = (i ? 1 : -1) * 1.75; });   // นั่งไถล ชูมือ
         if (u.slideBub !== p.slide) { u.slideBub = p.slide; showBubble(uid, 'วี้~ 🛝'); } }
 }
 let lastSlide = 0;
@@ -2898,301 +2900,16 @@ function fireworks(gate) {   // gate() = false → ไม่ยิง (คริ
 // ===================== ตัวละครชิบิ 3D (23 ธ.ค. 2026) =====================
 // ปั้นจากโค้ดล้วน · แต่ละ "หน้าตา" ปั้นครั้งเดียวแล้วรวมชิ้นตามข้อต่อ (ราว 12-15 ชิ้นต่อคน) คนที่แต่งเหมือนกันใช้โมเดลร่วมกัน
 const XCOL = ['#e2434f', '#2f8f5b', '#f7f0e6', '#e3ac40', '#f58fb5', '#4c86ee', '#8d6be0', '#8a5638'];   // สีชุดคริสต์มาส
-const CHIBI = (() => {
-    const SKINS = ['#ffe3d2', '#f8cfae', '#dba57c'], HAIRS = ['#3a2a2c', '#7b4a33', '#c98f5a', '#f0d7a0', '#e8e6ee', '#f2a5bf', '#7f9bd8'];
-    const EYES = ['#8a4f2a', '#4a3630', '#4f8f62', '#3f78c8', '#8b62c9'];
-    const HAIRSTY = { m: [['part', 'ปัดข้าง'], ['curtain', 'แสกกลาง'], ['fluffy', 'ฟูนุ่ม'], ['crop', 'หน้าม้าสั้น']], f: [['silk', 'ยาวแสกกลาง'], ['bangs', 'ยาวหน้าม้า'], ['bob', 'บ๊อบ'], ['pony', 'หางม้า'], ['twin', 'มัดสองข้าง'], ['bun', 'มวย']] };
-    const OUTFITS = [['uni', 'ยูนิฟอร์ม PBD'], ['jacket', 'แจ็กเก็ต'], ['blazer', 'เบลเซอร์']];
-    const SCALE = 1.45, shade = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return '#' + c.getHexString(); };
-    // วัสดุชั่วคราวตอนปั้น (สี + ชนิดเงา) ก่อนรวมชิ้น
-    const rampSkin = 1, toon = (c, o = {}) => ({ c: new THREE.Color(c), skin: !!o.gradientMap, map: o.map || null, ds: o.side === THREE.DoubleSide });
-    const grp = (x = 0, y = 0, z = 0, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); if (parent) parent.add(g); return g; };
-    const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-    const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-    const hash = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
-    // ผืนผิวโค้งรอบแกนตั้ง: u = รอบตัว (0 = ด้านหน้า), v = บนลงล่าง, f คืน [x, y, z, ความสว่างสี]
-    function surf(nu, nv, f) {
-      const p = [], c = [], uv = [], I = [], W = nu + 1;
-      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f((i % nu) / nu * Math.PI * 2, j / nv, j); p.push(q[0], q[1], q[2]); const k = q[3] === undefined ? 1 : q[3]; c.push(k, k, k); uv.push(i / nu, 1 - j / nv); }
-      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + W; I.push(a, b, a + 1, b, b + 1, a + 1); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(I); g.computeVertexNormals();
-      const n = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * W, b = a + nu; let x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b); const l = Math.hypot(x, y, z) || 1; for (const k of [a, b]) { n.setX(k, x / l); n.setY(k, y / l); n.setZ(k, z / l); } }
-      return g;
-    }
-
-    const FW = 1024, FH = 640, PHI = 1.75, TH0 = 0.95, THL = 1.2;
-    function faceTex(o, mode) {
-      const c = document.createElement('canvas'); c.width = FW / 2; c.height = FH / 2; const g = c.getContext('2d'), F = o.sex === 'f';
-      g.scale(0.5, 0.5); const ink = '#2b1d18', ey = 376, ew = F ? 214 : 196, eh = F ? 250 : 214;
-      // แก้มแดง + ขีดเฉียง
-      [-1, 1].forEach(s => { const x = FW / 2 + s * 250, y = ey + 128; const gr = g.createRadialGradient(x, y, 4, x, y, 78); gr.addColorStop(0, F ? 'rgba(255,120,130,.6)' : 'rgba(255,130,120,.38)'); gr.addColorStop(1, 'rgba(255,120,130,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 82, 46, 0, 0, 7); g.fill();
-        g.strokeStyle = F ? 'rgba(225,80,100,.5)' : 'rgba(225,80,100,0)'; g.lineWidth = 5; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 22 - 8, y + 12); g.lineTo(x + k * 22 + 8, y - 12); g.stroke(); } });
-      // คิ้ว
-      g.strokeStyle = new THREE.Color(o.hairC).r > 0.5 ? '#a87f74' : shade(o.hairC, -0.01); g.lineWidth = F ? 9 : 15; g.lineCap = 'round';
-      [-1, 1].forEach(s => { const x = FW / 2 + s * 175; g.beginPath(); g.moveTo(x - s * 52, ey - (F ? 178 : 182)); g.quadraticCurveTo(x, ey - 196, x + s * 58, ey - 170); g.stroke(); });
-      [-1, 1].forEach(s => { const cx = FW / 2 + s * 175; if (mode === 'open') eyeOpen(g, cx, ey, ew, eh, o.eye, s, F, ink); else eyeClosed(g, cx, ey, ew, mode === 'happy', s, F, ink); });
-      // จมูก + ปาก
-      g.fillStyle = 'rgba(190,110,90,.55)'; g.beginPath(); g.ellipse(FW / 2, ey + 92, 6, 4, 0, 0, 7); g.fill();
-      g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = 'round';
-      if (mode === 'happy') { g.fillStyle = '#7a2b2b'; g.beginPath(); g.moveTo(FW / 2 - 30, ey + 132); g.quadraticCurveTo(FW / 2, ey + 182, FW / 2 + 30, ey + 132); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff8a8a'; g.beginPath(); g.ellipse(FW / 2, ey + 158, 13, 8, 0, 0, 7); g.fill(); }
-      else { g.beginPath(); g.moveTo(FW / 2 - 27, ey + 134); g.quadraticCurveTo(FW / 2, ey + 164, FW / 2 + 27, ey + 134); g.stroke(); }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-    }
-    function eyeOpen(g, cx, cy, w, h, col, s, F, ink) {
-      g.save();
-      // ตาขาว
-      g.beginPath(); g.moveTo(cx - w / 2, cy - h * 0.18); g.bezierCurveTo(cx - w * 0.42, cy - h * 0.56, cx + w * 0.42, cy - h * 0.56, cx + w / 2, cy - h * 0.18); g.bezierCurveTo(cx + w * 0.52, cy + h * 0.52, cx - w * 0.52, cy + h * 0.52, cx - w / 2, cy - h * 0.18); g.closePath();
-      g.fillStyle = '#ffffff'; g.fill(); g.clip();
-      // ม่านตาไล่สี
-      const ix = cx + s * w * 0.02, iy = cy + h * 0.06, rx = w * 0.37, ry = h * 0.47;
-      const gr = g.createLinearGradient(0, iy - ry, 0, iy + ry); gr.addColorStop(0, shade(col, -0.28)); gr.addColorStop(0.45, col); gr.addColorStop(1, shade(col, 0.3));
-      g.fillStyle = gr; g.beginPath(); g.ellipse(ix, iy, rx, ry, 0, 0, 7); g.fill();
-      g.lineWidth = 7; g.strokeStyle = shade(col, -0.35); g.stroke();
-      g.fillStyle = shade(col, -0.38); g.beginPath(); g.ellipse(ix, iy + h * 0.02, rx * 0.42, ry * 0.5, 0, 0, 7); g.fill();   // รูม่านตา
-      const lr = g.createRadialGradient(ix, iy + ry * 0.55, 2, ix, iy + ry * 0.55, rx * 0.8); lr.addColorStop(0, 'rgba(255,255,255,.45)'); lr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lr; g.beginPath(); g.ellipse(ix, iy + ry * 0.5, rx * 0.75, ry * 0.4, 0, 0, 7); g.fill();
-      // เงาเปลือกตาบน
-      const sg = g.createLinearGradient(0, cy - h * 0.5, 0, cy - h * 0.1); sg.addColorStop(0, 'rgba(60,30,40,.45)'); sg.addColorStop(1, 'rgba(60,30,40,0)'); g.fillStyle = sg; g.fillRect(cx - w, cy - h, w * 2, h * 0.9);
-      // ประกายตา
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ix - s * rx * 0.36, iy - ry * 0.34, rx * 0.3, ry * 0.25, -0.4 * s, 0, 7); g.fill();
-      g.beginPath(); g.arc(ix + s * rx * 0.4, iy + ry * 0.32, rx * 0.13, 0, 7); g.fill();
-      g.beginPath(); g.arc(ix - s * rx * 0.05, iy + ry * 0.05, rx * 0.06, 0, 7); g.fill();
-      g.restore();
-      // ขนตาบนหนา + หางตา
-      g.fillStyle = ink; g.beginPath();
-      g.moveTo(cx - s * w * 0.56, cy - h * 0.1);
-      g.bezierCurveTo(cx - s * w * 0.45, cy - h * 0.62, cx + s * w * 0.4, cy - h * 0.66, cx + s * w * 0.6, cy - h * 0.24);
-      g.lineTo(cx + s * w * (F ? 0.74 : 0.66), cy - h * (F ? 0.36 : 0.3));
-      g.lineTo(cx + s * w * 0.56, cy - h * 0.08);
-      g.bezierCurveTo(cx + s * w * 0.38, cy - h * 0.5, cx - s * w * 0.4, cy - h * 0.48, cx - s * w * 0.5, cy - h * 0.06); g.closePath(); g.fill();
-      if (F) [[0.62, -0.42, 0.78, -0.52], [0.5, -0.5, 0.62, -0.66]].forEach(([a, b, c2, d]) => { g.beginPath(); g.moveTo(cx + s * w * a, cy + h * b); g.quadraticCurveTo(cx + s * w * (a + 0.1), cy + h * (b - 0.05), cx + s * w * c2, cy + h * d); g.lineWidth = 9; g.strokeStyle = ink; g.lineCap = 'round'; g.stroke(); });
-      // ขนตาล่าง
-      g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + s * w * 0.2, cy + h * 0.46); g.quadraticCurveTo(cx + s * w * 0.45, cy + h * 0.38, cx + s * w * 0.52, cy + h * 0.16); g.stroke();
-      // รอยพับตา
-      g.strokeStyle = 'rgba(120,60,50,.6)'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - s * w * 0.3, cy - h * 0.6); g.quadraticCurveTo(cx + s * w * 0.1, cy - h * 0.74, cx + s * w * 0.48, cy - h * 0.5); g.stroke();
-    }
-    function eyeClosed(g, cx, cy, w, happy, s, F, ink) {
-      g.strokeStyle = ink; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath();
-      if (happy) { g.moveTo(cx - w * 0.42, cy + 10); g.quadraticCurveTo(cx, cy - 78, cx + w * 0.42, cy + 10); }   // ^ ^
-      else { g.moveTo(cx - w * 0.44, cy - 6); g.quadraticCurveTo(cx, cy + 46, cx + w * 0.44, cy - 6); }   // ︶ กะพริบ
-      g.stroke(); if (F) { g.lineWidth = 8; g.beginPath(); g.moveTo(cx + s * w * 0.42, cy + (happy ? 8 : -4)); g.lineTo(cx + s * w * 0.58, cy + (happy ? -8 : -18)); g.stroke(); }
-    }
-
-    const HR = 0.4;   // รัศมีหัว
-    // รูปหัว: กลมแป้น แก้มป่อง คางมนเล็ก (ใช้ร่วมกันทั้งหัว หน้า และผม)
-    const headF = (x, y, z) => { const ny = y / HR, ch = Math.exp(-Math.pow((ny + 0.52) / 0.36, 2)); return [x * (1.01 + 0.13 * ch), ny < 0 ? y * 0.95 : y, z * (0.98 + 0.05 * ch)]; };
-    const warp = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = headF(p.getX(i), p.getY(i), p.getZ(i)); p.setX(i, q[0]); p.setY(i, q[1]); p.setZ(i, q[2]); } g.computeVertexNormals(); return g; };
-    // ลายเสื้อวาดบนผืนผ้าใบ พันรอบลำตัว (หน่วย: มิลลิเมตรของโมเดล จุด 0,0 = กลางอกล่าง)
-    function clothTex(o, F) {
-      const c = document.createElement('canvas'); const K = o.outfit === 'uni' ? 1024 : 512; c.width = K; c.height = K / 2; const g = c.getContext('2d'); g.fillStyle = o.shirt; g.fillRect(0, 0, K, K / 2);
-      g.setTransform(K / 1000, 0, 0, -K / 2 / 345, K / 2, K / 2); g.lineCap = 'round'; g.lineJoin = 'round';
-      const dk = shade(o.shirt, -0.09), poly = (col, ...a) => { g.fillStyle = col; g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }, line = (col, w, ...a) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, dot = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-      const text = (t, x, y, sz, col) => { g.save(); g.translate(x, y); g.scale(1, -1); g.fillStyle = col; g.font = `700 ${sz}px Kanit, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 0); g.restore(); };
-      if (o.thai && F) {   // ผ้าคาดอก + สไบทองพาดบ่าซ้าย + สร้อยคอ
-        g.fillStyle = o.skin; g.fillRect(-500, 0, 1000, 345); g.fillStyle = o.shirt; g.fillRect(-500, 0, 1000, 232); line('#eec463', 9, [-500, 230], [500, 230]);
-        const sb = (x0, k) => { const at = (x, y) => [x0 + k * x, y]; poly('#eab84f', at(35, 345), at(150, 345), at(-85, 0), at(-215, 0)); [0.2, 0.4, 0.6, 0.8].forEach(f => line('#cf9630', 3, at(35 + 115 * f, 345), at(-215 + 130 * f, 0))); [[35, -215], [150, -85]].forEach(([p, q]) => line('#fff0b8', 6, at(p, 345), at(q, 0))); };
-        sb(0, 1); sb(500, -1); sb(-500, -1);
-        line('#eec463', 7, [-62, 318], [-36, 284], [0, 270], [36, 284], [62, 318]); dot('#d8434f', 0, 264, 9);
-      } else if (o.thai) {   // เสื้อราชปะแตน กระดุมทอง
-        g.fillStyle = '#fbf4e2'; g.fillRect(-500, 0, 1000, 345); line('#e2d4b4', 4, [10, 0], [10, 345]); [300, 245, 190, 135, 80].forEach(y => dot('#dba63a', -4, y, 9)); [-1, 1].forEach(s => line('#e2d4b4', 4, [s * 55, 200], [s * 105, 200])); line('#dba63a', 5, [-500, 8], [500, 8]);
-      } else if (o.outfit === 'cny') {   // ชุดจีน: หญิงกี่เพ้าสาบเฉียงกุ๊นทอง ลายดอกเหมย · ชายเสื้อถังจวงลายเหรียญมงคล กระดุมจีน
-        const gd = shade(o.shirt, -1) && (o.shirt === '#e0b13e' ? '#b5231d' : '#ffd26a'), l1 = shade(o.shirt, 0.1), fl = (x, y, r) => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; dot(gd, x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.62); } dot(o.shirt, x, y, r * 0.4); };
-        for (let y = 20; y < 340; y += 26) for (let x = -490; x < 500; x += 30) dot(l1, x + (y / 26 % 2) * 15, y, 5);
-        if (F) { [[-60, 60], [70, 120], [-150, 190], [160, 40], [180, 220], [-240, 90], [250, 140], [-330, 200], [340, 60], [-430, 110], [430, 210], [20, 26]].forEach(([x, y]) => fl(x, y, 15)); line(gd, 9, [0, 345], [38, 268]); line(gd, 9, [38, 268], [128, 205]); [[14, 312], [50, 256], [100, 224]].forEach(([x, y]) => { dot(gd, x, y, 11); line(gd, 5, [x - 22, y - 5], [x + 22, y + 5]); }); }
-        else { [[-105, 205], [105, 205], [-105, 75], [105, 75], [-260, 150], [260, 150], [-400, 210], [400, 210], [-400, 60], [400, 60]].forEach(([x, y]) => { dot(gd, x, y, 40); dot(o.shirt, x, y, 33); dot(gd, x, y, 22); dot(o.shirt, x, y, 9); }); line(dk, 5, [0, 345], [0, 0]); [290, 225, 160, 95].forEach(y => { line(gd, 9, [-34, y], [34, y]); dot(gd, 0, y, 12); dot(gd, -36, y, 7); dot(gd, 36, y, 7); }); }
-      } else if (o.outfit === 'party') {   // ชุดปาร์ตี้: เลื่อมวิบวับ · ชายสูทปกดำ หูกระต่าย · หญิงเดรสสายสะพายทอง
-        const lt = shade(o.shirt, 0.16), l2 = shade(o.shirt, 0.3), seq = () => { for (let y = 8; y < 345; y += 13) for (let x = -495; x < 500; x += 15) { const h = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1; dot(h > 0.86 ? '#ffffff' : h > 0.55 ? l2 : h > 0.25 ? lt : dk, x + (y / 13 % 2) * 7, y, h > 0.86 ? 4.6 : 4); } }; seq();
-        if (F) { poly('#f2c14e', [52, 345], [104, 345], [-66, 0], [-126, 0]); line('#fff0b5', 4, [56, 345], [-122, 0]); line('#fff0b5', 4, [100, 345], [-70, 0]); }
-        else { poly('#fffdf9', [-58, 345], [58, 345], [0, 96]); [-1, 1].forEach(q => { poly('#1d1b24', [q * 60, 345], [q * 108, 262], [q * 76, 236], [q * 4, 92], [q * 1, 108], [q * 44, 345]); }); line(dk, 4, [0, 92], [0, 0]); [66, 32].forEach(y => dot('#ffd66b', 14, y, 8)); poly('#ffd66b', [70, 205], [104, 205], [100, 178], [74, 178]); }
-      } else if (o.outfit === 'xmas') {
-        const holly = (x, y) => { g.fillStyle = '#3f9e62'; [-1, 1].forEach(q => { g.save(); g.translate(x + q * 13, y + 5); g.rotate(q * 0.5); g.beginPath(); g.ellipse(0, 0, 15, 8, 0, 0, 7); g.fill(); g.restore(); }); dot('#f0525c', x - 4, y - 3, 6); dot('#f0525c', x + 6, y - 5, 6); };
-        const buckle = y => { g.fillStyle = '#7a4a34'; g.fillRect(F ? -500 : -46, y, F ? 1000 : 92, 32); g.strokeStyle = '#f0c14b'; g.lineWidth = 7; g.strokeRect(-20, y - 1, 40, 34); };
-        if (F) { [255, 205, 158].forEach(y => dot('#f7d98a', 0, y, 7)); [-1, 1].forEach(q => line(dk, 4, [q * 40, 330], [q * 34, 60])); buckle(34); holly(66, 188); }
-        else { poly('#fffaf2', [-58, 345], [58, 345], [46, 0], [-46, 0]); [-1, 1].forEach(q => { line(dk, 6, [q * 58, 345], [q * 46, 0]); dot('#f0c14b', q * 66, 42, 9); dot('#f0c14b', q * 66, 78, 9); line(dk, 5, [q * 80, 112], [q * 122, 112]); }); g.fillStyle = dk; g.fillRect(-500, 0, 442, 18); g.fillRect(58, 0, 442, 18); buckle(4); holly(88, 205); }
-    } else if (o.outfit === 'uni') {   // เสื้อโปโล PBD จริง: ขาว คาดแดงปาดแปรง ชายดำ โลโก้ 2 ข้าง
-            const RED = '#e02420', BLK = '#1e1d21', jag = (x, k) => Math.sin(x * 0.11 + k) * 2.2 + Math.sin(x * 0.37 + k * 2.3) * 1.6 + Math.sin(x * 0.83 + k) * 1.1;
-            const band = (col, y0, y1, a0, a1, k) => { const p = []; for (let x = -500; x <= 500; x += 5) p.push([x, y1 + jag(x, k) * a1]); for (let x = 500; x >= -500; x -= 5) p.push([x, y0 + jag(x, k + 4) * a0]); poly(col, ...p); };
-            band(BLK, -10, 72, 0, 1.3, 1); band(RED, 92, 160, 0.35, 0.3, 2);
-            const st = []; for (let x = -190; x <= 80; x += 5) st.push([x, 174 + jag(x, 3) * 0.7 - (x + 190) * 0.028]); for (let x = 80; x >= -190; x -= 5) st.push([x, 165 + jag(x, 5) * 0.4 + Math.max(0, x + 60) * 0.012]); poly(RED, ...st);   // รอยแปรงบางเหนือแถบแดง
-            const rr2 = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-            const mark = (x, y, h) => { g.save(); g.translate(x, y); g.scale(h / 100, h / 100);   // โลโก้ PBD: ตัวคล้องกัน 2 ชั้น (สูง 100)
-                const gr = g.createLinearGradient(-30, 50, 30, -50); gr.addColorStop(0, '#d8231c'); gr.addColorStop(0.25, '#7e1a14'); gr.addColorStop(0.5, '#e0271f'); gr.addColorStop(0.72, '#c0211a'); gr.addColorStop(1, '#3a1512'); g.fillStyle = gr; rr2(-35, -4, 70, 54, 17); g.fill(); rr2(-35, -50, 70, 54, 17); g.fill();
-                g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round';
-                g.beginPath(); g.moveTo(-20, 37); g.lineTo(12, 37); g.arcTo(24, 37, 24, 25, 11); g.arcTo(24, 12, 10, 12, 11); g.lineTo(-20, 12); g.stroke();
-                g.beginPath(); g.moveTo(20, -12); g.lineTo(-12, -12); g.arcTo(-24, -12, -24, -24, 11); g.arcTo(-24, -37, -10, -37, 11); g.lineTo(20, -37); g.stroke(); g.restore(); };
-            // ป้าย PBD PRO S (อกซ้ายของภาพ)
-            const bx = -76, by = 222; g.fillStyle = BLK; rr2(bx - 32, by - 34, 64, 68, 11); g.fill(); g.fillStyle = '#ffffff'; g.save(); rr2(bx - 29, by - 31, 58, 62, 9); g.clip(); g.fillRect(bx - 32, by, 64, 34); g.restore();
-            mark(bx, by - 1, 38); text('PBD PRO S', bx, by + 23, 9.2, BLK); text('28C', bx, by - 25, 10.5, '#ffffff'); mark(76, 224, 58);
-            // สาบกระดุม
-            g.fillStyle = '#fbf8f6'; g.fillRect(-15, 163, 30, 182); line('#cfc6c4', 2.5, [-15, 345], [-15, 163], [15, 163], [15, 345]); line('#ddd6d4', 1.8, [-15, 174], [15, 174]); [268, 230, 192].forEach(y => { dot(BLK, 0, y, 6.5); dot('#6b6a70', -1.5, y + 1.5, 1.8); });
-        } else if (o.outfit === 'jacket') {
-        poly('#fbf7f1', [-46, 345], [46, 345], [0, 215]); line('#efe9e0', 9, [0, 0], [0, 222]); line('#b9b0a6', 2.5, [0, 0], [0, 222]); dot('#d9d1c6', 0, 206, 8);
-        [-1, 1].forEach(s => line(dk, 7, [s * 52, 105], [s * 92, 72])); g.fillStyle = dk; g.fillRect(-500, 0, 494, 36); g.fillRect(6, 0, 494, 36);
-      } else {
-        const lt = shade(o.shirt, 0.05);
-        poly('#fffdf9', [-62, 345], [62, 345], [0, 120]); [-1, 1].forEach(s => { poly(lt, [s * 66, 345], [s * 104, 262], [s * 74, 236], [s * 6, 112], [s * 2, 126], [s * 46, 345]); line(dk, 3.5, [s * 104, 262], [s * 74, 236], [s * 4, 112]); });
-        line(dk, 3.5, [0, 115], [0, 0]); [85, 48].forEach(y => dot('#eec463', 14, y, 8)); [-1, 1].forEach(s => line(dk, 6, [s * 58, 62], [s * 104, 62])); dot('#eec463', 88, 186, 8);
-        if (!F) poly('#d8434f', [-11, 262], [11, 262], [15, 160], [0, 138], [-15, 160]);
-      }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-    }
-    function makeChibi(o) {
-      const F = o.sex === 'f', skin = toon(o.skin, { gradientMap: rampSkin }), root = new THREE.Group(), R = { root, F };
-      const legL = 0.19, hipY = legL + 0.085, TH = !!o.thai, isUni = !TH && o.outfit === 'uni', isJ = !TH && o.outfit === 'jacket', isB = !TH && o.outfit === 'blazer', isX = !TH && o.outfit === 'xmas', isP = !TH && o.outfit === 'party', isC = !TH && o.outfit === 'cny', redX = o.shirt === XCOL[0];
-      const hips = grp(0, hipY, 0, root); R.hips = hips; R.hipY = hipY;
-      const skirt = F && !TH, bottomC = TH ? o.shirt : isC ? (F ? o.shirt : '#231f29') : isP ? (F ? shade(o.shirt, 0.06) : '#26232e') : isX ? (F ? o.shirt : redX ? '#2f8f5b' : '#d9434e') : isUni ? '#2f3039' : isJ ? (F ? '#fff6ee' : '#59657f') : (F ? '#b9b3c4' : '#8f8a99');
-      R.legs = [-1, 1].map(s => {
-        const th = grp((F ? 0.066 : 0.074) * s, -0.02, 0, hips), lm = isX && F ? toon('#fffaf5') : F ? skin : toon(TH ? '#fffaf0' : bottomC);
-        mesh(new THREE.CapsuleGeometry(F ? 0.05 : 0.064, legL - 0.06, 4, 14), lm, 0, -legL / 2 + 0.01, 0, th);
-        if (TH && !F) mesh(new THREE.SphereGeometry(0.088, 20, 14), toon(bottomC), 0, -0.075, 0, th).scale.set(0.95, 1.0, 1.05);   // ขาโจงพองถึงเข่า
-        const an = grp(0, -legL + 0.01, 0, th);
-        if (isX) {   // บูทน้ำตาล ขอบขนเฟอร์ · หญิงถุงเท้าลายขวาง
-                if (F) [-0.05, -0.085].forEach(y => { const r = mesh(new THREE.TorusGeometry(0.049, 0.009, 6, 18), toon('#e2434f'), 0, y, 0, th); r.rotation.x = Math.PI / 2; r.scale.z = 1.3; });
-                mesh(new THREE.CylinderGeometry(0.066, 0.064, 0.075, 18), toon('#7d4b35'), 0, 0.02, 0.002, an); const fr = mesh(new THREE.TorusGeometry(0.06, 0.021, 8, 20), toon('#fffaf2'), 0, 0.062, 0.002, an); fr.rotation.x = Math.PI / 2;
-                [0.012, 0.036].forEach(y => { const l = mesh(new THREE.CapsuleGeometry(0.006, 0.036, 3, 6), toon('#f0c14b'), 0, y, 0.066, an); l.rotation.z = Math.PI / 2; });
-            }
-            if (F && !TH && !isX) mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.08, 20), toon(isB ? '#453a4d' : '#fffaf5'), 0, 0.03, 0, an);   // ถุงเท้า
-        const shoe = mesh(new THREE.SphereGeometry(0.078, 16, 10), toon(TH && F ? '#dba63a' : isC ? (F ? '#c9201b' : '#1d1b22') : isP ? (F ? '#f0c04c' : '#1d1b22') : isX ? '#7d4b35' : isJ ? '#fff7f0' : isB ? '#5b3a30' : '#35303f'), 0, -0.027, 0.028, an); shoe.scale.set(0.95, 0.68, 1.3);
-        const sole = mesh(new THREE.CylinderGeometry(0.074, 0.077, 0.018, 24), toon(isX ? '#d9a25c' : isJ ? '#f2866a' : '#2a2430'), 0, -0.071, 0.028, an, true); sole.scale.z = 1.3;
-        return { th, an, s };
-      });
-      // ลำตัว
-      const spine = grp(0, 0, 0, hips); R.spine = spine; const tH = 0.29; R.tw = F ? 0.95 : 1.06;
-      const wrap = v => { const k = Math.sin(v * Math.PI); return F ? 0.085 + 0.062 * smooth(0, 0.35, v) - 0.012 * k + 0.018 * smooth(0.55, 1, v) : 0.09 + 0.066 * smooth(0, 0.33, v) + 0.006 * smooth(0.5, 1, v); };
-      const torso = mesh(surf(32, 14, (a, v) => { a += Math.PI; const r = wrap(v); return [Math.sin(a) * r, tH - v * (tH + 0.045), Math.cos(a) * r * 0.86]; }), toon('#ffffff', { map: clothTex(o, F) }), 0, 0, 0, spine); R.torso = torso;
-      if (skirt) mesh(surf(108, 4, (a, v) => { const pl = Math.abs(((a * 18 / Math.PI / 2) % 1) - 0.5) * 2, r = 0.142 + v * 0.085 + v * 0.02 * (pl - 0.5); return [Math.sin(a) * r, 0.0 - v * 0.125, Math.cos(a) * r * 0.9, 0.86 + 0.16 * pl]; }), toon(bottomC, { vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0, spine);
-      else if (TH && F) {   // ผ้าซิ่นทรงสอบ จีบหน้านาง เชิงทอง + เข็มขัดทอง
-        mesh(surf(56, 14, (a, v) => { const fr = Math.exp(-Math.pow(Math.min(a, Math.PI * 2 - a) / 0.2, 2)), r = 0.14 + 0.026 * smooth(0, 0.45, v) + 0.012 * v + 0.012 * fr; return [Math.sin(a) * r, 0.01 - v * 0.2, Math.cos(a) * r * 0.92, 0.8 + 0.1 * fr * Math.cos(a * 60)]; }), toon(shade(o.shirt, -0.07), { vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0, spine);
-        mesh(surf(40, 2, (a, v) => { const r = 0.1795; return [Math.sin(a) * r, -0.155 - v * 0.032, Math.cos(a) * r * 0.92]; }), toon('#e6b349', { side: THREE.DoubleSide }), 0, 0, 0, spine);
-        const bl = mesh(new THREE.TorusGeometry(0.143, 0.014, 8, 32), toon('#eec463'), 0, 0.012, 0, spine); bl.rotation.x = Math.PI / 2; bl.scale.y = 0.9; mesh(new THREE.SphereGeometry(0.026, 12, 8), toon('#eec463'), 0, 0.012, 0.135, spine).scale.z = 0.5;
-      } else if (TH) {   // โจงกระเบน
-        const pel = mesh(new THREE.SphereGeometry(0.17, 26, 16), toon(bottomC), 0, -0.04, 0, spine); pel.scale.set(1, 0.56, 0.9);
-        mesh(new THREE.SphereGeometry(0.05, 12, 10), toon(shade(o.shirt, -0.05)), 0, -0.075, 0.125, spine).scale.set(0.8, 1.2, 0.6);
-        const bl = mesh(new THREE.TorusGeometry(0.158, 0.013, 8, 32), toon('#eec463'), 0, -0.02, 0, spine); bl.rotation.x = Math.PI / 2; bl.scale.y = 0.88;
-      } else { const pel = mesh(new THREE.SphereGeometry(0.155, 22, 12), toon(bottomC), 0, -0.035, 0, spine); pel.scale.set(1.0, 0.6, 0.86); }
-      if (isX && F) { const hm = mesh(new THREE.TorusGeometry(0.228, 0.034, 10, 40), toon('#fffaf2'), 0, -0.122, 0, spine); hm.rotation.x = Math.PI / 2; hm.scale.y = 0.91;   // ชายกระโปรงขนเฟอร์
-            [-1, 1].forEach(q => { const f = mesh(new THREE.SphereGeometry(0.075, 16, 10), toon('#fffaf2'), 0.062 * q, tH - 0.03, 0.062, spine); f.scale.set(1.1, 0.34, 0.95); f.rotation.set(0.7, 0.2 * q, -0.45 * q); }); }   // ปกบัวขาว
-        if (isX && !F) {   // ผ้าพันคอ
-            const sc = toon(redX ? '#2f8f5b' : '#e2434f'), sd = toon(redX ? '#f4efe2' : '#b92f3c'), a = mesh(new THREE.TorusGeometry(0.098, 0.043, 12, 30), sc, 0, tH - 0.012, 0.004, spine); a.rotation.x = Math.PI / 2 + 0.12;
-            const tl = grp(-0.062, tH - 0.045, 0.125, spine); tl.rotation.set(-0.06, -0.25, -0.06); mesh(new THREE.CapsuleGeometry(0.036, 0.13, 6, 14), sc, 0, -0.075, 0, tl).scale.z = 0.42; [-0.06, -0.125].forEach(y => { mesh(new THREE.CapsuleGeometry(0.009, 0.056, 4, 8), sd, 0, y, 0.013, tl).rotation.z = Math.PI / 2; });
-        }
-        if (isP) { const bt = toon(F ? '#ffd66b' : '#d92d49'); [-1, 1].forEach(q => { const w = mesh(new THREE.SphereGeometry(0.036, 14, 10), bt, 0.038 * q + (F ? -0.075 : 0), tH - (F ? 0.24 : 0.046), F ? 0.15 : 0.13, spine); w.scale.set(1.15, 0.8, 0.5); w.rotation.z = 0.28 * q; }); mesh(new THREE.SphereGeometry(0.017, 10, 8), bt, F ? -0.075 : 0, tH - (F ? 0.24 : 0.046), F ? 0.166 : 0.146, spine); if (F) { const hm = mesh(new THREE.TorusGeometry(0.226, 0.012, 8, 40), toon('#ffd66b'), 0, -0.124, 0, spine); hm.rotation.x = Math.PI / 2; hm.scale.y = 0.91; } }
-        if (isC) { const co = mesh(new THREE.CylinderGeometry(0.086, 0.098, 0.052, 26), toon(o.shirt), 0, tH - 0.006, 0, spine), rm = mesh(new THREE.TorusGeometry(0.087, 0.009, 8, 28), toon('#ffd66b'), 0, tH + 0.02, 0, spine); co.scale.z = 0.95; rm.rotation.x = Math.PI / 2; if (F) { const hm = mesh(new THREE.TorusGeometry(0.226, 0.013, 8, 40), toon('#ffd66b'), 0, -0.124, 0, spine); hm.rotation.x = Math.PI / 2; hm.scale.y = 0.91; } }
-        // คอเสื้อ
-      if (isUni) [-1, 1].forEach(s => { const f = mesh(new THREE.SphereGeometry(0.056, 14, 9), toon('#26252a'), 0.05 * s, tH - 0.022, 0.073, spine); f.scale.set(1.12, 0.36, 0.9); f.rotation.set(0.75, 0.25 * s, -0.5 * s); });
-      if (isJ) { const hood = mesh(new THREE.TorusGeometry(0.1, 0.036, 9, 22), toon(shade(o.shirt, 0.03)), 0, tH - 0.02, -0.022, spine); hood.rotation.x = Math.PI / 2 + 0.2; [-1, 1].forEach(s => { mesh(new THREE.CapsuleGeometry(0.006, 0.05, 4, 8), toon('#fffaf2'), 0.04 * s, tH - 0.085, 0.13, spine, true).rotation.x = -0.15; }); }
-      if (isB && F) { const rb = toon('#ee5563'); [-1, 1].forEach(s => { const w = mesh(new THREE.SphereGeometry(0.034, 16, 12), rb, 0.036 * s, tH - 0.05, 0.128, spine); w.scale.set(1.15, 0.8, 0.5); w.rotation.z = 0.25 * s; const tl = mesh(new THREE.CapsuleGeometry(0.011, 0.03, 4, 8), rb, 0.018 * s, tH - 0.092, 0.132, spine); tl.rotation.z = 0.35 * s; }); mesh(new THREE.SphereGeometry(0.017, 12, 10), toon('#d8434f'), 0, tH - 0.05, 0.14, spine, true); }
-      if (TH && !F) { const co = mesh(new THREE.CylinderGeometry(0.083, 0.094, 0.045, 24), toon('#fbf4e2'), 0, tH - 0.012, 0, spine); co.scale.z = 0.95; }
-      // แขน
-      R.arms = [-1, 1].map(s => {
-        const sh = grp((F ? 0.112 : 0.13) * s, tH - 0.055, 0, spine), bare = TH && F, long = !isUni && !bare, sl = bare ? skin : toon(TH ? '#fbf4e2' : isUni ? '#26252a' : o.shirt);
-        const armM = mesh(surf(16, 9, (a, v) => { const cap = v < 0.25 ? Math.sin(v / 0.25 * Math.PI / 2) : 1, r = 0.052 * cap * (1 - 0.1 * v) + (long ? 0.006 * smooth(0.7, 0.95, v) : 0), L = long ? 0.175 : 0.105; return [Math.sin(a) * r, 0.045 - (v < 0.25 ? (1 - Math.cos(v / 0.25 * Math.PI / 2)) * 0.05 : 0.05 + (v - 0.25) / 0.75 * L), Math.cos(a) * r]; }), sl, 0, 0, 0, sh);
-        if (!long) mesh(new THREE.CapsuleGeometry(0.038, 0.12, 6, 16), skin, 0, -0.085, 0, sh);
-        const cy = bare ? -0.15 : long ? -0.172 : -0.105; const cf = mesh(new THREE.TorusGeometry(0.043, 0.011, 6, 18), toon(TH ? '#eec463' : isX ? '#fffaf2' : isP || isC ? '#ffd66b' : isJ ? shade(o.shirt, -0.09) : isB ? '#fffdf9' : '#e02420'), 0, cy, 0, sh); cf.rotation.x = Math.PI / 2; if (isX) cf.scale.set(1.12, 1.12, 2); if (isUni) { cf.scale.set(1.13, 1.13, 1.5); if (s < 0) [0, 1.05, 2.1].forEach(q => { const k = mesh(new THREE.SphereGeometry(0.014, 6, 5), toon('#ff5148'), -0.046, -0.06, 0.018, sh); k.scale.set(0.35, 0.18, 1.05); k.rotation.x = q; }); }
-        const hand = grp(0, -0.2, 0, sh); const hm = mesh(new THREE.SphereGeometry(0.047, 12, 9), skin, 0, 0, 0, hand); hm.scale.set(0.9, 1.05, 0.95);
-        mesh(new THREE.SphereGeometry(0.018, 10, 8), skin, -0.03 * s, 0.006, 0.028, hand, true);
-        return { sh, hand, s };
-      });
-      // หัว
-      const neck = grp(0, tH - 0.01, 0, spine); R.neck = neck; const head = grp(0, HR * 0.89, 0, neck); R.head = head;
-      mesh(warp(new THREE.SphereGeometry(HR, 36, 26)), skin, 0, 0, 0, head);
-      [-1, 1].forEach(s => { const e = mesh(new THREE.SphereGeometry(0.062, 12, 9), skin, HR * 1.035 * s, -0.05, -0.01, head); e.scale.set(0.55, 1, 0.8); const i = mesh(new THREE.SphereGeometry(0.036, 9, 7), toon(shade(o.skin, -0.09), { gradientMap: rampSkin }), HR * 1.035 * s + 0.012 * s, -0.052, 0.022, head, true); i.scale.set(0.5, 1, 0.8); });
-      R.tex = faceSet(o); const fg = warp(new THREE.SphereGeometry(HR * 1.004, 32, 22, Math.PI / 2 - PHI / 2, PHI, TH0, THL)); R.faceGeo = fg;
-      buildHair(head, o, R); return R;
-    }
-    // ---------- ผม: เปลือกชิ้นเดียวคลุมหัว มีร่องเป็นช่อ ชายผมเป็นปลายมน ----------
-    // end(a) = ชายผมอยู่ต่ำแค่ไหน (มุมจากกลางกระหม่อม) · drop(a) = ความยาวที่ทิ้งตัวลงต่อ · sweep = ปัดไปข้าง
-    function hairShell(P) {
-      const nu = 126, nv = 22, TH = 1.72;
-      return surf(nu, nv + 1, (u, _, j) => {
-        const fold = j > nv, t = Math.min(1, j / nv), a0 = u > Math.PI ? u - Math.PI * 2 : u, w = u + 0.16 * Math.sin(2 * u + 0.9), q = w * P.n / (Math.PI * 2) + 0.5, k = ((Math.floor(q) % P.n) + P.n) % P.n, f = q - Math.floor(q), h = Math.sin(Math.PI * f);
-        const dr = P.drop ? P.drop(a0) : 0, en = P.end(a0), dp = typeof P.depth === 'function' ? P.depth(a0) : P.depth;
-        const total = (en + dr / HR), s = t * (total - dp * (1 - Math.pow(h, 0.75)) - hash(k + P.n) * dp * 0.45), th = dr > 0 ? Math.min(s, TH) : s, fall = dr > 0 ? Math.max(0, s - TH) * HR : 0;
-        const a = a0 + (P.sweep ? P.sweep(a0) * t * t : 0), d = headF(Math.sin(a) * Math.sin(th) * HR, Math.cos(th) * HR, Math.cos(a) * Math.sin(th) * HR);
-        const g = smooth(0.12, 0.6, t), lift = fold ? 0.0 : (P.puff || 0.1) * (1 - 0.35 * smooth(0.75, 1, t)) + 0.045 * (Math.pow(h, 0.6) - 0.6) * g + (P.top || 0) * Math.max(0, Math.cos(th));
-        const fl = fall / (HR * 1.6), m = 1 + lift + (dr > 0 ? (P.flare || 0) * Math.sin(Math.min(1, fl) * Math.PI * 0.9) - (P.tuck || 0) * smooth(0.45, 1, t) * smooth(0, 0.3, fl) : 0) - (fold && dr > 0 ? 0.12 : 0);
-        const wave = 0.05 * Math.sin(k * 2.4), band = Math.exp(-Math.pow((th - 0.78 - wave) / 0.085, 2)) * (0.35 + 0.65 * h) * smooth(-0.35, 0.5, Math.cos(a));
-        const col = fold ? 0.7 : (1 - 0.2 * g * (1 - Math.pow(h, 0.5))) * (0.95 + 0.1 * t) + 0.42 * band;
-        return [d[0] * m, d[1] * (1 + Math.max(0, lift) * (d[1] > 0 ? 1 : 0.4)) - fall, d[2] * m, col];
-      });
-    }
-    // หางผม: หยดน้ำยาวโค้ง มีร่องช่อผม
-    function tailGeo(len, w, bx, bz) {
-      return surf(36, 16, (a, v) => { const h = Math.abs(Math.sin(a * 3)), r = w * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(0.999, v + 0.02), 0.62)), 0.85) * (0.9 + 0.13 * h); return [Math.sin(a) * r + bx * Math.sin(v * 1.7), -v * len, Math.cos(a) * r * 0.85 + bz * Math.sin(v * 2.2), 0.84 + 0.18 * h + 0.35 * Math.exp(-Math.pow((v - 0.3) / 0.07, 2)) * Math.max(0, Math.cos(a))]; });
-    }
-    function buildHair(head, o, R) {
-      const hs = o.thai && o.sex === 'f' ? 'thai' : o.hair, mat = toon(o.hairC, { vertexColors: true, side: THREE.DoubleSide }), tie = toon('#ff7d63'), side = (a, x, y) => smooth(x, y, Math.abs(a));
-      const add = P => mesh(hairShell(P), mat, 0, 0, 0, head);
-      const fringe = (f, s, b) => a => f + (s - f) * side(a, 0.72, 1.05) + (b - s) * side(a, 1.5, 2.1);
-      if (hs === 'part') add({ n: 17, puff: 0.12, top: 0.08, depth: a => 0.24 - 0.14 * side(a, 1.2, 1.8), end: a => fringe(1.3 - 0.36 * Math.exp(-Math.pow((a - 0.5) / 0.26, 2)), 1.6, 2.12)(a), sweep: a => -0.42 * (1 - side(a, 0.5, 1.2)) });
-      else if (hs === 'curtain') add({ n: 14, puff: 0.12, top: 0.06, depth: 0.14, end: a => 0.98 + 0.56 * side(a, 0.03, 0.6) + 0.2 * side(a, 0.75, 1.1) + 0.42 * side(a, 1.5, 2.1), sweep: a => 0.42 * Math.sign(a) * side(a, 0.02, 0.35) * (1 - side(a, 0.7, 1.2)) });
-      else if (hs === 'fluffy') add({ n: 12, puff: 0.19, top: 0.03, depth: 0.3, end: fringe(1.42, 1.86, 2.2), sweep: a => 0.24 * (1 - side(a, 1.2, 2.4)) });
-      else if (hs === 'crop') add({ n: 16, puff: 0.09, top: 0.03, depth: 0.13, end: fringe(1.24, 1.52, 2.05), sweep: () => 0.12 });
-      else if (hs === 'thai') {   // เกล้ามวยต่ำ + พวงมาลัยมะลิ + ปิ่นทอง
-        add({ n: 16, puff: 0.09, top: 0.02, depth: 0.05, end: a => 0.8 + 0.72 * smooth(0.02, 0.85, Math.abs(a)) + 0.45 * side(a, 1.5, 2.1), sweep: a => 0.2 * Math.sign(a) * side(a, 0.02, 0.3) * (1 - side(a, 0.6, 1.2)) });
-        const g = grp(0, HR * 0.62, -HR * 1.02, head); g.rotation.x = -0.75;
-        mesh(surf(30, 12, (a, v) => { const th = v * Math.PI, h = Math.abs(Math.sin(a * 3 + v * 3)), r = 0.14 * (0.95 + 0.07 * h); return [Math.sin(a) * Math.sin(th) * r, Math.cos(th) * r * 0.8, Math.cos(a) * Math.sin(th) * r, 0.88 + 0.16 * h]; }), mat, 0, 0.04, 0, g);
-        for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; mesh(new THREE.SphereGeometry(0.025, 7, 5), toon(i % 7 ? '#fffdf5' : '#ef6a8a'), Math.cos(a) * 0.13, 0.005, Math.sin(a) * 0.13, g); }
-        const pin = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 6), toon('#eec463'), 0, 0.07, 0, g); pin.rotation.z = 1.35; mesh(new THREE.SphereGeometry(0.026, 10, 8), toon('#eec463'), 0.2, 0.115, 0, g);
-      }
-      else {
-        const split = a => 0.74 + 0.95 * smooth(0.02, 0.92, Math.abs(a)), bang = fringe(1.36, 1.72, 1.72), long = (x, l) => a => l * side(a, 0.86, x);
-        if (hs === 'silk') { add({ n: 18, puff: 0.12, top: 0.02, depth: a => 0.14 + 0.5 * side(a, 0.9, 1.3), end: a => Math.min(1.72, split(a)), drop: long(1.15, 0.62), flare: 0.1, tuck: 0.16, sweep: a => 0.12 * Math.sign(a) * side(a, 0.02, 0.3) * (1 - side(a, 0.6, 1.0)) }); clip(head, 1); }
-        else if (hs === 'bangs') add({ n: 18, puff: 0.12, top: 0.02, depth: a => 0.15 + 0.5 * side(a, 0.9, 1.3), end: bang, drop: long(1.12, 0.62), flare: 0.1, tuck: 0.12 });
-        else if (hs === 'bob') { add({ n: 16, puff: 0.14, top: 0.02, depth: a => 0.13 + 0.1 * side(a, 0.9, 1.3), end: bang, drop: long(1.1, 0.24), flare: 0.1, tuck: 0.12 }); clip(head, -1); }
-        else {
-          add({ n: 16, puff: 0.1, top: 0.02, depth: a => 0.17 - 0.12 * side(a, 1.2, 1.7), end: fringe(1.36, hs === 'twin' ? 1.8 : 1.95, 2.0) });
-          if (hs === 'pony') { const g = grp(0, 0.2, -HR * 1.02, head); g.rotation.x = 0.55; const r = mesh(new THREE.TorusGeometry(0.05, 0.022, 10, 22), tie, 0, 0, 0, g); r.rotation.x = 0.3; const t = grp(0, 0.01, -0.03, g); mesh(tailGeo(0.62, 0.135, 0, -0.1), mat, 0, 0, 0, t); R.tails = [t]; }
-          if (hs === 'twin') R.tails = [-1, 1].map(s => { const g = grp(s * HR * 1.08, 0.1, -0.12, head); mesh(new THREE.SphereGeometry(0.05, 12, 8), tie, 0, 0, 0, g); const t = grp(s * 0.02, -0.01, 0, g); t.rotation.z = 0.32 * s; mesh(tailGeo(0.52, 0.115, s * 0.07, 0), mat, 0, 0, 0, t); return t; });
-          if (hs === 'bun') { const g = grp(0, HR * 1.12, -0.13, head); g.rotation.x = -0.35; R.top = g; mesh(surf(36, 14, (a, v) => { const th = v * Math.PI, h = Math.abs(Math.sin(a * 3 + v * 3)), r = 0.145 * (0.95 + 0.07 * h); return [Math.sin(a) * Math.sin(th) * r, Math.cos(th) * r * 0.86, Math.cos(a) * Math.sin(th) * r, 0.86 + 0.16 * h + 0.3 * Math.exp(-Math.pow((th - 0.9) / 0.16, 2)) * Math.max(0, Math.cos(a))]; }), mat, 0, 0.07, 0, g); const r = mesh(new THREE.TorusGeometry(0.1, 0.022, 10, 28), tie, 0, -0.03, 0, g); r.rotation.x = Math.PI / 2; }
-        }
-      }
-    }
-    function clip(head, s) { const a = s * (s > 0 ? 1.05 : 0.85), th = 1.12, d = headF(Math.sin(a) * Math.sin(th) * HR, Math.cos(th) * HR, Math.cos(a) * Math.sin(th) * HR), g = grp(d[0] * 1.2, d[1] * 1.14, d[2] * 1.2, head); g.rotation.set(-0.3, a, s * 0.35); [0, 1].forEach(i => mesh(new THREE.CapsuleGeometry(0.012, 0.07, 6, 12), toon(i ? '#ffd257' : '#ff7d63'), 0, -i * 0.036, 0, g).rotation.z = Math.PI / 2); }
-    // ---------- วัสดุจริง: แสงของตัวละครคงที่ทุกห้อง (ห้องกลางคืนก็หน้าใส) ----------
-    const TINT = TYPE === 'loy' || TYPE === 'wian' ? 'vec3(0.95, 0.9, 0.93)' : 'vec3(1.0)', mats = new Map();
-    function material(d) {
-        const k = (d.skin ? 's' : 'c') + (d.ds ? 'd' : '') + (d.map ? d.map.uuid : ''); if (mats.has(k)) return mats.get(k);
-        const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: d.map, side: d.ds ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false });
-        m.onBeforeCompile = sh => {
-            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNv; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNv = normalMatrix * normal; vUp = normalize(mat3(modelMatrix) * normal).y;');
-            sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNv; varying float vUp;\nfloat rmp(float q){ return ' + (d.skin ? 'mix(0.8, 1.0, smoothstep(0.25, 0.7, q))' : 'mix(0.55, 1.0, smoothstep(0.3, 0.8, q))') + '; }')
-                .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 nv = normalize(vNv) * (gl_FrontFacing ? 1.0 : -1.0);\ndiffuseColor.rgb *= (0.62 * rmp(dot(nv, vec3(0.38, 0.55, 0.74)) * 0.5 + 0.5) + 0.12 + mix(vec3(0.78, 0.6, 0.58), vec3(1.0), vUp * 0.5 + 0.5) * 0.42) * ' + TINT + ';');
-        };
-        m.customProgramCacheKey = () => 'chibi-' + (d.skin ? 's' : 'c'); mats.set(k, m); return m;
-    }
-    // รวมทุกชิ้นใต้ข้อต่อเดียวกัน (ไม่ข้ามไปข้อต่ออื่น) ให้เหลือชิ้นเดียวต่อชนิดวัสดุ
-    function bake(bone, bones) {
-        const by = new Map(), kids = [], I = new THREE.Matrix4();
-        const walk = (o, M) => o.children.slice().forEach(c => {
-            if (bones.has(c)) { kids.push([c, M]); return; } c.updateMatrix(); const W = new THREE.Matrix4().multiplyMatrices(M, c.matrix);
-            if (c.isMesh) { const d = c.material, k = (d.skin ? 's' : 'c') + d.ds + (d.map ? d.map.uuid : ''); if (!by.has(k)) by.set(k, { d, l: [] }); by.get(k).l.push([c.geometry, W, d.c]); } walk(c, W); });
-        walk(bone, I);
-        kids.forEach(([c, M]) => { c.updateMatrix(); new THREE.Matrix4().multiplyMatrices(M, c.matrix).decompose(c.position, c.quaternion, c.scale); }); bone.clear(); kids.forEach(([c]) => bone.add(c));
-        by.forEach(({ d, l }) => {
-            let nv = 0, ni = 0; l.forEach(([g]) => { nv += g.attributes.position.count; ni += g.index.count; });
-            const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = new Float32Array(nv * 2), X = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let a = 0, b = 0;
-            l.forEach(([g, W, col]) => { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, k = g.attributes.color; nm.getNormalMatrix(W);
-                for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(W).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize().toArray(N, (a + i) * 3); const q = k ? k.getX(i) : 1, j = (a + i) * 3; C[j] = col.r * q; C[j + 1] = col.g * q; C[j + 2] = col.b * q; if (u) { U[(a + i) * 2] = u.getX(i); U[(a + i) * 2 + 1] = u.getY(i); } }
-                for (let i = 0; i < g.index.count; i++) X[b + i] = g.index.getX(i) + a; a += p.count; b += g.index.count; g.dispose(); });
-            const G0 = new THREE.BufferGeometry(); G0.setAttribute('position', new THREE.BufferAttribute(P, 3)); G0.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G0.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (d.map) G0.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G0.setIndex(new THREE.BufferAttribute(X, 1));
-            bone.add(new THREE.Mesh(G0, material(d)));
-        });
-        kids.forEach(([c]) => bake(c, bones));
-    }
-    const faces = new Map(), faceSet = o => { const k = [o.sex, o.eye, o.hairC].join(); if (!faces.has(k)) faces.set(k, { open: faceTex(o, 'open'), blink: faceTex(o, 'blink'), happy: faceTex(o, 'happy') }); return faces.get(k); };
-    const protos = new Map();
-    function proto(o) {
-        const k = JSON.stringify(o); if (protos.has(k)) return protos.get(k);
-        const R = makeChibi(o), root = R.root; R.hips.name = 'hips'; R.head.name = 'head'; R.legs.forEach((l, i) => l.th.name = 'leg' + i); R.arms.forEach((a, i) => a.sh.name = 'arm' + i); (R.tails || []).forEach((t, i) => t.name = 'tail' + i); if (R.top) R.top.name = 'top';
-        R.torso.scale.x = R.tw; const bones = new Set([R.head].concat(R.legs.map(l => l.th), R.arms.map(x => x.sh), R.tails || [], R.top ? [R.top] : [])); bake(root, bones);
-        const face = new THREE.Mesh(R.faceGeo, null); face.name = 'face'; root.getObjectByName('head').add(face);
-        const pr = { root, tex: R.tex }; protos.set(k, pr); return pr;
-    }
+const AUTOC = '#fffffe';   // สีชุด "ตามแบบ" (ใช้สีเดิมของชุดนั้น)
+const CHIBI = (() => {   // ตัวละครแนวนิทานภาพ (people.js) · แต่ละหน้าตาปั้นครั้งเดียว คนที่แต่งเหมือนกันใช้รูปทรงร่วมกัน
+    const SKINS = ['#ffdfca', '#fdd3b6', '#dba57c'], HAIRS = ['#3b2b28', '#6b4232', '#a8693f', '#e6bd66', '#d9d6de', '#f2a5bf', '#7f9bd8'], EYES = ['#6b412c', '#3d2a22', '#4f8260', '#3f86b8', '#8a5cc0'];
+    const HAIRSTY = { m: [['part', 'ปัดข้าง'], ['short', 'รองทรง'], ['messy', 'ฟูยุ่ง'], ['slick', 'เสยเรียบ'], ['curtain', 'แสกกลาง']], f: [['silk', 'ยาวแสกกลาง'], ['bangs', 'ยาวหน้าม้า'], ['bob', 'บ๊อบ'], ['pony', 'หางม้า'], ['twin', 'มัดสองข้าง'], ['bun', 'มวยบน'], ['buns', 'ซาลาเปา'], ['lowbun', 'มวยต่ำ']] };
+    const OUTFITS = [['uni', 'ยูนิฟอร์ม PBD'], ['school', 'นักเรียน'], ['street', 'สตรีท'], ['thai', 'ชุดไทย'], ['cafe', 'คาเฟ่'], ['hero', 'อัศวิน / แม่มด'], ['winter', 'หน้าหนาว']], SCALE = 1.36, kits = {}, protos = new Map();
     function make(o) {
-        const pr = proto(o), g = pr.root.clone(true), $n = n => g.getObjectByName(n), f = $n('face');
-        f.material = new THREE.MeshBasicMaterial({ map: pr.tex.open, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false, color: TINT.indexOf('1.0') > 0 ? 0xffffff : 0xf8f2f5 });
-        g.scale.setScalar(SCALE);
-        return { g, head: $n('head'), legs: [$n('leg0'), $n('leg1')], arms: [$n('arm0'), $n('arm1')], tails: [$n('tail0'), $n('tail1')].filter(Boolean), top: $n('top') || null, face: f.material, tex: pr.tex };
+        const q = o.hi ? 0.8 : 0.48, sp = { sex: o.sex, look: o.look, hair: o.hair, hairC: o.hairC, eye: o.eye, skin: o.skin, top: o.top || null, glass: !!o.glass, mouth: 'open', pbd: 1, item: o.item }, key = q + JSON.stringify(sp); let P = protos.get(key);
+        if (!P) { const g = (kits[q] = kits[q] || peopleKit(THREE, { q })).make(sp), grip = g.userData.grip; g.userData = {}; g.scale.setScalar(SCALE); P = { g, grip: grip === false ? null : grip }; protos.set(key, P); }
+        const g = P.g.clone(true), $n = n => g.getObjectByName(n), E = { open: $n('eo'), blink: $n('ec'), happy: $n('eh') }, mo = $n('mo'), mh = $n('mh'); let cur = ''; const face = { get map() { return cur; }, set map(v) { cur = v; for (const k in E) E[k].visible = k === v; mo.visible = v !== 'happy'; mh.visible = v === 'happy'; } }; face.map = 'open';
+        const arms = [$n('arm0'), $n('arm1')], legs = [$n('leg0'), $n('leg1')]; [arms, legs].forEach(l => l.forEach(b => b.rotation.set(0, 0, 0))); return { g, head: $n('head'), legs, arms, tails: [$n('tail0'), $n('tail1')].filter(Boolean), top: $n('top') || null, face, tex: { open: 'open', blink: 'blink', happy: 'happy' }, grip: P.grip };
     }
     return { make, SKINS, HAIRS, EYES, HAIRSTY, OUTFITS };
 })();
@@ -3200,12 +2917,13 @@ const CHIBI = (() => {
 const OLD_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f8fafc'];
 const newColor = c => { const i = OLD_COLORS.indexOf(c); return i >= 0 ? COLORS[i] : /^#[0-9a-f]{6}$/i.test(c || '') ? c : COLORS[7]; };   // สีจากเวอร์ชันเก่า → ชุดสีใหม่
 const pickIn = (list, k, d) => list.some(x => x[0] === k) ? k : d, idx = (list, v, d) => { const n = parseInt(v, 10); return n >= 0 && n < list.length ? n : d; };
+const LK_OLD = { jacket: 'street', blazer: 'school', fluffy: 'messy', crop: 'short' };   // รหัสจากเวอร์ชันเก่า
 function lookOf(sex, lk, seed) {   // ไม่มีรหัส (เพื่อนที่ยังเปิดเวอร์ชันเก่า) = สุ่มทรงผมคงที่จากตัวคน
-    const s = sex === 'm' ? 'm' : 'f', H = CHIBI.HAIRSTY[s], a = String(lk || '').split('.'), h = lk ? 0 : hash(String(seed || ''));
-    return { sex: s, outfit: a[0] === 'xmas' || a[0] === 'party' || a[0] === 'cny' ? a[0] : pickIn(CHIBI.OUTFITS, a[0], 'uni'), hair: pickIn(H, a[1], H[h % H.length][0]), hc: idx(CHIBI.HAIRS, a[2], lk ? 0 : h % 3), ey: idx(CHIBI.EYES, a[3], lk ? 0 : h % 2), sk: idx(CHIBI.SKINS, a[4], 1) };
+    const s = sex === 'm' ? 'm' : 'f', H = CHIBI.HAIRSTY[s], a = String(lk || '').split('.').map(k => LK_OLD[k] || k), h = lk ? 0 : hash(String(seed || ''));
+    return { sex: s, outfit: a[0] === 'xmas' || a[0] === 'party' || a[0] === 'cny' ? a[0] : pickIn(CHIBI.OUTFITS, a[0], 'uni'), hair: pickIn(H, a[1], H[h % H.length][0]), hc: idx(CHIBI.HAIRS, a[2], lk ? 0 : h % 3), ey: idx(CHIBI.EYES, a[3], lk ? 0 : h % 2), sk: idx(CHIBI.SKINS, a[4], 1), gl: a[5] === '1' ? 1 : 0 };
 }
 const myColor = () => cnOn() ? (CCOL.includes(LOOK.cc) ? LOOK.cc : CCOL[0]) : nyOn() ? (NCOL.includes(LOOK.nc) ? LOOK.nc : NCOL[LOOK.sex === 'm' ? 2 : 0]) : xmOn() ? (XCOL.includes(LOOK.xc) ? LOOK.xc : XCOL[LOOK.sex === 'm' ? 1 : 0]) : newColor(LOOK.color);   // ชาย = เขียว หญิง = แดง ถ้ายังไม่เลือก
-const myLk = () => { const l = lookOf(LOOK.sex, [xmOn() ? 'xmas' : nyOn() ? 'party' : cnOn() ? 'cny' : LOOK.outfit || 'uni', (LOOK.hair || {})[LOOK.sex] || CHIBI.HAIRSTY[LOOK.sex][0][0], LOOK.hc == null ? 1 : LOOK.hc, LOOK.ey || 0, LOOK.sk == null ? 1 : LOOK.sk].join('.')); return [l.outfit, l.hair, l.hc, l.ey, l.sk].join('.'); };
+const myLk = () => { const l = lookOf(LOOK.sex, [xmOn() ? 'xmas' : nyOn() ? 'party' : cnOn() ? 'cny' : LOOK.outfit || 'uni', (LOOK.hair || {})[LOOK.sex] || CHIBI.HAIRSTY[LOOK.sex][0][0], LOOK.hc == null ? 1 : LOOK.hc, LOOK.ey || 0, LOOK.sk == null ? 1 : LOOK.sk, LOOK.gl ? 1 : 0].join('.')); return [l.outfit, l.hair, l.hc, l.ey, l.sk, l.gl].join('.'); };
 
 // ชิ้นส่วนที่ฉากอื่นใช้ร่วม (เทียน กระทง ดอกไม้)
 const G = { bun: new THREE.SphereGeometry(0.17, 14, 10), spark: new THREE.SphereGeometry(0.025, 6, 6), candle: softCyl(0.035, 0.035, 0.32, 8), flame: softCone(0.035, 0.1, 8) };
@@ -3213,13 +2931,13 @@ const M = { candle: toon(0xfff5d6), flame: new THREE.MeshBasicMaterial({ color: 
 
 function makeChar(o) {   // o = { name, sex, color, lk, seed, thai, self }
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-    const l = lookOf(o.sex, o.lk, o.seed || o.name), c = CHIBI.make({ sex: l.sex, outfit: o.thai ? '' : l.outfit, hair: l.hair, hairC: CHIBI.HAIRS[l.hc], eye: CHIBI.EYES[l.ey], skin: CHIBI.SKINS[l.sk], shirt: !o.thai && l.outfit === 'uni' ? '#ffffff' : newColor(o.color), thai: !!o.thai }); body.add(c.g);
+    const l = lookOf(o.sex, o.lk, o.seed || o.name), look = o.thai ? 'thai' : l.outfit, c = CHIBI.make({ sex: l.sex, look, hair: l.hair, hairC: CHIBI.HAIRS[l.hc], eye: CHIBI.EYES[l.ey], skin: CHIBI.SKINS[l.sk], glass: l.gl, top: look === 'uni' || !o.color || o.color === AUTOC ? null : newColor(o.color), item: TYPE !== 'wian' && TYPE !== 'loy', hi: o.self }); body.add(c.g);
     const { legs, arms, head } = c; arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 0.35);
     // เทียน (ห้องเวียนเทียน)
     let flame = null;
     if (TYPE === 'wian') {
         const c = new THREE.Group(); const cd = new THREE.Mesh(G.candle, M.candle); c.add(cd); flame = new THREE.Mesh(G.flame, M.flame); flame.position.y = 0.21; c.add(flame);
-        const gl = glowSprite(0.42); gl.position.y = 0.24; c.add(gl); c.position.set(0, 0.56, 0.46); c.scale.setScalar(0.72); body.add(c);
+        const gl = glowSprite(0.42); gl.position.y = 0.24; c.add(gl); c.position.set(0, 0.95, 0.47); c.scale.setScalar(0.72); body.add(c);
         const inc = new THREE.Group(); inc.position.set(-0.09, -0.02, 0.02); c.add(inc); const tips = [];
         for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(softCyl(0.006, 0.006, 0.4, 4), toon(0x9a3412)); st.position.set((i - 1) * 0.02, 0.12, 0); st.rotation.z = (i - 1) * 0.12; inc.add(st);
             const tp = glowSprite(0.12, glowTex('rgba(255,120,60,1)', 'rgba(255,60,20,0)')); tp.position.set((i - 1) * 0.045, 0.32, 0); inc.add(tp); tips.push(tp); }
@@ -3229,7 +2947,7 @@ function makeChar(o) {   // o = { name, sex, color, lk, seed, thai, self }
         arms.forEach((a, i) => { a.rotation.x = -1.15; a.rotation.z = (i ? 1 : -1) * 0.05; });
     }
     const tag = label(o.name, o.self); tag.position.y = 2.35; g.add(tag);
-    g.userData = { body, legs, arms, head, tag, flame, tails: c.tails.map(m => ({ m, z: m.rotation.z })), top: c.top, face: c.face, tex: c.tex, blinkAt: 1 + Math.random() * 3, bubble: null, bubbleT: 0, phase: Math.random() * 6 };
+    g.userData = { body, legs, arms, head, tag, flame, tails: c.tails.map(m => ({ m, z: m.rotation.z })), top: c.top, face: c.face, tex: c.tex, grip: c.grip, blinkAt: 1 + Math.random() * 3, bubble: null, bubbleT: 0, phase: Math.random() * 6 };
     return g;
 }
 function canvasSprite(draw, w, h, scale) {
@@ -3349,17 +3067,17 @@ function animateAvatars(t, dt) {
         const ph = t * (moving ? 9 : 2) + u.phase, st = !moving && p.sit != null && WORLD.seats && WORLD.seats[p.sit], sitting = !!st && Math.hypot(st.x - a.position.x, st.z - a.position.z) < 0.08;
         if (sitting) a.rotation.y = lerpAng(a.rotation.y, st.ry, dt * 10);
         u.legs[0].rotation.x = sitting ? -1.45 : moving ? Math.sin(ph) * 0.6 : 0; u.legs[1].rotation.x = sitting ? -1.45 : moving ? -Math.sin(ph) * 0.6 : 0;
-        if (u.holdMesh) { u.arms.forEach((ar, i) => { ar.rotation.x = -1.2; ar.rotation.z = (i ? 1 : -1) * 0.12; }); u.holdMesh.position.y = 0.46 + (moving ? Math.abs(Math.sin(ph)) * 0.03 : 0); u.holdMesh.userData.glow.material.opacity = 0.75 + Math.sin(t * 9 + u.phase) * 0.25; }
-        else if (TYPE !== 'wian') { u.arms[0].rotation.x = moving ? -Math.sin(ph) * 0.5 : Math.sin(ph) * 0.06; u.arms[1].rotation.x = moving ? Math.sin(ph) * 0.5 : -Math.sin(ph) * 0.06; }
+        if (u.holdMesh) { u.arms.forEach((ar, i) => { ar.rotation.x = -1.2; ar.rotation.z = (i ? 1 : -1) * 0.12; }); u.holdMesh.position.y = 0.86 + (moving ? Math.abs(Math.sin(ph)) * 0.03 : 0); u.holdMesh.userData.glow.material.opacity = 0.75 + Math.sin(t * 9 + u.phase) * 0.25; }
+        else if (TYPE !== 'wian') { u.arms[0].rotation.x = moving ? -Math.sin(ph) * 0.5 : Math.sin(ph) * 0.06; u.arms[1].rotation.x = moving ? Math.sin(ph) * 0.5 : -Math.sin(ph) * 0.06; if (u.grip != null) { const q = u.arms[u.grip]; q.rotation.x = -1.05 + Math.sin(ph) * (moving ? 0.09 : 0.03); q.rotation.z = (u.grip ? 1 : -1) * 0.12; } }
         const bd = XF && p.build && now - p.build < SM_BUILD_MS ? (now - p.build) / 1000 : -1;   // ก้มปั้นหิมะ
         if (bd >= 0 && !moving) { u.body.rotation.x = 0.45; u.body.position.y = -0.12; u.arms.forEach((ar, i) => { ar.rotation.x = -1.3 + Math.sin(bd * 9 + i * Math.PI) * 0.4; ar.rotation.z = (i ? -1 : 1) * 0.15; }); u.building = 1; }
         else if (u.building) { u.building = 0; u.body.rotation.x = 0; u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); }
         const dn = p.dance && now - p.dance < 6000 ? (now - p.dance) / 1000 : -1;   // เต้น 6 วินาที (ห้องพูดคุย)
         if (dn >= 0 && !moving) { u.body.rotation.y = Math.sin(dn * 5) * 0.5; u.body.position.y = Math.abs(Math.sin(dn * 8)) * 0.18; u.arms.forEach((ar, i) => { ar.rotation.x = -0.4; ar.rotation.z = (i ? 1 : -1) * (1.5 + Math.sin(dn * 8 + i * Math.PI) * 0.45); }); u.dancing = 1; }
         else if (u.dancing) { u.dancing = 0; u.body.rotation.y = 0; u.arms.forEach((ar, i) => { ar.rotation.z = (i ? 1 : -1) * 0.35; }); }
-        if (p.wave && !u.holdMesh && now - p.wave < 2200) { const w = u.arms[1]; w.rotation.x = -0.85; w.rotation.z = 2.05 + Math.sin(t * 14) * 0.3; u.waving = 1; }   // โบกมือ
-        else if (u.waving) { u.waving = 0; const w = u.arms[1]; if (TYPE === 'wian') { w.rotation.x = -1.15; w.rotation.z = 0.05; } else { w.rotation.x = 0; w.rotation.z = 0.35; } }
-        if (sitting && !u.dancing) u.body.position.y = 0.21 + Math.sin(ph) * 0.01;
+        if (p.wave && !u.holdMesh && now - p.wave < 2200) { const wi = u.grip === 1 ? 0 : 1, w = u.arms[wi]; w.rotation.x = -0.6; w.rotation.z = (wi ? 1 : -1) * (1.95 + Math.sin(t * 14) * 0.28); u.waving = 1; }   // โบกมือ
+        else if (u.waving) { u.waving = 0; const wi = u.grip === 1 ? 0 : 1, w = u.arms[wi]; if (TYPE === 'wian') { w.rotation.x = -1.15; w.rotation.z = 0.05; } else { w.rotation.x = 0; w.rotation.z = (wi ? 1 : -1) * 0.35; } }
+        if (sitting && !u.dancing) u.body.position.y = -0.06 + Math.sin(ph) * 0.01;
         else if (!u.dancing && !u.building) u.body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.06 : Math.sin(ph) * 0.02;
         u.head.rotation.z = Math.sin(t * 1.3 + u.phase) * 0.05;
         u.blinkAt -= dt; if (u.blinkAt < -0.12) u.blinkAt = 2 + Math.random() * 3.5;   // กะพริบตา · ยิ้มตาปิดตอนเต้น โบกมือ เล่นสไลเดอร์
@@ -3369,6 +3087,7 @@ function animateAvatars(t, dt) {
         if (u.bubble) { u.bubbleT -= dt; u.bubble.material.opacity = Math.min(1, u.bubbleT); if (u.bubbleT <= 0) { a.remove(u.bubble); u.bubble.material.map.dispose(); u.bubble = null; } }
         if (u.climb) climbStep(a, u, t);   // กำลังปีนต้นคริสต์มาส
         else if (XF && WORLD.slide && (p.slide || u.sliding)) slideStep(a, u, uid, p, now, t);   // เล่นสไลเดอร์น้ำแข็ง
+        const ls = u.legs[0].rotation.x < -1.2 ? 0.62 : 1; if (u.ls !== ls) { u.ls = ls; u.legs.forEach(l => l.scale.y = ls); }   // นั่ง = ขาพับสั้นลง
     });
     for (let i = leaving.length - 1; i >= 0; i--) { const a = leaving[i]; a.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); if (a.scale.x < 0.03) { a.removeFromParent(); leaving.splice(i, 1); } }
 }
@@ -3376,7 +3095,7 @@ function animateAvatars(t, dt) {
 function setHold(a, style) {
     const u = a.userData; if ((u.holdStyle || '') === style) return; u.holdStyle = style;
     if (u.holdMesh) { u.body.remove(u.holdMesh); u.holdMesh = null; u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); }
-    if (style) { const k = makeKrathong(style); k.scale.setScalar(0.62); k.position.set(0, 0.46, 0.52); u.body.add(k); u.holdMesh = k; }
+    if (style) { const k = makeKrathong(style); k.scale.setScalar(0.62); k.position.set(0, 0.86, 0.56); u.body.add(k); u.holdMesh = k; }
 }
 // ห้องเวียนเทียน: ถือดอกไม้ที่เลือก · จุดธูป (ปลายธูปแดง+ควัน) · จุดเทียน (เปลวไฟ)
 function setOffer(a, p) {
@@ -3479,7 +3198,7 @@ const NET = {
     demoJoin(me) {
         this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42, flower: 24 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
         const names = ['ปาล์ม', 'อู๋', 'แวว', 'หนึ่ง', 'มอส', 'ตอง', 'เอก', 'นก', 'โอม'], lines = XF ? ['Merry Christmas ทุกคน 🎄', 'ตุ๊กตาหิมะใครน่ารักสุด ⛄', 'หนาวจัง ❄️', 'ขอให้ปีหน้ายอดปังๆ 🎁', 'มาช่วยกันปั้นเยอะๆ', 'ซานต้ามาแล้ว 🎅'] : LOUNGE ? ['สวัสดีครับทุกคน 👋', 'วันนี้ยอดเป็นไงบ้าง', 'กินข้าวยังจ้า', 'สู้ๆ นะทีม 💪', 'ใครอยู่สาขาไหนบ้าง', 'เย็นนี้ฝนตกไหมนะ', '555 น่ารักมาก'] : TYPE === 'wian' ? ['สาธุ 🙏', 'อนุโมทนาบุญด้วยครับ 🙏', 'จุดธูปเทียนแล้ว เวียนกันเลย 🕯️', 'ขอให้ทุกคนสุขภาพแข็งแรง', 'ถวายดอกบัวแล้ว 🪷', 'ทีม SD มาเวียนเทียนครบ!'] : ['สุขสันต์วันลอยกระทงครับ 🪷', 'ขอให้ยอดขายปังๆ', 'สวยมากเลย ✨', 'สาธุ 🙏', 'ปีนี้ขอให้สุขภาพแข็งแรง', 'ลอยแล้วววว', 'ทีม SD มาครบ!'];
-        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: CNR ? CCOL[i % 8] : NYR ? NCOL[i % 8] : XF && i % 3 ? XCOL[i % 5] : COLORS[i % COLORS.length], santa: XF && i % 3 > 0, lk: [CNR && i % 5 ? 'cny' : NYR && i % 4 ? 'party' : XF && i % 3 ? 'xmas' : CHIBI.OUTFITS[i % 3][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 4 : 6)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '', pet: LOUNGE && i % 4 !== 3 ? PETL[(i * 5 + 2) % 12][0] : '', pn: '' }; });
+        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: CNR ? CCOL[i % 8] : NYR ? NCOL[i % 8] : XF && i % 3 ? XCOL[i % 5] : i % 2 ? AUTOC : COLORS[i % COLORS.length], santa: XF && i % 3 > 0, lk: [CNR && i % 5 ? 'cny' : NYR && i % 4 ? 'party' : XF && i % 3 ? 'xmas' : CHIBI.OUTFITS[i % 7][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 5 : 8)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '', pet: LOUNGE && i % 4 !== 3 ? PETL[(i * 5 + 2) % 12][0] : '', pn: '' }; });
         if (TYPE === 'wian') for (let i = 0; i < 24; i++) addOffering('o' + i, { kind: i % 3 ? 'dao' : 'bua' });
         if (LOUNGE) gardenDemo(names);
         syncPeers(Object.assign({}, P));
@@ -3720,7 +3439,7 @@ window.openPick = () => {
     sw('swatch', COLORS, 'color'); sw('lkHc', CHIBI.HAIRS, 'hc'); sw('lkEy', CHIBI.EYES, 'ey'); sw('lkSk', CHIBI.SKINS, 'sk');
     $('lkOutfit').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.outfit = b.dataset.k; drawPick(); } };
     $('lkHair').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.hair = Object.assign({}, LOOK.hair, { [LOOK.sex]: b.dataset.k }); drawPick(); } };
-    $('lkPet').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.pet = b.dataset.k; petPick(); } }; $('petNm').oninput = e => { LOOK.pn = Object.assign({}, LOOK.pn, { [LOOK.pet]: e.target.value.slice(0, 12) }); };
+    $('lkGl').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.gl = +b.dataset.k; drawPick(); } }; $('lkPet').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.pet = b.dataset.k; petPick(); } }; $('petNm').oninput = e => { LOOK.pn = Object.assign({}, LOOK.pn, { [LOOK.pet]: e.target.value.slice(0, 12) }); };
     if (!pv) {
         const cv = $('pv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
         const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(2, 3, 4); s.add(dl);
@@ -3735,10 +3454,10 @@ function drawPick() {
     if (CNR) { $('xmSeg').style.display = 'grid'; $('dressX').textContent = '👘 ชุดจีน'; $('dressX').classList.toggle('on', cnOn()); $('dressXN').classList.toggle('on', !cnOn()); }
     if (NYR) { $('xmSeg').style.display = 'grid'; $('dressX').textContent = '🥳 ชุดปาร์ตี้'; $('dressX').classList.toggle('on', nyOn()); $('dressXN').classList.toggle('on', !nyOn()); }
     if (XF) { $('xmSeg').style.display = 'grid'; $('dressX').classList.toggle('on', xmOn()); $('dressXN').classList.toggle('on', !xmOn()); }
-    LOOK.color = newColor(LOOK.color); $('swatch').innerHTML = (cnOn() ? CCOL : nyOn() ? NCOL : xmOn() ? XCOL : COLORS).map((c, i) => `<button style="background:${c}" data-c="${c}" aria-label="สี ${i + 1}"></button>`).join(''); const lk = myLk(), v = lk.split('.'), chips = (l, k) => l.map(x => `<button type="button" data-k="${x[0]}" class="${x[0] === k ? 'on' : ''}">${x[1]}</button>`).join('');
+    LOOK.color = newColor(LOOK.color); $('swatch').innerHTML = (cnOn() ? CCOL : nyOn() ? NCOL : xmOn() ? XCOL : [AUTOC].concat(COLORS)).map((c, i) => `<button style="background:${c === AUTOC ? 'conic-gradient(#f6dc82,#8fa468,#2d3f73,#c3aee6,#f6b9c6,#f6dc82)' : c}" data-c="${c}" aria-label="สี ${i + 1}"></button>`).join(''); const lk = myLk(), v = lk.split('.'), chips = (l, k) => l.map(x => `<button type="button" data-k="${x[0]}" class="${x[0] === k ? 'on' : ''}">${x[1]}</button>`).join('');
     $('lkOutfit').innerHTML = chips(CHIBI.OUTFITS, v[0]); $('lkHair').innerHTML = chips(CHIBI.HAIRSTY[LOOK.sex], v[1]);
     $('outfitBox').style.display = thaiOn() || fsOn() ? 'none' : ''; $('colorBox').style.display = !thaiOn() && !fsOn() && v[0] === 'uni' ? 'none' : '';   // ยูนิฟอร์มเป็นลายบริษัท ไม่มีให้เลือกสี
-    $('hairBox').style.display = thaiOn() && LOOK.sex === 'f' ? 'none' : '';   // ชุดไทยหญิงเกล้ามวย
+    $('lkGl').innerHTML = chips([['0', 'ไม่ใส่'], ['1', '👓 ใส่แว่น']], v[5]); $('hairBox').style.display = '';
     [['swatch', myColor()], ['lkHc', v[2]], ['lkEy', v[3]], ['lkSk', v[4]]].forEach(([id, c]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.c === String(c))));
     if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: myColor(), lk, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; if (XF) setSanta(pv.ch, xmOn()); if (NYR) setParty(pv.ch, nyOn()); if (CNR) setCny(pv.ch, cnOn(), LOOK.sex); pv.s.add(pv.ch); petPick();
 }
@@ -4081,7 +3800,7 @@ function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
     WORLD.update.forEach(f => f(T, dt)); if (TYPE === 'loy') updKrathongs(T); if (XF) { updSnowmen(T); updOrnaments(T); updFlights(); } animateAvatars(T, dt); petsUpd(T, dt);
     goPlace(); if (CITY.sel) bMenuAt(); if (GE.sel) gMenuAt(); if (marker.userData.t > 0) { marker.userData.t -= dt * 1.4; marker.material.opacity = Math.max(0, marker.userData.t); marker.scale.setScalar(1 + (1 - marker.userData.t)); }
-    if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; if (pv.pet) { pv.pet.rotation.y = Math.sin(T * 0.8 + 0.6) * 0.5 - 0.15; pv.pet.userData.update(T, 0, dt); } const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
+    if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; if (u.grip != null) { const q = u.arms[u.grip]; q.rotation.x = -1.05; q.rotation.z = (u.grip ? 1 : -1) * 0.12; } if (pv.pet) { pv.pet.rotation.y = Math.sin(T * 0.8 + 0.6) * 0.5 - 0.15; pv.pet.userData.update(T, 0, dt); } const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
     controls.update(); if (LOUNGE) { vwStep(dt); orbitGarden(); homeUpd(T, dt); lwStep(); } if (!LW.m) renderer.render(HOME.on ? HOME.sc : scene, HOME.on ? HOME.cam : camera); requestAnimationFrame(loop);
 }
 loop();
