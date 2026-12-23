@@ -1111,7 +1111,7 @@ const CITY = { lots: {}, reqs: {}, L: [], hits: [], im: {}, fl: [], pf: [], soli
 const lotOf = id => CITY.L.find(l => l.id === id), lotName = id => 'บล็อกทิศ' + lotOf(id).th;
 const MGR = String((ME && ME.mgr) || (Q.get('demo') && Q.get('mgr')) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), CITY_ADM = !!((ME && ME.adm) || (Q.get('demo') && Q.get('admin'))), BOSS = CITY_ADM || !!((ME && ME.exec) || (Q.get('demo') && Q.get('exec')));   // BOSS = แอดมิน/ผู้บริหาร: จัดบล็อกและสร้างให้ได้ทุกสาขา
 const BRS = ['NT', 'ZH', 'JK', 'TG', 'SD', 'LS', 'APT', 'OF', 'DLG'];   // DLG = สำนักงานใหญ่
-const HQ = { OF: 'DLG', DLG: 'OF' }, brT = br => br === 'DLG' ? 'สำนักงานใหญ่ DLG' : 'สาขา ' + br;
+const brT = br => br === 'DLG' ? 'สำนักงานใหญ่ DLG' : 'สาขา ' + br;
 const lotsOfBr = br => CITY.L.filter(l => CITY.lots[l.id] && CITY.lots[l.id].br === br);
 const canBuild = id => !!CITY.lots[id] && (BOSS || (!!MGR && CITY.lots[id].br === MGR));
 const lotNear = (a, b) => !a.pub && !b.pub && Math.abs(a.gx - b.gx) + Math.abs(a.gz - b.gz) === 1;
@@ -1271,7 +1271,7 @@ function lotSign(L, rec) {
 }
 // ---- บ้านของพนักงาน: คนละ 1 หลังในบล็อกสาขาตัวเอง · เจ้าของเก็บที่ lots/<บล็อก>/own/<ช่อง> = {e รหัส, n ชื่อ, c 1=รับบ้านที่มีอยู่แล้ว} ----
 const HOMEK = ['h1', 'h2', 'h3'], myKey = () => String(ME.emp || 'me'), ownOf = rec => { const m = {}, it = (rec && rec.items) || {}; Object.entries((rec && rec.own) || {}).forEach(([k, v]) => { if (v && v.e && it[k]) m[k] = v; }); return m; };
-const canHome = id => { const r = CITY.lots[id], b = String(myBr() || '').toUpperCase(); return !!r && !!b && (r.br === b || (r.br === HQ[b] && !lotsOfBr(b).length)); };
+const canHome = id => { const r = CITY.lots[id], b = String(myBr() || '').toUpperCase(); return !!r && !!b && r.br === b; };
 function myHome() { for (const L of CITY.L) { const rec = CITY.lots[L.id]; if (!rec) continue; const O = ownOf(rec), k = Object.keys(O).find(k => O[k].e === myKey()); if (k) { const o = itemsOf(rec).find(o => o.key === k); if (o) return Object.assign({ id: L.id, L, own: O[k] }, o); } } return null; }
 const homeSpot = h => { const [x, z] = cellW(h.L, h.c, h.r, h.n), a = h.rot * Math.PI / 2; return walkSpot(x + Math.sin(a) * 3.9, z + Math.cos(a) * 3.9); };
 function homeLeave(h, p) { p['own/' + h.key] = null; if (!h.own.c) p['items/' + h.key] = null; return p; }   // บ้านที่รับมาจากของสาขา → ตัวบ้านอยู่ต่อ
@@ -1668,7 +1668,7 @@ function buildClock() {
 }
 const myBr = () => MGR || String((ME && ME.br) || (Q.get('demo') && Q.get('br')) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 window.goHome = () => {   // กลับบ้าน = บล็อกของสาขาตัวเอง · ยังไม่มีบล็อก = หอนาฬิกากลางสวน
-    if (!NET.me) return; const L = lotsOfBr(myBr() || '-')[0] || lotsOfBr(HQ[myBr()] || '-')[0], mh = myHome(); closeFriendMenu(); if (mh) { const [x, z] = homeSpot(mh); NET.set({ x, z, sit: null }); camLot(mh.L); toast('🏠 กำลังเดินกลับบ้านของคุณ'); return; } if (!L) { goGarden(); toast(myBr() ? '🏠 สาขา ' + myBr() + ' ยังไม่มีบล็อก · พากลับหอนาฬิกากลางสวน' : '🏠 กลับหอนาฬิกากลางสวน'); return; }
+    if (!NET.me) return; const L = lotsOfBr(myBr() || '-')[0], mh = myHome(); closeFriendMenu(); if (mh) { const [x, z] = homeSpot(mh); NET.set({ x, z, sit: null }); camLot(mh.L); toast('🏠 กำลังเดินกลับบ้านของคุณ'); return; } if (!L) { goGarden(); toast(myBr() ? '🏠 สาขา ' + myBr() + ' ยังไม่มีบล็อก · พากลับหอนาฬิกากลางสวน' : '🏠 กลับหอนาฬิกากลางสวน'); return; }
     const [x, z] = walkSpot(L.sx + (L.gz ? 4.5 : L.gx * 1.2), L.sz + (L.gz ? L.gz * 1.2 : 4.5)); NET.set({ x, z, sit: null }); camLot(L); toast('🏠 กลับบ้าน สาขา ' + L_br(L));
 };
 const L_br = L => (CITY.lots[L.id] || {}).br || '';
