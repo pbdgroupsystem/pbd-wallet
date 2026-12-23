@@ -55,7 +55,7 @@
         #vw { position: fixed; right: 8px; top: 36%; z-index: 5; display: none; flex-direction: column; gap: 8px; } body.incity #vw { display: flex; } body.lw #vw { display: none !important; } #vw button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; display: grid; place-items: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #vw button:active { background: rgba(245, 158, 11, .85); } @media (min-width: 820px) { #vw { right: 356px; } body.building #vw { right: 14px; } }
         #hfade { position: fixed; inset: 0; background: #1a1420; opacity: 0; pointer-events: none; z-index: 4; transition: opacity .24s; } #hfade.on { opacity: 1; }
         #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; transition: opacity .35s; }
-        #shotImg { width: 100%; border-radius: 12px; display: block; margin-bottom: 12px; }
+        #shotImg { max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 12px; display: block; margin-bottom: 12px; -webkit-touch-callout: default; }
         #snd.off { color: #94a3b8; }
         #online { color: #fff; margin-left: auto; padding: 8px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; border: 1px solid var(--bd); }
         #online i { color: #34d399; font-size: 9px; vertical-align: middle; margin-right: 4px; }
@@ -356,11 +356,12 @@
     <div id="shotBox" class="modal" onclick="if(event.target===this)closeModal('shotBox')">
         <div class="card glass">
             <h2>📷 ภาพบรรยากาศ</h2>
-            <p class="sub" id="shotHint">กดบันทึก หรือกดค้างที่รูปเพื่อบันทึกลงเครื่อง</p>
+            <p class="sub" id="shotHint">กด "บันทึกลงเครื่อง" รูปจะไปอยู่ในอัลบั้มหรือโฟลเดอร์ดาวน์โหลด</p>
             <img id="shotImg" alt="ภาพบรรยากาศ">
             <div style="display:flex;gap:8px">
                 <button class="opt" style="flex:1" onclick="closeModal('shotBox')">ปิด</button>
-                <button class="go" style="flex:2" id="shotSave" onclick="saveShot()"><i class="fa-solid fa-download"></i> บันทึก / แชร์</button>
+                <button class="opt" style="flex:1" id="shotShare" onclick="shareShot()"><i class="fa-solid fa-share-nodes"></i> แชร์</button>
+                <button class="go" style="flex:2" id="shotSave" onclick="saveShot()"><i class="fa-solid fa-download"></i> บันทึกลงเครื่อง</button>
             </div>
         </div>
     </div>
@@ -3738,7 +3739,7 @@ window.fmGo = () => {
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#fmenu') && !e.target.closest('#ledBtn') && e.target !== renderer.domElement) closeFriendMenu(); });
 
 // ===================== ถ่ายภาพบรรยากาศ =====================
-let shotBlob = null, shotUrl = '';
+let shotBlob = null, shotUrl = ''; const SHOT_HINT = $('shotHint').textContent;
 window.snapshot = () => {
     goHide(); closeFriendMenu(); controls.update(); if (LOUNGE && LED.mesh) ledHole(false); renderer.render(HOME.on ? HOME.sc : scene, HOME.on ? HOME.cam : camera);   // วาดใหม่ก่อนอ่านภาพ (ไม่ต้องเปิด preserveDrawingBuffer)
     const src = renderer.domElement, W = src.width, H = src.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -3750,14 +3751,20 @@ window.snapshot = () => {
     g.textAlign = 'right'; g.font = `700 ${Math.round(24 * k)}px Kanit, sans-serif`; g.fillStyle = '#fbbf24'; g.fillText('PBD Wallet', W - pad, H - pad);
     const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = '0.85'; requestAnimationFrame(() => { fl.style.transition = 'opacity .45s'; fl.style.opacity = '0'; });
     shutter();
-    cv.toBlob(b => { shotBlob = b; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(b); $('shotImg').src = shotUrl; setTimeout(() => $('shotBox').classList.add('on'), 350); }, 'image/jpeg', 0.92);
+    cv.toBlob(b => { shotBlob = b; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(b); $('shotImg').src = shotUrl; $('shotShare').style.display = shotCan() ? '' : 'none'; $('shotHint').textContent = SHOT_HINT; setTimeout(() => $('shotBox').classList.add('on'), 350); }, 'image/jpeg', 0.92);
 };
 function shutter() { try { const c = MUSIC.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (!MUSIC.on) return; const b = c.createBuffer(1, c.sampleRate * 0.12, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = c.createBufferSource(), gn = c.createGain(); gn.gain.value = 0.5; s.buffer = b; s.connect(gn); gn.connect(c.destination); s.start(); } catch (e) { } }
+// บันทึก = ลงเครื่องตรงๆ (หน้าต่างแชร์ของ Android ไม่มีปุ่มบันทึกรูป) · iPhone บันทึกลงอัลบั้มได้ทางหน้าต่างแชร์เท่านั้น
+const shotIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), shotApp = /\bLine\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent);
+const shotHelp = t => { $('shotHint').textContent = t; toast(t); }, shotFile = () => new File([shotBlob], 'PBD-' + TYPE + '-' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg', { type: 'image/jpeg' });
+const shotCan = () => { try { return !!shotBlob && !!navigator.canShare && navigator.canShare({ files: [shotFile()] }); } catch (e) { return false; } };
+window.shareShot = async () => { if (!shotBlob) return; try { await navigator.share({ files: [shotFile()], title: TITLE }); } catch (e) { if (!e || e.name !== 'AbortError') shotHelp('แชร์ไม่สำเร็จ · กด "บันทึกลงเครื่อง" แทนได้'); } };
 window.saveShot = async () => {
-    if (!shotBlob) return; const name = 'PBD-' + TYPE + '-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.jpg';
-    try { const f = new File([shotBlob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: TITLE }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    if (/\bLine\//i.test(navigator.userAgent)) { $('shotHint').textContent = 'ในแอป LINE: กดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"'; toast('กดค้างที่รูปเพื่อบันทึก'); return; }
-    const a = document.createElement('a'); a.href = shotUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('บันทึกรูปแล้ว 📷');
+    if (!shotBlob) return; const f = shotFile();
+    if (shotIOS && shotCan()) { try { $('shotHint').textContent = 'เลือก "บันทึกรูปภาพ" ในหน้าต่างที่ขึ้นมา'; await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    if (shotIOS) { shotHelp('กดค้างที่รูป แล้วเลือก "บันทึกไปยังรูปภาพ"'); return; }
+    if (shotApp) { const r = new FileReader(); r.onload = () => { $('shotImg').src = r.result; }; r.readAsDataURL(shotBlob); shotHelp('เปิดอยู่ในแอปอื่น (เช่น LINE) บันทึกตรงไม่ได้ · ลองกดค้างที่รูป หรือเปิด PBD Wallet จากไอคอนบนหน้าจอหรือ Chrome แล้วถ่ายใหม่'); return; }
+    const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); shotHelp('บันทึกแล้ว 📷 ดูได้ในอัลบั้มหรือโฟลเดอร์ดาวน์โหลด');
 };
 
 // ===================== เริ่ม =====================
