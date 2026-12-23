@@ -12,6 +12,7 @@
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } };</script>
     <style>
@@ -22,6 +23,8 @@
         #reader video { border-radius: 1rem; object-fit: cover; }
         #reader { border: none !important; }
         .swal2-popup { font-family: 'Kanit', sans-serif; }
+        #printArea { display: none; }
+        @media print { body > *:not(#printArea) { display: none !important; } #printArea { display: block !important; } @page { size: A4; margin: 12mm; } }
     </style>
 </head>
 <body class="min-h-screen pb-12 text-gray-900">
@@ -258,6 +261,7 @@
                 <div class="mt-2 grid grid-cols-2 gap-2">
                     <button onclick="editReward('${esc(c.rewardId)}')" class="py-2 rounded-xl bg-gray-100 text-sm font-semibold"><i class="fa-solid fa-pen"></i> แก้ไข</button>
                     <button onclick="toggleReward('${esc(c.rewardId)}')" class="py-2 rounded-xl text-sm font-semibold ${c.active ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${c.active ? '<i class="fa-solid fa-eye-slash"></i> ปิดแลก' : '<i class="fa-solid fa-eye"></i> เปิดแลก'}</button>
+                    <button onclick="freeQr('${esc(c.rewardId)}')" class="col-span-2 py-2 rounded-xl bg-orange-50 text-orange-700 text-sm font-semibold"><i class="fa-solid fa-qrcode"></i> QR รับฟรีหน้างาน · บันทึก / พิมพ์</button>
                 </div></div></div>`).join('') || '<p class="text-center text-sm text-gray-400 py-6 sm:col-span-2">ยังไม่มีคูปอง</p>';
     }
     const ymd = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -380,6 +384,89 @@
     function renderGranted() {
         const g = D.coupons.filter(c => c.granted).slice(0, 15);
         $('granted').innerHTML = g.length ? g.map(c => `<div class="flex justify-between gap-2 text-xs p-2.5 rounded-xl bg-gray-50"><span class="min-w-0 truncate"><strong>${esc(c.rewardName)}</strong> → ${esc(c.name)} (${esc(c.empId)})</span><span class="shrink-0 text-gray-500">${esc(dmy(c.date))} · ${ST[c.status][0]}</span></div>`).join('') : '<p class="text-xs text-gray-400 text-center py-3">ยังไม่มี</p>';
+    }
+
+    // ---------- QR รับคูปองฟรีหน้างาน (บันทึกรูป / พิมพ์) · 22 ธ.ค. 2569 ----------
+    // พนักงานสแกนด้วยกล้องมือถือ / LINE / ปุ่มสแกนใน Wallet → ได้คูปองนี้ฟรี คนละ 1 ใบต่อ QR (แท็บ Free_Coupon_QR)
+    let FQL = null;
+    const fqLink = code => 'https://liff.line.me/' + LIFF_ID + '?fc=' + encodeURIComponent(code);
+    function fqSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { return '<p class="text-red-600 text-sm">สร้างรูป QR ไม่ได้</p>'; } }
+    async function fqLoad() {
+        const j = await api({ wl: 'ev_fq_list' });
+        if (!j.ok) throw new Error(/คำสั่งไม่ถูกต้อง/.test(j.error || '') ? 'ระบบหลังบ้านยังไม่อัปเดต (รอ deploy Line-log เวอร์ชันใหม่)' : (j.error || 'โหลดไม่ได้'));
+        FQL = j; return j;
+    }
+    async function freeQr(rid) {
+        const c = D.catalog.find(x => x.rewardId === rid); if (!c) return;
+        Swal.fire({ title: 'กำลังโหลด…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try { await fqLoad(); } catch (e) { return e.message === 'relogin' ? null : Swal.fire('เปิด QR ไม่ได้', esc(e.message), 'error'); }
+        const list = FQL.items.filter(q => q.rewardId === rid), t = FQL.today;
+        const row = q => { const off = q.closed || (q.to && q.to < t);
+            return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${off ? 'border-gray-200 opacity-60' : 'border-orange-200 bg-orange-50/50'} text-left text-xs">
+                <span class="min-w-0"><b>${q.from ? esc(dmy(q.from)) : 'วันนี้'}${q.to && q.to !== q.from ? ' – ' + esc(dmy(q.to)) : ''}</b>${q.note ? ' · ' + esc(q.note) : ''}<br>
+                <span class="text-gray-500">รับแล้ว ${num(q.claimed)}${q.limit ? ' / ' + num(q.limit) : ''} ใบ · ${q.closed ? 'ปิด' : off ? 'หมดเวลา' : 'เปิด'}</span></span>
+                <span class="flex gap-1.5 shrink-0">${off ? '' : `<button onclick="fqShow('${esc(q.id)}')" class="px-2.5 py-1.5 rounded-lg bg-orange-500 text-white font-bold"><i class="fa-solid fa-qrcode"></i> QR</button>`}
+                <button onclick="fqToggle('${esc(q.id)}', '${esc(rid)}')" class="px-2.5 py-1.5 rounded-lg bg-gray-100 font-semibold">${q.closed ? 'เปิด' : 'ปิด'}</button></span></div>`; };
+        const r = await Swal.fire({ title: 'QR รับฟรี: ' + esc(c.name), width: 460, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: '<i class="fa-solid fa-plus"></i> สร้าง QR ใหม่', confirmButtonColor: '#F26A21',
+            html: `<div class="space-y-2 max-h-[40vh] overflow-y-auto">${list.map(row).join('') || '<p class="text-sm text-gray-400 py-3">ยังไม่มี QR ของคูปองนี้</p>'}</div>
+                <div class="mt-3 text-left space-y-2 border-t pt-3"><p class="text-sm font-bold">สร้าง QR ใหม่</p>
+                <div class="grid grid-cols-2 gap-2"><label class="text-xs">สแกนได้ตั้งแต่<input id="fqFrom" type="date" value="${esc(t)}" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label>
+                <label class="text-xs">ถึง<input id="fqTo" type="date" value="${esc(c.event || c.to || t)}" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label></div>
+                <div class="grid grid-cols-2 gap-2"><label class="text-xs">จำนวนทั้งหมด<input id="fqLimit" type="number" min="1" placeholder="ว่าง = ไม่จำกัด" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label>
+                <label class="text-xs">หมายเหตุ / ชื่องาน<input id="fqNote" maxlength="100" placeholder="เช่น ประชุมประจำปี" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label></div>
+                <p class="text-[10px] text-gray-400">พนักงานรับได้คนละ 1 ใบต่อ QR · ไม่หักเหรียญ · คูปองเข้า "คูปองของฉัน" ทันที</p></div>`,
+            preConfirm: () => { const v = id => ($(id).value || '').trim(), b = { from: v('fqFrom'), to: v('fqTo'), limit: v('fqLimit'), note: v('fqNote') };
+                if (b.from && b.to && b.to < b.from) { Swal.showValidationMessage('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม'); return false; } return b; } });
+        if (!r.isConfirmed) return;
+        Swal.fire({ title: 'กำลังสร้าง QR…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const j = await api(Object.assign({ wl: 'ev_fq_save', rewardId: rid }, r.value));
+            if (!j.ok) return Swal.fire('สร้างไม่สำเร็จ', esc(j.error), 'error');
+            await fqLoad(); fqShow(j.id);
+        } catch (e) { fail(e); }
+    }
+    async function fqToggle(id, rid) {
+        const q = (FQL && FQL.items || []).find(x => x.id === id); if (!q) return;
+        try { const j = await api({ wl: 'ev_fq_save', id: id, status: q.closed ? 'เปิด' : 'ปิด' }); if (!j.ok) return Swal.fire('ไม่สำเร็จ', esc(j.error), 'error'); freeQr(rid); } catch (e) { fail(e); }
+    }
+    function fqTitle(q) { const c = D.catalog.find(x => x.rewardId === q.rewardId) || {}; return c.name || q.rewardName || q.rewardId; }
+    function fqDates(q) { return (q.from ? dmy(q.from) : '') + (q.to && q.to !== q.from ? ' – ' + dmy(q.to) : ''); }
+    function fqShow(id) {
+        const q = (FQL && FQL.items || []).find(x => x.id === id); if (!q) return;
+        const link = fqLink(q.qr), name = fqTitle(q);
+        Swal.fire({ title: 'สแกนรับคูปองฟรี', width: 460, showDenyButton: true, showCancelButton: true, confirmButtonText: '<i class="fa-solid fa-print"></i> พิมพ์', confirmButtonColor: '#111827',
+            denyButtonText: '<i class="fa-solid fa-download"></i> บันทึกรูป', denyButtonColor: '#F26A21', cancelButtonText: 'ปิด',
+            html: `<p class="font-bold text-gray-900">${esc(name)}</p><p class="text-xs text-gray-500">${q.note ? esc(q.note) + ' · ' : ''}${esc(fqDates(q))}</p>
+                <div class="mx-auto my-3 w-72 max-w-full bg-white p-2 rounded-2xl border border-gray-200">${fqSvg(link)}</div>
+                <p class="text-sm text-gray-700">สแกนด้วย<b>กล้องมือถือ</b> หรือ <b>LINE</b> · หรือเปิด <b>PBD Wallet</b> → กด <b>สแกน QR</b></p>
+                <p class="text-[11px] text-gray-400 mt-1">คนละ 1 ใบ · รับแล้ว ${num(q.claimed)}${q.limit ? ' / ' + num(q.limit) : ''} ใบ</p>`,
+            preConfirm: () => { fqPrint(q, link, name); return false; }, preDeny: () => { fqDownload(q, link, name); return false; } });
+    }
+    /** รูปโปสเตอร์ QR (PNG ขนาดพิมพ์ A4 แนวตั้ง) */
+    function fqPoster(q, link, name) {
+        const qq = qrcode(0, 'M'); qq.addData(link); qq.make();
+        const W = 1240, H = 1754, n = qq.getModuleCount(), cell = Math.floor(880 / n), size = cell * n, x0 = (W - size) / 2, y0 = 470;
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#b91c1c'; g.fillRect(0, 0, W, 34);
+        g.textAlign = 'center'; g.fillStyle = '#111'; g.font = 'bold 84px Kanit, sans-serif'; g.fillText('รับคูปองฟรี', W / 2, 170);
+        g.font = 'bold 58px Kanit, sans-serif'; g.fillStyle = '#c2410c'; g.fillText(String(name).slice(0, 34), W / 2, 270);
+        g.font = '38px Kanit, sans-serif'; g.fillStyle = '#555'; g.fillText([q.note, fqDates(q)].filter(Boolean).join(' · ').slice(0, 50), W / 2, 345);
+        g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qq.isDark(r, k)) g.fillRect(x0 + k * cell, y0 + r * cell, cell, cell);
+        g.font = 'bold 44px Kanit, sans-serif'; g.fillText('สแกนด้วยกล้องมือถือ / LINE / PBD Wallet', W / 2, y0 + size + 110);
+        g.font = '36px Kanit, sans-serif'; g.fillStyle = '#555'; g.fillText('คนละ 1 ใบ · คูปองเข้า "คูปองของฉัน" ทันที', W / 2, y0 + size + 175);
+        g.font = '30px Kanit, sans-serif'; g.fillStyle = '#999'; g.fillText('PBD CONNECT+', W / 2, H - 60);
+        return c.toDataURL('image/png');
+    }
+    function fqDownload(q, link, name) {
+        try { const a = document.createElement('a'); a.href = fqPoster(q, link, name); a.download = 'QR-คูปองฟรี-' + String(q.id) + '.png'; document.body.appendChild(a); a.click(); a.remove(); }
+        catch (e) { Swal.showValidationMessage('บันทึกรูปไม่ได้ — แคปหน้าจอแทน'); }
+    }
+    function fqPrint(q, link, name) {
+        try {
+            let pa = $('printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
+            pa.innerHTML = '<img alt="QR" style="width:100%;max-width:186mm;display:block;margin:0 auto" src="' + fqPoster(q, link, name) + '">';
+            setTimeout(() => { try { window.print(); } catch (e) { Swal.showValidationMessage('เครื่องนี้สั่งพิมพ์ไม่ได้ — กดบันทึกรูปแล้วพิมพ์จากรูป'); } }, 200);
+        } catch (e) { Swal.showValidationMessage('สั่งพิมพ์ไม่ได้ — กดบันทึกรูปแทน'); }
     }
 
     // ---------- แท็บ ----------
