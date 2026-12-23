@@ -52,6 +52,7 @@
         body.lw #stage { background: #05070d; } body.lw #stage canvas { visibility: hidden; } body.lw > #top, body.lw > #stat, body.lw > #xcd, body.lw > #demo, body.lw > #people, body.lw > #actions, body.lw > #goBtn, body.lw > #bMenu, body.lw > #wx, body.lwf > #chat { display: none !important; }
         @media (max-width: 819px) { body.lwh:not(.lwl) #lw { z-index: 7; } body.lwh:not(.lwl) #lwS { overflow: visible; } body.lwh:not(.lwl) #lwB { top: 100%; bottom: auto; left: auto; padding: 6px 8px; gap: 6px; background: none; opacity: 1; pointer-events: auto; } body.lwh:not(.lwl) #lwB button { min-height: 34px; min-width: 38px; padding: 5px 12px; background: rgba(255, 255, 255, .14); } body.lwh:not(.lwl) #chatHead { padding: 9px 4px; }
             body.lwh #chat { top: calc(var(--lt, 220px) + 4px); left: calc(var(--ll, 0px) + 8px); height: auto; transition: none; pointer-events: auto; } body.lwh #chatToggle { display: none; } body.lwh #msgs { pointer-events: auto !important; justify-content: flex-start; overflow-y: auto; -webkit-mask-image: none; mask-image: none; } body.lwh #msgs > :first-child { margin-top: auto; } body.lwh .m { background: rgba(255, 255, 255, .08); } }
+        #vw { position: fixed; right: 8px; top: 36%; z-index: 5; display: none; flex-direction: column; gap: 8px; } body.incity #vw { display: flex; } body.lw #vw { display: none !important; } #vw button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; display: grid; place-items: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #vw button:active { background: rgba(245, 158, 11, .85); } @media (min-width: 820px) { #vw { right: 356px; } body.building #vw { right: 14px; } }
         #hfade { position: fixed; inset: 0; background: #1a1420; opacity: 0; pointer-events: none; z-index: 4; transition: opacity .24s; } #hfade.on { opacity: 1; }
         #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; transition: opacity .35s; }
         #shotImg { width: 100%; border-radius: 12px; display: block; margin-bottom: 12px; }
@@ -192,6 +193,7 @@
     <div id="demo" class="glass">โหมดทดลอง · ยังไม่เชื่อมต่อเรียลไทม์</div>
     <div id="people" class="glass"></div>
 
+    <div id="vw"><button id="vwC" aria-label="กลับมุมมองเริ่มต้น"><svg id="vwN" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2l4 10H8z" fill="#ef4444"/><path d="M12 22l-4-10h8z" fill="#e2e8f0"/></svg></button><button id="vwL" aria-label="หมุนไปทางซ้าย"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13.5"/></svg></button><button id="vwR" aria-label="หมุนไปทางขวา"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 20 13.5"/></svg></button></div>
     <div id="actions"></div>
 
     <div id="lw"><div id="lwS"><div id="lwB" class="on"><button id="lwT" onclick="lwSwap()"></button><button onclick="toggleSound()" aria-label="เสียง"><i class="fa-solid fa-volume-high"></i></button><button onclick="lwClose()"><i class="fa-solid fa-xmark"></i> ปิด</button></div></div></div>
@@ -3826,6 +3828,7 @@ window.clearYt = async () => {
     if (ytScope === 'me' || !YT_ADM) { setMyYt(null); closeModal('ytm'); toast('ปิดเพลงที่ฟังคนเดียวแล้ว'); return; }
     const all = ytScope === 'all'; try { await NET.music(all, null); closeModal('ytm'); toast(all ? 'ปิดเพลง YouTube ของทุกห้องแล้ว' : 'ปิดเพลง YouTube ของห้องนี้แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message || e)); }
 };
+if (LOUNGE) setInterval(() => document.body.classList.toggle('incity', !!NET.me), 400);
 const fxCtx = () => { if (!LOUNGE || !MUSIC.on) return; if (!MUSIC.ctx) MUSIC.synth(); else if (MUSIC.ctx.state !== 'running' && !document.hidden) MUSIC.ctx.resume(); };   // เสียงเอฟเฟกต์ใช้ได้แม้แอดมินเปิดเพลง YouTube อยู่
 addEventListener('pointerup', () => { if (NET.me) fxCtx(); });
 window.enterRoom = () => {
@@ -3966,10 +3969,32 @@ else if (XMAS) buildXmas();
 else buildWian();
 resize();
 const clock = new THREE.Clock(); let T = 0;
+if (LOUNGE) { controls.minPolarAngle = 0.12; controls.rotateSpeed = 0.8; controls.dampingFactor = 0.075; }
+// ===================== หมุนเมืองให้ง่าย: ปุ่มหมุนซ้าย/ขวา + เข็มทิศ + บิดสองนิ้ว (ในสวนหมุนรอบหอนาฬิกา · นอกสวนหมุนรอบจุดที่กำลังดู) =====================
+const VW = { a: null, sp: 0, hold: 0, dn: 0, tch: new Map(), ang: null, acc: 0, tw: false };
+const vwC = () => HOME.on ? [HOME.cam, HOME.ctl] : [camera, controls];
+function vwTurn(d, el) {   // d = มุมหมุน (เรเดียน) · el = มุมเงยใหม่ (ถ้ากำหนด)
+    const [c, k] = vwC(), o = c.position.clone().sub(k.target), r = o.length(), az = Math.atan2(o.x, o.z) + d, e = el == null ? Math.asin(THREE.MathUtils.clamp(o.y / r, -1, 1)) : el; c.position.set(k.target.x + Math.sin(az) * Math.cos(e) * r, k.target.y + Math.sin(e) * r, k.target.z + Math.cos(az) * Math.cos(e) * r); c.lookAt(k.target);
+}
+const vwAz = () => { const [c, k] = vwC(); return Math.atan2(c.position.x - k.target.x, c.position.z - k.target.z); };
+function vwGo(d, el) { const [c, k] = vwC(), o = c.position.clone().sub(k.target), e0 = Math.asin(THREE.MathUtils.clamp(o.y / o.length(), -1, 1)); if (GARDEN.cam && !HOME.on) GARDEN.cam = null; VW.a = { d, u: 0, e0, e1: el, k: HOME.on }; }
+function vwStep(dt) {
+    const n = $('vwN'); if (GARDEN.cam && !HOME.on) VW.a = null; const A = VW.a; if (A && A.k !== HOME.on) VW.a = null;
+    else if (A) { const f = u => u * u * (3 - 2 * u), u0 = A.u; A.u = Math.min(1, A.u + dt / 0.38); vwTurn(A.d * (f(A.u) - f(u0)), A.e1 == null ? null : A.e0 + (A.e1 - A.e0) * f(A.u)); if (A.u >= 1) VW.a = null; }
+    const w = VW.hold && performance.now() - VW.dn > 260 ? VW.hold * 1.15 : 0; VW.sp += (w - VW.sp) * Math.min(1, dt * 7); if (Math.abs(VW.sp) > 0.004) { if (w && GARDEN.cam && !HOME.on) GARDEN.cam = null; vwTurn(VW.sp * dt); }
+    const g = Math.round(vwAz() * 57.296); if (n && VW.deg !== g) { VW.deg = g; n.style.transform = `rotate(${g}deg)`; }
+}
+[['vwL', -1], ['vwR', 1]].forEach(([id, s]) => { const b = $(id), up = e => { if (!VW.hold) return; const q = performance.now() - VW.dn <= 260 && e.type === 'pointerup'; VW.hold = 0; if (q) vwGo(s * Math.PI / 4); }; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { } VW.a = null; VW.hold = s; VW.dn = performance.now(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => b.addEventListener(k, up)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) vwGo(s * Math.PI / 4); }); });
+$('vwC').addEventListener('click', () => { let d = -vwAz(); vwGo(d, HOME.on ? 0.67 : 0.42); });
+// บิดสองนิ้ว = หมุน (ต้องบิดเกิน 7 องศาก่อน กันหมุนเองตอนซูมหรือเลื่อน)
+{ const el = renderer.domElement, ang = () => { const [a, b] = [...VW.tch.values()]; return Math.atan2(b.y - a.y, b.x - a.x); }, rst = () => { VW.ang = null; VW.acc = 0; VW.tw = false; };
+  el.addEventListener('pointerdown', e => { VW.a = null; if (e.pointerType !== 'touch') return; VW.tch.set(e.pointerId, { x: e.clientX, y: e.clientY }); rst(); if (VW.tch.size === 2) VW.ang = ang(); });
+  el.addEventListener('pointermove', e => { const t = VW.tch.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY; if (VW.tch.size !== 2 || VW.ang == null || CITY.build || GE.id) return; const a = ang(); let d = a - VW.ang; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; VW.ang = a; if (!VW.tw) { VW.acc += d; if (Math.abs(VW.acc) < 0.12) return; VW.tw = true; } if (GARDEN.cam && !HOME.on) GARDEN.cam = null; vwTurn(d); });
+  ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (VW.tch.delete(e.pointerId)) rst(); })); }
 let lastAz = null;
-function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
+function orbitGarden() {   // กำลังดูในสวน = วนรอบหอนาฬิกา · ดูที่อื่น = วนรอบจุดที่กำลังดู
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
-    let d = az - lastAz; lastAz = az; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1e-5) return;
+    let d = az - lastAz; lastAz = az; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1e-5 || Math.hypot(t.x, t.z) > 23) return;
     const x = t.x, z = t.z, c = Math.cos(d), s = Math.sin(d), nx = x * c + z * s, nz = z * c - x * s; t.x = nx; t.z = nz; camera.position.x += nx - x; camera.position.z += nz - z;
 }
 function loop() {
@@ -3977,7 +4002,7 @@ function loop() {
     WORLD.update.forEach(f => f(T, dt)); if (TYPE === 'loy') updKrathongs(T); if (XF) { updSnowmen(T); updOrnaments(T); updFlights(); } animateAvatars(T, dt);
     goPlace(); if (CITY.sel) bMenuAt(); if (GE.sel) gMenuAt(); if (marker.userData.t > 0) { marker.userData.t -= dt * 1.4; marker.material.opacity = Math.max(0, marker.userData.t); marker.scale.setScalar(1 + (1 - marker.userData.t)); }
     if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
-    controls.update(); if (LOUNGE) { orbitGarden(); homeUpd(T, dt); lwStep(); } if (!LW.m) renderer.render(HOME.on ? HOME.sc : scene, HOME.on ? HOME.cam : camera); requestAnimationFrame(loop);
+    controls.update(); if (LOUNGE) { vwStep(dt); orbitGarden(); homeUpd(T, dt); lwStep(); } if (!LW.m) renderer.render(HOME.on ? HOME.sc : scene, HOME.on ? HOME.cam : camera); requestAnimationFrame(loop);
 }
 loop();
 (async () => {
