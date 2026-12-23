@@ -1259,7 +1259,7 @@ const ytIdOf = u => { const m = String(u).match(/(?:youtu\.be\/|v=|\/shorts\/|\/
 window.openFest = () => { $('festBody').innerHTML = `<h2>🎄 คริสต์มาสที่ลานกิจกรรม</h2><p class="sub">⛄ ปั้นแล้ว <b>${smTotal.toLocaleString('th-TH')}</b> ตัว · 🎄 แขวนแล้ว <b>${orTotal.toLocaleString('th-TH')}</b> ชิ้น</p><div class="opts" style="grid-template-columns:repeat(2,1fr)">
     <button class="opt" onclick="closeModal('festm');openSm()"><span>⛄</span>ปั้นตุ๊กตาหิมะ</button><button class="opt" onclick="closeModal('festm');openOrn()"><span>🎄</span>แขวนของบนต้น</button><button class="opt" onclick="closeModal('festm');viewFest();goSlide()"><span>🛝</span>สไลเดอร์น้ำแข็ง</button><button class="opt" onclick="closeModal('festm');throwBall()"><span>❄️</span>ปาหิมะ</button><button class="opt" onclick="closeModal('festm');toggleSanta()"><span>🎅</span>${NET.me && NET.me.santa ? 'ถอดหมวกซานต้า' : 'ใส่หมวกซานต้า'}</button><button class="opt" onclick="closeModal('festm');goFest()"><span>🚶</span>เดินไปที่ต้นคริสต์มาส</button></div>
     <p class="sub" style="margin:0 0 10px">ส่งของขวัญ: แตะตัวละครเพื่อน แล้วเลือก 🎁</p><button class="opt" style="width:100%" onclick="closeModal('festm')">ปิด</button>`; $('festm').classList.add('on'); };
-window.viewFest = () => { const m = camMode === 'p', T0 = WORLD.tree, tt = new THREE.Vector3(T0.x - 1, m ? 6.5 : 5.5, T0.z - 6); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(T0.x - 33, 15, T0.z - 5) : new THREE.Vector3(T0.x - 27, 12, T0.z - 3), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
+window.viewFest = () => { const m = camMode === 'p', T0 = WORLD.tree, tt = new THREE.Vector3(T0.x + 2, m ? 7 : 6, T0.z - 11); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(T0.x - 46, 19, T0.z - 9) : new THREE.Vector3(T0.x - 39, 16, T0.z - 9), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goFest = () => { if (!NET.me) return; const s = festSpot(); NET.set({ x: s[0], z: s[1], sit: null }); viewFest(); };
 const festSpot = () => walkSpot(WORLD.tree.x - 9 - Math.random() * 5, WORLD.tree.z - 2 - Math.random() * 12);
 function buildFest() {
@@ -3109,7 +3109,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='g1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, CITY, SKY, FX, XCD, snowmen, ornaments };
+window.__B='g2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, CITY, SKY, FX, XCD, snowmen, ornaments };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
