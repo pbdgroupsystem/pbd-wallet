@@ -1667,10 +1667,10 @@ window.castStart = async () => {
     if (!CITY_ADM || CAST.mine) return; if (!CASTK()) { toast('แคสหน้าจอได้จากคอมพิวเตอร์ (Chrome / Edge) เท่านั้น'); return; } let st; try { st = await navigator.mediaDevices.getDisplayMedia({ video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { ideal: 15, max: 20 } }, audio: true }); } catch (e) { if (e && e.name !== 'NotAllowedError') toast('แคสไม่สำเร็จ: ' + (e.message || e)); return; }
     const vt = st.getVideoTracks()[0]; if (!vt) return; try { vt.contentHint = 'detail'; } catch (e) { } const sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), M = CAST.mine = { st, sid, ok: false }; castLeave(); vt.onended = () => castEnd(); CAST.st = new MediaStream([vt]); CAST.sid = sid;
     if (NET.demo) { CAST.now = { uid: NET.uid, name: NET.me.name, sid }; toast('🖥️ กำลังแคสหน้าจอ'); LED.slot = -1; openLed(); return; }
-    M.rec = { uid: NET.uid, name: String(NET.me.name).slice(0, 30), sid, t: firebase.database.ServerValue.TIMESTAMP }; try { await castDb('peers').remove().catch(() => { }); await castDb('now').onDisconnect().remove(); await castDb('now').set(M.rec); M.ok = true; const q = M.q = castDb('peers'); q.on('child_added', s => castPeer(s.key, s.val()), () => { }); q.on('child_changed', s => castPeer(s.key, s.val()), () => { }); q.on('child_removed', s => { const p = CAST.pcs.get(s.key); if (p) p.drop(); }, () => { }); toast('🖥️ กำลังแคสหน้าจอ · ทุกคนเห็นบนจอ LED แล้ว'); NET.chat('🖥️ ' + NET.me.name + ' กำลังแคสหน้าจอบนจอ LED'); } catch (e) { toast('แคสไม่สำเร็จ: ' + errT(e)); castEnd(); return; } if (ledShown()) openLed();
+    M.rec = { uid: NET.uid, name: String(NET.me.name).slice(0, 30), sid, t: firebase.database.ServerValue.TIMESTAMP }; try { await castDb('now').onDisconnect().remove(); await castDb('now').set(M.rec); M.ok = true; const q = M.q = castDb('peers'); q.on('child_added', s => castPeer(s.key, s.val()), () => { }); q.on('child_changed', s => castPeer(s.key, s.val()), () => { }); q.on('child_removed', s => { const p = CAST.pcs.get(s.key); if (p) p.drop(); }, () => { }); toast('🖥️ กำลังแคสหน้าจอ · ทุกคนเห็นบนจอ LED แล้ว'); NET.chat('🖥️ ' + NET.me.name + ' กำลังแคสหน้าจอบนจอ LED'); } catch (e) { toast('แคสไม่สำเร็จ: ' + errT(e)); castEnd(); return; } if (ledShown()) openLed();
 };
 function castEnd(quiet) {
-    const M = CAST.mine; if (!M) return; CAST.mine = null; CAST.st = null; M.st.getTracks().forEach(t => { t.onended = null; t.stop(); }); [...CAST.pcs.values()].forEach(p => p.drop()); CAST.pcs.clear(); if (M.q) M.q.off(); if (!quiet) { CAST.now = null; if (!NET.demo) { castDb('now').onDisconnect().cancel(); castDb('now').remove().catch(() => { }); castDb('peers').remove().catch(() => { }); } toast('หยุดแคสหน้าจอแล้ว'); } LED.slot = -1; if (ledShown()) openLed();
+    const M = CAST.mine; if (!M) return; CAST.mine = null; CAST.st = null; M.st.getTracks().forEach(t => { t.onended = null; t.stop(); }); [...CAST.pcs.values()].forEach(p => p.drop()); CAST.pcs.clear(); if (M.q) M.q.off(); if (!quiet) { CAST.now = null; if (!NET.demo) { castDb('now').onDisconnect().cancel(); castDb('peers').remove().catch(() => { }).then(() => castDb('now').remove()).catch(() => { }); } toast('หยุดแคสหน้าจอแล้ว'); } LED.slot = -1; if (ledShown()) openLed();
 }
 window.castStop = async () => { if (!CITY_ADM) return; if (CAST.mine) { castEnd(); return; } try { await castDb('now').remove(); toast('หยุดแคสแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
 addEventListener('beforeunload', e => { if (CAST.mine) { e.preventDefault(); e.returnValue = ''; } });
@@ -3476,7 +3476,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='c1'; window.__R = { camera, controls, NET, CITY, LED, LV, CAST, MUSIC, ledvSend }; const clock = new THREE.Clock(); let T = 0;
+window.__B='c2'; window.__R = { camera, controls, NET, CITY, LED, LV, CAST, MUSIC, ledvSend }; const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
