@@ -3490,7 +3490,7 @@ window.pickThai = v => { LOOK.thai = v ? 1 : 0; drawPick(); };
 // มีไฟล์ sounds/loy.mp3 หรือ sounds/wian.mp3 (เพลงที่มีสิทธิ์ใช้) = เล่นไฟล์นั้นวนไป · ไม่มี = เล่นเพลงบรรเลงที่สร้างสดในเครื่อง (แต่งใหม่ ไม่มีลิขสิทธิ์)
 //   ลอยกระทง: ระนาด/ฉิ่ง จังหวะสบายๆ บันไดเสียงเพนทาโทนิก + เสียงน้ำไหล · เวียนเทียน: ขิมช้าๆ + เสียงโดรน + ระฆังวัดเป็นระยะ
 const swRow = (l, sub, on, act, dis) => `<button class="swr" role="switch" aria-checked="${!!on}" ${dis ? 'disabled' : ''} onclick="${act}"><span>${l}<small>${sub}</small></span><i></i></button>`;
-const SND = LOUNGE ? (() => { const d = lsGet('PBD_EV_SOUND') !== '0', o = { led: d, mus: d, fw: d }; try { const v = JSON.parse(lsGet('PBD_EV_SND') || 'null'); if (v) { Object.assign(o, v); if (v.fw == null) o.fw = !!(o.led || o.mus); } return o; } catch (e) { return o; } })() : { led: true, mus: true, fw: true };
+const SND = LOUNGE ? (() => { const d = lsGet('PBD_EV_SOUND') !== '0', o = { led: d, mus: d, fw: true }; try { return Object.assign(o, JSON.parse(lsGet('PBD_EV_SND') || '{}')); } catch (e) { return o; } })() : { led: true, mus: true, fw: true };
 const MUSIC = {
     on: LOUNGE ? !!(SND.led || SND.mus || (NYR && SND.fw)) : lsGet('PBD_EV_SOUND') !== '0', started: false, ctx: null, master: null, audio: null, timer: null, yt: null, ytp: null, ytKey: '',
     async start() {
@@ -3597,7 +3597,7 @@ const MUSIC = {
 MUSIC.ui();
 // เมือง: เสียงจอ LED กับเพลงเปิดปิดแยกกันได้ (จำไว้ในเครื่อง)
 window.toggleSound = () => { if (!LOUNGE) { MUSIC.set(!MUSIC.on); return; } sndUi(); $('sndm').classList.add('on'); };
-function sndUi() { $('sndBody').innerHTML = `<h2>🔊 เสียงของฉัน</h2><p class="sub">มีผลเฉพาะเครื่องนี้ คนอื่นยังได้ยินตามปกติ</p>${swRow('📺 เสียงจอ LED', 'ได้ยินทั้งเมือง', SND.led, "sndSet('led')")}${swRow('🎵 เพลงในห้องกิจกรรม', 'เล่นเมื่อจอ LED ไม่มีเสียง', SND.mus, "sndSet('mus')")}${NYR ? swRow('🎆 เสียงพลุ', 'ช่วงเทศกาลปีใหม่', SND.fw, "sndSet('fw')") : ''}<button class="opt" style="width:100%" onclick="closeModal('sndm')">ปิดหน้าต่าง</button>`; }
+function sndUi() { $('sndBody').innerHTML = `<h2>🔊 เสียงของฉัน</h2><p class="sub">มีผลเฉพาะเครื่องนี้ คนอื่นยังได้ยินตามปกติ</p>${swRow('📺 เสียงจอ LED', 'ได้ยินทั้งเมือง', SND.led, "sndSet('led')")}${swRow('🎵 เพลงในห้องกิจกรรม', 'เล่นเมื่อจอ LED ไม่มีเสียง', SND.mus, "sndSet('mus')")}${NYR ? swRow('🎆 เสียงพลุ', 'ดังแม้ปิดเพลงและเสียงจอ LED', SND.fw, "sndSet('fw')") : ''}<button class="opt" style="width:100%" onclick="closeModal('sndm')">ปิดหน้าต่าง</button>`; }
 window.sndSet = k => { SND[k] = !SND[k]; lsSet('PBD_EV_SND', JSON.stringify(SND)); const any = SND.led || SND.mus || (NYR && SND.fw); if (any !== MUSIC.on) MUSIC.set(any); MUSIC.duck(MUSIC.dw); if (k === 'mus' && MUSIC.ytp && MUSIC.yt) { try { if (!SND.mus) MUSIC.ytp.pauseVideo(); else if (MUSIC.dk > 0.04) { MUSIC.ytp.unMute(); MUSIC.ytp.playVideo(); setTimeout(() => MUSIC.ytSync(true), 800); } } catch (e) { } } LED.st = 0; sndUi(); };
 document.addEventListener('visibilitychange', () => {
     if (MUSIC.ctx) document.hidden ? MUSIC.ctx.suspend() : (MUSIC.on && MUSIC.ctx.resume());
@@ -3785,7 +3785,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='s2'; window.__R = { NY, MUSIC, SND, nySnd, nySnd }; const clock = new THREE.Clock(); let T = 0;
+window.__B='s3'; window.__R = { NY, MUSIC, SND, nySnd, nySnd }; const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
