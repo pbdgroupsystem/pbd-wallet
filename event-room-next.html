@@ -412,7 +412,7 @@ function softMat(o) {   // วัสดุเดียวทั้งฉาก: 
             vec3 s2 = vec3(dot(mm[0].xyz, mm[0].xyz), dot(mm[1].xyz, mm[1].xyz), dot(mm[2].xyz, mm[2].xyz)); vWN = mat3(mm) * (normal / max(s2, vec3(1e-6))); vWP = (mm * vec4(position, 1.0)).xyz;`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP; uniform vec3 uE; uniform float uG, uSn;').replace('#include <opaque_fragment>', `
             vec3 n = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(cameraPosition - vWP), k = normalize(vec3(-0.42, 0.78, 0.55));
-            outgoingLight = mix(outgoingLight, vec3(0.93, 0.965, 1.0), uSn * smoothstep(0.32, 0.72, n.y));
+            outgoingLight = mix(outgoingLight, vec3(0.80, 0.87, 0.97), uSn * smoothstep(0.32, 0.72, n.y));
             float flatTop = smoothstep(0.985, 0.999, n.y);
             outgoingLight = outgoingLight * mix(${MOOD.sh}, ${MOOD.lit}, smoothstep(0.18, 0.78, dot(n, k) * 0.5 + 0.5))
                 + (1.0 - flatTop) * (pow(max(dot(n, normalize(k + v)), 0.0), 26.0) * uG * vec3(1.0, 0.98, 0.94) + pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ${MOOD.rim} * (0.35 + outgoingLight)) + uE;
@@ -1297,8 +1297,13 @@ function buildDeco() {
     if (DT.sky) { const N = 46, g = new THREE.CylinderGeometry(0.42, 0.32, 0.85, 12), m = CITY.skyL = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffb95e, transparent: true, fog: false }), N), D = Array.from({ length: N }, () => [(Math.random() - 0.5) * 150, Math.random() * 60, (Math.random() - 0.5) * 140, 0.7 + Math.random() * 0.8]); m.frustumCulled = false; m.renderOrder = 603; scene.add(m); WORLD.update.push(t => { m.visible = SKY.night > 0.3; if (!m.visible) return; D.forEach(([x, y, z, s], i) => { d.position.set(x + Math.sin(t * 0.25 + i) * 2.5, 6 + (y + t * s) % 60, z + Math.cos(t * 0.2 + i) * 2); d.rotation.set(0, i, 0); d.scale.setScalar(1.3); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.instanceMatrix.needsUpdate = true; }); }
     if (DT.fw && !FX) { const a0 = scene.add.bind(scene); scene.add = (...o) => { o.forEach(x => x.traverse(y => { if (y.material && y.material.blending === THREE.AdditiveBlending && !y.renderOrder) y.renderOrder = 600; })); return a0(...o); }; fireworks(() => SKY.night > 0.6); }
     // หิมะคลุมเมือง: หญ้าขาว หลังคา ยอดไม้ มีหิมะเกาะด้านบน
-    if (DT.snow) scene.traverse(o => { if (!o.isMesh || o === SKY.clouds) return; const flat = /Plane|Circle/.test(o.geometry.type); [].concat(o.material).forEach(m => { if (!m.snowU) return; const c = m.color, gr = c.g > c.r * 1.05 && c.g > c.b * 1.05; if (flat) { if (gr) c.set(c.g > 0.66 ? '#f3f9ff' : '#e6f0fb'); } else if (!m.map) m.snowU.value = 1; }); });
+    if (DT.snow) scene.traverse(o => { if (!o.isMesh || o === SKY.clouds) return; const flat = /Plane|Circle/.test(o.geometry.type); [].concat(o.material).forEach(m => { if (!m.snowU) return; const c = m.color, gr = c.g > c.r * 1.05 && c.g > c.b * 1.05; if (flat) { if (gr) c.set(c.g > 0.66 ? '#e4eefa' : '#d9e6f6'); } else if (!m.map) m.snowU.value = 1; }); });
     WORLD.update.push(t => { const n = SKY.night; if (CITY.decP) { CITY.decP.material.opacity = Math.max(0.12, n) * (0.78 + Math.sin(t * 2.6) * 0.2); } if (CITY.decM) CITY.decM.color.setScalar(0.86 + Math.sin(t * 2.6) * 0.14); });
+}
+function bakeGroup(g, keep) {   // รวมชิ้นส่วนในกลุ่มเป็นชิ้นเดียว (ลดภาระมือถือ)
+    g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), P = [], N = [], C = [], I = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), n3 = new THREE.Matrix3(), rm = [];
+    g.traverse(o => { if (!o.isMesh || (keep && keep(o)) || !o.material.color || o.material.transparent) return; rm.push(o); m.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m); const p = o.geometry.attributes.position, q = o.geometry.attributes.normal, b = P.length / 3, c = o.material.color; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); } const x = o.geometry.index; for (let i = 0; i < (x ? x.count : p.count); i++) I.push(b + (x ? x.getX(i) : i)); });
+    if (!rm.length) return; rm.forEach(o => o.parent.remove(o)); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); CITY.bkM = CITY.bkM || softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }); g.add(new THREE.Mesh(G, CITY.bkM));
 }
 window.openFest = () => { $('festBody').innerHTML = `<h2>🎄 คริสต์มาสที่ลานกิจกรรม</h2><p class="sub">⛄ ปั้นแล้ว <b>${smTotal.toLocaleString('th-TH')}</b> ตัว · 🎄 แขวนแล้ว <b>${orTotal.toLocaleString('th-TH')}</b> ชิ้น</p><div class="opts" style="grid-template-columns:repeat(2,1fr)">
     <button class="opt" onclick="closeModal('festm');openSm()"><span>⛄</span>ปั้นตุ๊กตาหิมะ</button><button class="opt" onclick="closeModal('festm');openOrn()"><span>🎄</span>แขวนของบนต้น</button><button class="opt" onclick="closeModal('festm');viewFest();goSlide()"><span>🛝</span>สไลเดอร์น้ำแข็ง</button><button class="opt" onclick="closeModal('festm');throwBall()"><span>❄️</span>ปาหิมะ</button><button class="opt" onclick="closeModal('festm');toggleSanta()"><span>🎅</span>${NET.me && NET.me.santa ? 'ถอดหมวกซานต้า' : 'ใส่หมวกซานต้า'}</button><button class="opt" onclick="closeModal('festm');goFest()"><span>🚶</span>เดินไปที่ต้นคริสต์มาส</button></div>
@@ -1320,14 +1325,13 @@ function buildFest() {
     const star = new THREE.Mesh(starGeo(0.52 * S), std(0xffd54a, { emissive: 0xffc107, emissiveIntensity: 1 })); star.position.y = 6.45 * S; xt.add(star);
     const sg = glowSprite(3.2 * S, glowTex('rgba(255,236,150,1)', 'rgba(255,200,60,0)')); sg.position.y = 6.45 * S; xt.add(sg);
     const LT = ['rgba(255,214,120,1)', 'rgba(255,255,255,1)', 'rgba(140,220,255,1)', 'rgba(255,190,230,1)'].map(c => glowTex(c, 'rgba(0,0,0,0)'));
-    const tl = []; for (let i = 0; i < 96; i++) { const f = i / 96, y = (1.1 + f * 4.8) * S, r = xtSurfR(y) + 0.2, a = f * Math.PI * 11;
-        const l = glowSprite(0.75, LT[i % 4]); l.position.set(Math.cos(a) * r, y, Math.sin(a) * r); xt.add(l); tl.push(l); }
+    { const p = [], q = [], c = new THREE.Color(), L = ['#ffd678', '#ffffff', '#8cdcff', '#ffbee6']; for (let i = 0; i < 130; i++) { const f = i / 130, y = (1.1 + f * 4.8) * S, r = xtSurfR(y) + 0.2, a = f * Math.PI * 11; p.push(Math.cos(a) * r, y, Math.sin(a) * r); c.set(L[i % 4]); q.push(c.r, c.g, c.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3)); xt.userData.tl = new THREE.Points(g, new THREE.PointsMaterial({ map: GLOW2(), vertexColors: true, size: 0.95, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); xt.add(xt.userData.tl); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, g = new THREE.Group(), w = THREE.MathUtils.randFloat(0.7, 1.15), col = balls[(i + 2) % balls.length];
         const bx = new THREE.Mesh(softBox(w, w * 0.8, w), toon(col)); bx.position.y = w * 0.4; g.add(bx);
         const rb = new THREE.Mesh(softBox(w * 1.02, w * 0.82, w * 0.16), toon(0xec4899)); rb.position.y = w * 0.4; g.add(rb);
         g.position.set(T0.x + Math.cos(a) * (XT_BASE + 0.75), 0, T0.z + Math.sin(a) * (XT_BASE + 0.75)); g.rotation.y = a; scene.add(g); }
-    WORLD.update.push(t => { tl.forEach((l, i) => l.material.opacity = 0.55 + Math.sin(t * 3 + i * 0.7) * 0.45); star.rotation.y = t * 0.8; sg.material.opacity = 0.75 + Math.sin(t * 2) * 0.25; });
-    WORLD.tree = T0; WORLD.xt = xt; xt.traverse(y => { if (y.material && y.material.blending === THREE.AdditiveBlending) y.renderOrder = 600; });
+    WORLD.update.push(t => { xt.userData.tl.material.opacity = 0.72 + Math.sin(t * 3) * 0.26; star.rotation.y = t * 0.8; sg.material.opacity = 0.75 + Math.sin(t * 2) * 0.25; });
+    WORLD.tree = T0; WORLD.xt = xt; bakeGroup(xt, o => o === star || WORLD.xtHit.includes(o)); xt.traverse(y => { if (y.material && y.material.blending === THREE.AdditiveBlending) y.renderOrder = 600; });
     const disc = (x, z, r) => { [[r, 0xffffff, 0.088], [r * 0.86, 0xf4f9ff, 0.092]].forEach(([q, c, y]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(q, 44), toon(c)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + (i % 3) * 0.1, b = new THREE.Mesh(CLOUDG, toon(0xffffff)), s = 0.45 + (i * 7 % 5) * 0.13; b.scale.set(s * 1.4, s * 0.45, s); b.position.set(x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r); b.rotation.y = -a; scene.add(b); } };
     disc(T0.x, T0.z, XT_BASE + 0.75); buildIceSlide(); buildSanta(); fireworks(() => XCD.party);
     const S1 = WORLD.slide; WORLD.fsol = [[T0.x, T0.z, XT_BASE + 0.35], [S1.top.x + 0.6, S1.top.z, 1.1]];
@@ -1697,7 +1701,7 @@ function updSnowmen(t) {
     const now = NET.now();
     snowmen.forEach((m, id) => {   // ปั้นทีละลูก (ล่าง → กลาง → หัว) แล้วค่อยแต่ง
         const age = now - (m.userData.k.t || 0), u = m.userData;
-        if (age >= SM_BUILD_MS + 600) { if (!u.done) { u.done = 1; u.parts.forEach(p => p.scale.setScalar(1)); u.acc.visible = true; u.lab.visible = true; } return; }
+        if (age >= SM_BUILD_MS + 600) { if (!u.done) { u.done = 1; u.parts.forEach(p => p.scale.setScalar(1)); u.acc.visible = true; u.acc.scale.setScalar(1); u.lab.visible = true; if (LOUNGE) bakeGroup(m); } return; }
         u.parts.forEach((p, i) => { const f = Math.min(1, Math.max(0, (age - i * 1100) / 1100)); p.scale.setScalar(Math.max(0.001, f)); });
         u.acc.visible = age > 3300; u.lab.visible = age > 3300;
         if (u.acc.visible) u.acc.scale.setScalar(Math.min(1, (age - 3300) / 400) * (1 + Math.sin(t * 20) * 0.03));
@@ -3153,7 +3157,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='h1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, CITY, SKY, FX, THEME, GARDEN };
+window.__B='h2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, CITY, SKY, FX, THEME, GARDEN };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
