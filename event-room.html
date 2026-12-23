@@ -192,6 +192,7 @@
             <div class="seg"><button id="sexM" onclick="pickSex('m')">👦 ผู้ชาย</button><button id="sexF" onclick="pickSex('f')">👧 ผู้หญิง</button></div>
             <div id="looks">
                 <div class="seg" id="thaiSeg" style="display:none;margin-top:0"><button id="dressN" onclick="pickThai(0)">👕 ชุดปกติ</button><button id="dressT" onclick="pickThai(1)">🙏 ชุดไทย</button></div>
+                <div class="seg" id="xmSeg" style="display:none;margin-top:0"><button id="dressX" onclick="pickXm(1)">🎄 ชุดคริสต์มาส</button><button id="dressXN" onclick="pickXm(0)">👕 ชุดปกติ</button></div>
                 <div id="outfitBox"><div class="lbl">ชุด</div><div class="chips" id="lkOutfit"></div></div>
                 <div class="lbl">สีชุด</div><div class="sw" id="swatch"></div>
                 <div id="hairBox"><div class="lbl">ทรงผม</div><div class="chips" id="lkHair"></div></div>
@@ -349,6 +350,7 @@ const hash = s => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + 
 // ตัวตน: Wallet เก็บชื่อไว้ในเครื่อง (PBD_EV_ME) ตอนเปิดหน้า Wallet
 let ME = null; try { ME = JSON.parse(lsGet('PBD_EV_ME') || 'null'); } catch (e) { }
 if (!ME || !ME.name) ME = Q.get('demo') ? { name: 'ทดลอง', emp: '' } : null;
+const xmOn = () => XMAS && LOOK.xm !== 0;   // ห้องคริสต์มาส: ชุดคริสต์มาส (เลือกชุดปกติได้)
 const thaiOn = () => TYPE === 'wian' && LOOK.thai !== 0;   // ห้องเวียนเทียน: ใส่ชุดไทยเป็นค่าเริ่มต้น (เลือกชุดปกติได้)
 const LOOK = (() => { try { return JSON.parse(lsGet('PBD_EV_LOOK') || 'null'); } catch (e) { return null; } })() || { sex: 'f', color: COLORS[7] };
 if (LOOK.sex !== 'm') LOOK.sex = 'f';
@@ -1294,12 +1296,23 @@ window.throwBall = () => {
 };
 window.fmBall = () => { const to = fmUid; closeFriendMenu(); if (!peersCache[to]) return; if (Date.now() - lastBall < 1500) return; lastBall = Date.now(); NET.snowball({ to }); };
 window.toggleSanta = () => { NET.set({ santa: !(NET.me && NET.me.santa) }); renderActions(); };
+const CAP = {};
+function santaCap() {   // หมวกซานตา: โดมพอง ขอบขนเฟอร์หนา ปลายห้อยข้าง ปอมปอม + ใบฮอลลี่
+    if (!CAP.dome) {
+        CAP.red = toon(0xe2434f); CAP.fur = toon(0xfffaf2); CAP.leaf = toon(0x3f9e62); CAP.berry = toon(0xf0525c);
+        CAP.dome = new THREE.SphereGeometry(0.5, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2); CAP.brim = new THREE.TorusGeometry(0.475, 0.088, 14, 44); CAP.brim.rotateX(Math.PI / 2); CAP.pom = new THREE.SphereGeometry(0.125, 20, 14);
+        const cv = new THREE.CatmullRomCurve3([[0.05, 0.3, 0], [-0.22, 0.42, -0.02], [-0.46, 0.34, -0.04], [-0.6, 0.12, -0.05], [-0.64, -0.12, -0.04]].map(p => new THREE.Vector3(...p))), T = 26, R = 14, tg = new THREE.TubeGeometry(cv, T, 1, R), p = tg.attributes.position;
+        for (let k = 0; k <= T; k++) { const c = cv.getPointAt(k / T), r = 0.235 * (1 - 0.78 * Math.pow(k / T, 0.8)); for (let q = 0; q <= R; q++) { const n = k * (R + 1) + q; p.setXYZ(n, c.x + (p.getX(n) - c.x) * r, c.y + (p.getY(n) - c.y) * r, c.z + (p.getZ(n) - c.z) * r); } }
+        tg.computeVertexNormals(); CAP.tail = tg; CAP.lg = new THREE.SphereGeometry(0.1, 14, 9); CAP.lg.scale(1.15, 0.55, 0.24); CAP.bg = new THREE.SphereGeometry(0.036, 10, 8);
+    }
+    const g = new THREE.Group(), put = (geo, m, x, y, z, rz = 0, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(0, ry, rz); g.add(o); };
+    put(CAP.dome, CAP.red, 0, 0.02, 0); put(CAP.brim, CAP.fur, 0, 0.03, 0); put(CAP.tail, CAP.red, 0, 0, 0); put(CAP.pom, CAP.fur, -0.64, -0.2, -0.04);
+    [0.35, 2.75, -1.2].forEach(a => put(CAP.lg, CAP.leaf, 0.3 + Math.cos(a) * 0.09, 0.07 + Math.sin(a) * 0.08, 0.47, a, 0.55)); [[-0.02, 0.02], [0.035, 0.03], [0.01, -0.025]].forEach(([x, y]) => put(CAP.bg, CAP.berry, 0.3 + x, 0.075 + y, 0.515)); return g;
+}
 function setSanta(a, on) {
-    const u = a.userData; if (!!u.santa === !!on) return; u.santa = !!on;
+    const u = a.userData; if (!!u.santa === !!on) return; u.santa = !!on; u.tag.position.y = on ? 2.62 : 2.35;
     if (u.santaHat) { u.head.remove(u.santaHat); u.santaHat = null; } if (u.top) u.top.visible = !on;   // มวยบนหัวหลบให้หมวก
-    if (on) { const g = new THREE.Group(); const c = new THREE.Mesh(softCone(0.46, 0.75, 18), toon(0xdc2626)); c.position.y = 0.62; c.rotation.z = 0.28; g.add(c);
-        const br = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 8, 20), toon(0xffffff)); br.rotation.x = Math.PI / 2; br.position.y = 0.3; g.add(br);
-        const pm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), toon(0xffffff)); pm.position.set(-0.2, 0.98, 0); g.add(pm); g.position.set(0, 0.12, -0.03); g.scale.setScalar(0.8); u.head.add(g); u.santaHat = g; }
+    if (on) { const g = santaCap(); g.position.set(0, 0.13, -0.03); g.rotation.set(-0.2, 0, 0.07); u.head.add(g); u.santaHat = g; }
 }
 // ---- นับถอยหลังวันคริสต์มาส (25 ธ.ค. เวลาไทย) · วันคริสต์มาส = พลุ + หิมะตกหนัก ----
 const XCD = { party: false, target: 0 };
@@ -1531,6 +1544,7 @@ function fireworks(gate) {   // gate() = false → ไม่ยิง (คริ
 
 // ===================== ตัวละครชิบิ 3D (23 ธ.ค. 2026) =====================
 // ปั้นจากโค้ดล้วน · แต่ละ "หน้าตา" ปั้นครั้งเดียวแล้วรวมชิ้นตามข้อต่อ (ราว 12-15 ชิ้นต่อคน) คนที่แต่งเหมือนกันใช้โมเดลร่วมกัน
+const XCOL = ['#e2434f', '#2f8f5b', '#f7f0e6', '#e3ac40', '#f58fb5', '#4c86ee', '#8d6be0', '#8a5638'];   // สีชุดคริสต์มาส
 const CHIBI = (() => {
     const SKINS = ['#ffe3d2', '#f8cfae', '#dba57c'], HAIRS = ['#3a2a2c', '#7b4a33', '#c98f5a', '#f0d7a0', '#e8e6ee', '#f2a5bf', '#7f9bd8'];
     const EYES = ['#8a4f2a', '#4a3630', '#4f8f62', '#3f78c8', '#8b62c9'];
@@ -1627,7 +1641,12 @@ const CHIBI = (() => {
         line('#eec463', 7, [-62, 318], [-36, 284], [0, 270], [36, 284], [62, 318]); dot('#d8434f', 0, 264, 9);
       } else if (o.thai) {   // เสื้อราชปะแตน กระดุมทอง
         g.fillStyle = '#fbf4e2'; g.fillRect(-500, 0, 1000, 345); line('#e2d4b4', 4, [10, 0], [10, 345]); [300, 245, 190, 135, 80].forEach(y => dot('#dba63a', -4, y, 9)); [-1, 1].forEach(s => line('#e2d4b4', 4, [s * 55, 200], [s * 105, 200])); line('#dba63a', 5, [-500, 8], [500, 8]);
-      } else if (o.outfit === 'uni') {
+      } else if (o.outfit === 'xmas') {
+        const holly = (x, y) => { g.fillStyle = '#3f9e62'; [-1, 1].forEach(q => { g.save(); g.translate(x + q * 13, y + 5); g.rotate(q * 0.5); g.beginPath(); g.ellipse(0, 0, 15, 8, 0, 0, 7); g.fill(); g.restore(); }); dot('#f0525c', x - 4, y - 3, 6); dot('#f0525c', x + 6, y - 5, 6); };
+        const buckle = y => { g.fillStyle = '#7a4a34'; g.fillRect(F ? -500 : -46, y, F ? 1000 : 92, 32); g.strokeStyle = '#f0c14b'; g.lineWidth = 7; g.strokeRect(-20, y - 1, 40, 34); };
+        if (F) { [255, 205, 158].forEach(y => dot('#f7d98a', 0, y, 7)); [-1, 1].forEach(q => line(dk, 4, [q * 40, 330], [q * 34, 60])); buckle(34); holly(66, 188); }
+        else { poly('#fffaf2', [-58, 345], [58, 345], [46, 0], [-46, 0]); [-1, 1].forEach(q => { line(dk, 6, [q * 58, 345], [q * 46, 0]); dot('#f0c14b', q * 66, 42, 9); dot('#f0c14b', q * 66, 78, 9); line(dk, 5, [q * 80, 112], [q * 122, 112]); }); g.fillStyle = dk; g.fillRect(-500, 0, 442, 18); g.fillRect(58, 0, 442, 18); buckle(4); holly(88, 205); }
+    } else if (o.outfit === 'uni') {
         poly(dk, [-14, 175], [14, 175], [14, 330], [-14, 330]); [255, 215, 190].forEach(y => dot('#ffffff', 0, y, 6));
         g.fillStyle = '#ffffff'; g.fillRect(42, 168, 58, 32); text('PBD', 71, 183, 25, '#f2643f');
         line(dk, 5, [-500, 26], [500, 26]);
@@ -1644,17 +1663,22 @@ const CHIBI = (() => {
     }
     function makeChibi(o) {
       const F = o.sex === 'f', skin = toon(o.skin, { gradientMap: rampSkin }), root = new THREE.Group(), R = { root, F };
-      const legL = 0.19, hipY = legL + 0.085, TH = !!o.thai, isUni = !TH && o.outfit === 'uni', isJ = !TH && o.outfit === 'jacket', isB = !TH && o.outfit === 'blazer';
+      const legL = 0.19, hipY = legL + 0.085, TH = !!o.thai, isUni = !TH && o.outfit === 'uni', isJ = !TH && o.outfit === 'jacket', isB = !TH && o.outfit === 'blazer', isX = !TH && o.outfit === 'xmas', redX = o.shirt === XCOL[0];
       const hips = grp(0, hipY, 0, root); R.hips = hips; R.hipY = hipY;
-      const skirt = F && !TH, bottomC = TH ? o.shirt : isUni ? '#38425e' : isJ ? (F ? '#fff6ee' : '#59657f') : (F ? '#b9b3c4' : '#8f8a99');
+      const skirt = F && !TH, bottomC = TH ? o.shirt : isX ? (F ? o.shirt : redX ? '#2f8f5b' : '#d9434e') : isUni ? '#38425e' : isJ ? (F ? '#fff6ee' : '#59657f') : (F ? '#b9b3c4' : '#8f8a99');
       R.legs = [-1, 1].map(s => {
-        const th = grp((F ? 0.066 : 0.074) * s, -0.02, 0, hips), lm = F ? skin : toon(TH ? '#fffaf0' : bottomC);
+        const th = grp((F ? 0.066 : 0.074) * s, -0.02, 0, hips), lm = isX && F ? toon('#fffaf5') : F ? skin : toon(TH ? '#fffaf0' : bottomC);
         mesh(new THREE.CapsuleGeometry(F ? 0.05 : 0.064, legL - 0.06, 4, 14), lm, 0, -legL / 2 + 0.01, 0, th);
         if (TH && !F) mesh(new THREE.SphereGeometry(0.088, 20, 14), toon(bottomC), 0, -0.075, 0, th).scale.set(0.95, 1.0, 1.05);   // ขาโจงพองถึงเข่า
         const an = grp(0, -legL + 0.01, 0, th);
-        if (F && !TH) mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.08, 20), toon(isB ? '#453a4d' : '#fffaf5'), 0, 0.03, 0, an);   // ถุงเท้า
-        const shoe = mesh(new THREE.SphereGeometry(0.078, 16, 10), toon(TH && F ? '#dba63a' : isJ ? '#fff7f0' : isB ? '#5b3a30' : '#35303f'), 0, -0.027, 0.028, an); shoe.scale.set(0.95, 0.68, 1.3);
-        const sole = mesh(new THREE.CylinderGeometry(0.074, 0.077, 0.018, 24), toon(isJ ? '#f2866a' : '#2a2430'), 0, -0.071, 0.028, an, true); sole.scale.z = 1.3;
+        if (isX) {   // บูทน้ำตาล ขอบขนเฟอร์ · หญิงถุงเท้าลายขวาง
+                if (F) [-0.05, -0.085].forEach(y => { const r = mesh(new THREE.TorusGeometry(0.049, 0.009, 6, 18), toon('#e2434f'), 0, y, 0, th); r.rotation.x = Math.PI / 2; r.scale.z = 1.3; });
+                mesh(new THREE.CylinderGeometry(0.066, 0.064, 0.075, 18), toon('#7d4b35'), 0, 0.02, 0.002, an); const fr = mesh(new THREE.TorusGeometry(0.06, 0.021, 8, 20), toon('#fffaf2'), 0, 0.062, 0.002, an); fr.rotation.x = Math.PI / 2;
+                [0.012, 0.036].forEach(y => { const l = mesh(new THREE.CapsuleGeometry(0.006, 0.036, 3, 6), toon('#f0c14b'), 0, y, 0.066, an); l.rotation.z = Math.PI / 2; });
+            }
+            if (F && !TH && !isX) mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.08, 20), toon(isB ? '#453a4d' : '#fffaf5'), 0, 0.03, 0, an);   // ถุงเท้า
+        const shoe = mesh(new THREE.SphereGeometry(0.078, 16, 10), toon(TH && F ? '#dba63a' : isX ? '#7d4b35' : isJ ? '#fff7f0' : isB ? '#5b3a30' : '#35303f'), 0, -0.027, 0.028, an); shoe.scale.set(0.95, 0.68, 1.3);
+        const sole = mesh(new THREE.CylinderGeometry(0.074, 0.077, 0.018, 24), toon(isX ? '#d9a25c' : isJ ? '#f2866a' : '#2a2430'), 0, -0.071, 0.028, an, true); sole.scale.z = 1.3;
         return { th, an, s };
       });
       // ลำตัว
@@ -1671,7 +1695,13 @@ const CHIBI = (() => {
         mesh(new THREE.SphereGeometry(0.05, 12, 10), toon(shade(o.shirt, -0.05)), 0, -0.075, 0.125, spine).scale.set(0.8, 1.2, 0.6);
         const bl = mesh(new THREE.TorusGeometry(0.158, 0.013, 8, 32), toon('#eec463'), 0, -0.02, 0, spine); bl.rotation.x = Math.PI / 2; bl.scale.y = 0.88;
       } else { const pel = mesh(new THREE.SphereGeometry(0.155, 22, 12), toon(bottomC), 0, -0.035, 0, spine); pel.scale.set(1.0, 0.6, 0.86); }
-      // คอเสื้อ
+      if (isX && F) { const hm = mesh(new THREE.TorusGeometry(0.228, 0.034, 10, 40), toon('#fffaf2'), 0, -0.122, 0, spine); hm.rotation.x = Math.PI / 2; hm.scale.y = 0.91;   // ชายกระโปรงขนเฟอร์
+            [-1, 1].forEach(q => { const f = mesh(new THREE.SphereGeometry(0.075, 16, 10), toon('#fffaf2'), 0.062 * q, tH - 0.03, 0.062, spine); f.scale.set(1.1, 0.34, 0.95); f.rotation.set(0.7, 0.2 * q, -0.45 * q); }); }   // ปกบัวขาว
+        if (isX && !F) {   // ผ้าพันคอ
+            const sc = toon(redX ? '#2f8f5b' : '#e2434f'), sd = toon(redX ? '#f4efe2' : '#b92f3c'), a = mesh(new THREE.TorusGeometry(0.098, 0.043, 12, 30), sc, 0, tH - 0.012, 0.004, spine); a.rotation.x = Math.PI / 2 + 0.12;
+            const tl = grp(-0.062, tH - 0.045, 0.125, spine); tl.rotation.set(-0.06, -0.25, -0.06); mesh(new THREE.CapsuleGeometry(0.036, 0.13, 6, 14), sc, 0, -0.075, 0, tl).scale.z = 0.42; [-0.06, -0.125].forEach(y => { mesh(new THREE.CapsuleGeometry(0.009, 0.056, 4, 8), sd, 0, y, 0.013, tl).rotation.z = Math.PI / 2; });
+        }
+        // คอเสื้อ
       if (isUni) [-1, 1].forEach(s => { const f = mesh(new THREE.SphereGeometry(0.05, 12, 8), toon(shade(o.shirt, 0.05)), 0.047 * s, tH - 0.018, 0.075, spine); f.scale.set(1.05, 0.34, 0.75); f.rotation.set(0.75, 0.25 * s, -0.5 * s); });
       if (isJ) { const hood = mesh(new THREE.TorusGeometry(0.1, 0.036, 9, 22), toon(shade(o.shirt, 0.03)), 0, tH - 0.02, -0.022, spine); hood.rotation.x = Math.PI / 2 + 0.2; [-1, 1].forEach(s => { mesh(new THREE.CapsuleGeometry(0.006, 0.05, 4, 8), toon('#fffaf2'), 0.04 * s, tH - 0.085, 0.13, spine, true).rotation.x = -0.15; }); }
       if (isB && F) { const rb = toon('#ee5563'); [-1, 1].forEach(s => { const w = mesh(new THREE.SphereGeometry(0.034, 16, 12), rb, 0.036 * s, tH - 0.05, 0.128, spine); w.scale.set(1.15, 0.8, 0.5); w.rotation.z = 0.25 * s; const tl = mesh(new THREE.CapsuleGeometry(0.011, 0.03, 4, 8), rb, 0.018 * s, tH - 0.092, 0.132, spine); tl.rotation.z = 0.35 * s; }); mesh(new THREE.SphereGeometry(0.017, 12, 10), toon('#d8434f'), 0, tH - 0.05, 0.14, spine, true); }
@@ -1681,7 +1711,7 @@ const CHIBI = (() => {
         const sh = grp((F ? 0.112 : 0.13) * s, tH - 0.055, 0, spine), bare = TH && F, long = !isUni && !bare, sl = bare ? skin : toon(TH ? '#fbf4e2' : o.shirt);
         const armM = mesh(surf(16, 9, (a, v) => { const cap = v < 0.25 ? Math.sin(v / 0.25 * Math.PI / 2) : 1, r = 0.052 * cap * (1 - 0.1 * v) + (long ? 0.006 * smooth(0.7, 0.95, v) : 0), L = long ? 0.175 : 0.105; return [Math.sin(a) * r, 0.045 - (v < 0.25 ? (1 - Math.cos(v / 0.25 * Math.PI / 2)) * 0.05 : 0.05 + (v - 0.25) / 0.75 * L), Math.cos(a) * r]; }), sl, 0, 0, 0, sh);
         if (!long) mesh(new THREE.CapsuleGeometry(0.038, 0.12, 6, 16), skin, 0, -0.085, 0, sh);
-        const cy = bare ? -0.15 : long ? -0.172 : -0.105; const cf = mesh(new THREE.TorusGeometry(0.043, 0.011, 6, 18), toon(TH ? '#eec463' : isJ ? shade(o.shirt, -0.09) : isB ? '#fffdf9' : shade(o.shirt, 0.05)), 0, cy, 0, sh); cf.rotation.x = Math.PI / 2;
+        const cy = bare ? -0.15 : long ? -0.172 : -0.105; const cf = mesh(new THREE.TorusGeometry(0.043, 0.011, 6, 18), toon(TH ? '#eec463' : isX ? '#fffaf2' : isJ ? shade(o.shirt, -0.09) : isB ? '#fffdf9' : shade(o.shirt, 0.05)), 0, cy, 0, sh); cf.rotation.x = Math.PI / 2; if (isX) cf.scale.set(1.12, 1.12, 2);
         const hand = grp(0, -0.2, 0, sh); const hm = mesh(new THREE.SphereGeometry(0.047, 12, 9), skin, 0, 0, 0, hand); hm.scale.set(0.9, 1.05, 0.95);
         mesh(new THREE.SphereGeometry(0.018, 10, 8), skin, -0.03 * s, 0.006, 0.028, hand, true);
         return { sh, hand, s };
@@ -1796,9 +1826,10 @@ const newColor = c => { const i = OLD_COLORS.indexOf(c); return i >= 0 ? COLORS[
 const pickIn = (list, k, d) => list.some(x => x[0] === k) ? k : d, idx = (list, v, d) => { const n = parseInt(v, 10); return n >= 0 && n < list.length ? n : d; };
 function lookOf(sex, lk, seed) {   // ไม่มีรหัส (เพื่อนที่ยังเปิดเวอร์ชันเก่า) = สุ่มทรงผมคงที่จากตัวคน
     const s = sex === 'm' ? 'm' : 'f', H = CHIBI.HAIRSTY[s], a = String(lk || '').split('.'), h = lk ? 0 : hash(String(seed || ''));
-    return { sex: s, outfit: pickIn(CHIBI.OUTFITS, a[0], 'uni'), hair: pickIn(H, a[1], H[h % H.length][0]), hc: idx(CHIBI.HAIRS, a[2], lk ? 0 : h % 3), ey: idx(CHIBI.EYES, a[3], lk ? 0 : h % 2), sk: idx(CHIBI.SKINS, a[4], 1) };
+    return { sex: s, outfit: a[0] === 'xmas' ? 'xmas' : pickIn(CHIBI.OUTFITS, a[0], 'uni'), hair: pickIn(H, a[1], H[h % H.length][0]), hc: idx(CHIBI.HAIRS, a[2], lk ? 0 : h % 3), ey: idx(CHIBI.EYES, a[3], lk ? 0 : h % 2), sk: idx(CHIBI.SKINS, a[4], 1) };
 }
-const myLk = () => { const l = lookOf(LOOK.sex, [LOOK.outfit || 'uni', (LOOK.hair || {})[LOOK.sex] || CHIBI.HAIRSTY[LOOK.sex][0][0], LOOK.hc == null ? 1 : LOOK.hc, LOOK.ey || 0, LOOK.sk == null ? 1 : LOOK.sk].join('.')); return [l.outfit, l.hair, l.hc, l.ey, l.sk].join('.'); };
+const myColor = () => xmOn() ? (XCOL.includes(LOOK.xc) ? LOOK.xc : XCOL[LOOK.sex === 'm' ? 1 : 0]) : newColor(LOOK.color);   // ชาย = เขียว หญิง = แดง ถ้ายังไม่เลือก
+const myLk = () => { const l = lookOf(LOOK.sex, [xmOn() ? 'xmas' : LOOK.outfit || 'uni', (LOOK.hair || {})[LOOK.sex] || CHIBI.HAIRSTY[LOOK.sex][0][0], LOOK.hc == null ? 1 : LOOK.hc, LOOK.ey || 0, LOOK.sk == null ? 1 : LOOK.sk].join('.')); return [l.outfit, l.hair, l.hc, l.ey, l.sk].join('.'); };
 
 // ชิ้นส่วนที่ฉากอื่นใช้ร่วม (เทียน กระทง ดอกไม้)
 const G = { bun: new THREE.SphereGeometry(0.17, 14, 10), spark: new THREE.SphereGeometry(0.025, 6, 6), candle: softCyl(0.035, 0.035, 0.32, 8), flame: softCone(0.035, 0.1, 8) };
@@ -1979,7 +2010,7 @@ const lerpAng = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Mat
 function showBubble(uid, text) {
     const a = avatars.get(uid); if (!a) return; const u = a.userData;
     if (u.bubble) { a.remove(u.bubble); u.bubble.material.map.dispose(); }
-    u.bubble = bubble(text); u.bubble.position.y = 2.75 + u.bubble.scale.y / 2 - 0.2; a.add(u.bubble); u.bubbleT = 6;
+    u.bubble = bubble(text); u.bubble.position.y = (u.santa ? 3.02 : 2.75) + u.bubble.scale.y / 2 - 0.2; a.add(u.bubble); u.bubbleT = 6;
 }
 
 // ===================== เครือข่าย (Firebase Realtime Database · ไม่มี = โหมดทดลอง) =====================
@@ -2050,7 +2081,7 @@ const NET = {
     demoJoin(me) {
         this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42, flower: 24 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
         const names = ['ปาล์ม', 'อู๋', 'แวว', 'หนึ่ง', 'มอส', 'ตอง', 'เอก', 'นก', 'โอม'], lines = XMAS ? ['Merry Christmas ทุกคน 🎄', 'ตุ๊กตาหิมะใครน่ารักสุด ⛄', 'หนาวจัง ❄️', 'ขอให้ปีหน้ายอดปังๆ 🎁', 'มาช่วยกันปั้นเยอะๆ', 'ซานต้ามาแล้ว 🎅'] : LOUNGE ? ['สวัสดีครับทุกคน 👋', 'วันนี้ยอดเป็นไงบ้าง', 'กินข้าวยังจ้า', 'สู้ๆ นะทีม 💪', 'ใครอยู่สาขาไหนบ้าง', 'เย็นนี้ฝนตกไหมนะ', '555 น่ารักมาก'] : TYPE === 'wian' ? ['สาธุ 🙏', 'อนุโมทนาบุญด้วยครับ 🙏', 'จุดธูปเทียนแล้ว เวียนกันเลย 🕯️', 'ขอให้ทุกคนสุขภาพแข็งแรง', 'ถวายดอกบัวแล้ว 🪷', 'ทีม SD มาเวียนเทียนครบ!'] : ['สุขสันต์วันลอยกระทงครับ 🪷', 'ขอให้ยอดขายปังๆ', 'สวยมากเลย ✨', 'สาธุ 🙏', 'ปีนี้ขอให้สุขภาพแข็งแรง', 'ลอยแล้วววว', 'ทีม SD มาครบ!'];
-        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: COLORS[i % COLORS.length], lk: [CHIBI.OUTFITS[i % 3][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 4 : 6)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
+        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: XMAS && i % 3 ? XCOL[i % 5] : COLORS[i % COLORS.length], santa: XMAS && i % 3 > 0, lk: [XMAS && i % 3 ? 'xmas' : CHIBI.OUTFITS[i % 3][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 4 : 6)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
         if (TYPE === 'wian') for (let i = 0; i < 24; i++) addOffering('o' + i, { kind: i % 3 ? 'dao' : 'bua' });
         if (LOUNGE) gardenDemo(names);
         syncPeers(Object.assign({}, P));
@@ -2208,14 +2239,14 @@ window.floatKrathong = () => {
 let pv = null;
 window.openPick = () => {
     $('pick').classList.add('on'); $('pickName').textContent = 'ชื่อที่แสดงในห้อง: ' + ME.name;
-    const sw = (id, list, key) => { $(id).innerHTML = list.map((c, i) => `<button style="background:${c}" data-c="${key === 'color' ? c : i}" aria-label="สี ${i + 1}"></button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { LOOK[key] = key === 'color' ? b.dataset.c : +b.dataset.c; drawPick(); } }; };
+    const sw = (id, list, key) => { $(id).innerHTML = list.map((c, i) => `<button style="background:${c}" data-c="${key === 'color' ? c : i}" aria-label="สี ${i + 1}"></button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { LOOK[key === 'color' && xmOn() ? 'xc' : key] = key === 'color' ? b.dataset.c : +b.dataset.c; drawPick(); } }; };
     sw('swatch', COLORS, 'color'); sw('lkHc', CHIBI.HAIRS, 'hc'); sw('lkEy', CHIBI.EYES, 'ey'); sw('lkSk', CHIBI.SKINS, 'sk');
     $('lkOutfit').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.outfit = b.dataset.k; drawPick(); } };
     $('lkHair').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.hair = Object.assign({}, LOOK.hair, { [LOOK.sex]: b.dataset.k }); drawPick(); } };
     if (!pv) {
         const cv = $('pv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
         const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(2, 3, 4); s.add(dl);
-        const c = new THREE.PerspectiveCamera(30, 2, 0.1, 50); c.position.set(0, 1.35, 4.9); c.lookAt(0, 1.03, 0);
+        const c = new THREE.PerspectiveCamera(30, 2, 0.1, 50); c.position.set(0, XMAS ? 1.42 : 1.35, XMAS ? 5.3 : 4.9); c.lookAt(0, XMAS ? 1.12 : 1.03, 0);
         pv = { r, s, c, ch: null };
     }
     drawPick();
@@ -2223,13 +2254,15 @@ window.openPick = () => {
 function drawPick() {
     $('sexM').classList.toggle('on', LOOK.sex === 'm'); $('sexF').classList.toggle('on', LOOK.sex === 'f');
     if (TYPE === 'wian') { $('thaiSeg').style.display = 'grid'; $('dressN').classList.toggle('on', !thaiOn()); $('dressT').classList.toggle('on', thaiOn()); }
-    LOOK.color = newColor(LOOK.color); const lk = myLk(), v = lk.split('.'), chips = (l, k) => l.map(x => `<button type="button" data-k="${x[0]}" class="${x[0] === k ? 'on' : ''}">${x[1]}</button>`).join('');
+    if (XMAS) { $('xmSeg').style.display = 'grid'; $('dressX').classList.toggle('on', xmOn()); $('dressXN').classList.toggle('on', !xmOn()); }
+    LOOK.color = newColor(LOOK.color); $('swatch').innerHTML = (xmOn() ? XCOL : COLORS).map((c, i) => `<button style="background:${c}" data-c="${c}" aria-label="สี ${i + 1}"></button>`).join(''); const lk = myLk(), v = lk.split('.'), chips = (l, k) => l.map(x => `<button type="button" data-k="${x[0]}" class="${x[0] === k ? 'on' : ''}">${x[1]}</button>`).join('');
     $('lkOutfit').innerHTML = chips(CHIBI.OUTFITS, v[0]); $('lkHair').innerHTML = chips(CHIBI.HAIRSTY[LOOK.sex], v[1]);
-    $('outfitBox').style.display = thaiOn() ? 'none' : ''; $('hairBox').style.display = thaiOn() && LOOK.sex === 'f' ? 'none' : '';   // ชุดไทยหญิงเกล้ามวย
-    [['swatch', LOOK.color], ['lkHc', v[2]], ['lkEy', v[3]], ['lkSk', v[4]]].forEach(([id, c]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.c === String(c))));
-    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: LOOK.color, lk, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; pv.s.add(pv.ch);
+    $('outfitBox').style.display = thaiOn() || xmOn() ? 'none' : ''; $('hairBox').style.display = thaiOn() && LOOK.sex === 'f' ? 'none' : '';   // ชุดไทยหญิงเกล้ามวย
+    [['swatch', myColor()], ['lkHc', v[2]], ['lkEy', v[3]], ['lkSk', v[4]]].forEach(([id, c]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.c === String(c))));
+    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: myColor(), lk, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; if (XMAS) setSanta(pv.ch, xmOn()); pv.s.add(pv.ch);
 }
 window.pickSex = s => { LOOK.sex = s; drawPick(); };
+window.pickXm = v => { LOOK.xm = v ? 1 : 0; drawPick(); };
 window.pickThai = v => { LOOK.thai = v ? 1 : 0; drawPick(); };
 
 // ===================== เพลงประกอบ =====================
@@ -2382,9 +2415,9 @@ window.enterRoom = () => {
     if (MUSIC.on) MUSIC.start();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
     lsSet('PBD_EV_LOOK', JSON.stringify(LOOK)); $('pick').classList.remove('on');
     if (!NET.me) {
-        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: LOOK.color, lk: myLk(), x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0 });
+        const s = NET.spawn(); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: myColor(), lk: myLk(), santa: xmOn(), x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0 });
         renderActions(); setTimeout(() => { chatReady = true; sysMsg('คุณเข้าร่วม "' + TITLE + '" แล้ว · พิมพ์ทักทายเพื่อนๆ ได้เลย'); }, 1500);
-    } else NET.set({ sex: LOOK.sex, color: LOOK.color, lk: myLk(), thai: thaiOn() ? 1 : 0 });
+    } else NET.set({ sex: LOOK.sex, color: myColor(), lk: myLk(), ...(XMAS ? { santa: xmOn() } : {}), thai: thaiOn() ? 1 : 0 });
 };
 
 // ===================== แตะพื้นเพื่อเดิน (ลอยกระทง) =====================
