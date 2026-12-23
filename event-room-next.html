@@ -1110,7 +1110,7 @@ function cityStep(p, tx, tz, dt, u) {
     if (a === 'O' && !ent && cityReg(x, z) === 'O' && crossC(p.x, p.z, x, z)) { const w = CCOR.reduce((m, c) => { const d = H(p.x - c[0], p.z - c[1]); if (d < 0.4 || crossC(p.x, p.z, c[0], c[1])) return m; const q = d + H(x - c[0], z - c[1]) + (crossC(c[0], c[1], x, z) ? 30 : 0); return !m || q < m[0] ? [q, c] : m; }, null); if (w) [x, z] = w[1]; }
     if (a === 'O' && !ent && Math.abs(p.x) < 27.5 && p.z > -28.1 && p.z < 22.1 && cityReg(x, z) === 'O') { const e = [[Math.abs(Math.abs(p.x) - 27.5), Math.sign(p.x) * 29.6, p.z], [Math.abs(p.z + 28.1), p.x, -30.5], [Math.abs(p.z - 22.1), p.x, 24.5]].sort((m, n) => m[0] - n[0])[0]; x = e[1]; z = e[2]; }   // ชิดขอบสวน: ก้าวออกไปที่ถนนก่อน
       // อ้อมสวนไปตามถนน
-    const dx = x - p.x, dz = z - p.z, d = H(dx, dz) || 1, st = Math.min(d, dt * THREE.MathUtils.clamp(far * 0.5, 2.4, 8)); let ux = dx / d, uz = dz / d; u.wk = (u.wk || 0) + dt;
+    const dx = x - p.x, dz = z - p.z, d = H(dx, dz) || 1, st = Math.min(d, dt * THREE.MathUtils.clamp(far * 0.5, 2.4, 8)); let ux = dx / d, uz = dz / d; u.wk = (u.wk || 0) + dt; if (u.wk > 32) { p.x = tx; p.z = tz; return [ux, uz]; }   // กันเดินวนไม่ถึง
     if (a === 'O' && u.wk < 40) for (const [sx, sz, r] of CITY.solids) { const rx = p.x - sx, rz = p.z - sz; if (rx > 5 || rx < -5 || rz > 5 || rz < -5) continue; const q = H(rx, rz) || 1, al = -(rx * ux + rz * uz); if (al > 0 && al < d && q < r + 0.7 && Math.abs(rx * uz - rz * ux) < r) { const s = -rz * ux + rx * uz >= 0 ? 1 : -1, o = (r + 0.2 - q) * 1.5; ux = -rz / q * s + rx / q * o; uz = rx / q * s + rz / q * o; const l = H(ux, uz) || 1; ux /= l; uz /= l; break; } }
     p.x += ux * st; p.z += uz * st; return [ux, uz];
 }
@@ -1122,8 +1122,9 @@ window.openCity = () => {
     let h = `<h2>🏙️ เมือง PBD</h2><p class="sub">${MGR ? (my.length ? `สาขา ${esc(MGR)} มีพื้นที่ ${my.map(l => l.id).join(', ')} · ต้องการเพิ่ม แตะบล็อกว่างที่ติดกันเพื่อขอขยายเขต` : `เลือกบล็อกว่าง 1 บล็อก ให้สาขา ${esc(MGR)} แล้วเริ่มสร้างได้เลย`) : 'แตะพื้นที่เพื่อไปเยี่ยมชม · การเลือกและสร้างพื้นที่ทำได้เฉพาะผู้จัดการสาขา'}</p><div class="cmap"><button class="cgd" onclick="goGarden()">🌷<br>PBD Garden</button>`;
     CITY.L.forEach(L => { const r = CITY.lots[L.id]; h += `<button onclick="openLot('${L.id}')" style="grid-area:${L.gz + 2}/${L.gx + 2};${r ? `background:${BRC(r.br)};border-style:solid` : ''}"${r && r.br === MGR ? ' class="me"' : ''}>${r ? `<b>${esc(r.br)}</b><br>` : ''}<small>${r ? itemsOf(r).filter(o => BK[o.k].c === 'house').length + ' อาคาร' : 'ว่าง · ' + L.id}</small></button>`; }); h += '</div>';
     if (pr.length) h += '<div class="lbl">คำขอขยายเขต</div>' + pr.map(r => `<div class="tkl" style="margin:0 0 6px"><div style="display:flex;align-items:center;gap:6px"><span style="flex:1">🏗️ <b>สาขา ${esc(r.br)}</b> (${esc(r.name || '')}) ขอเพิ่ม <b>${esc(r.lot)}</b></span><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',1)">✓ อนุมัติ</button><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',0)">✕</button></div></div>`).join('');
-    h += `<button class="opt" style="width:100%;margin-top:8px" onclick="closeModal('citym')">ปิด</button>`; $('cityBody').innerHTML = h; $('citym').classList.add('on');
+    h += `<div style="display:flex;gap:8px;margin-top:10px"><button class="opt" style="flex:1" onclick="viewCity()">🛰️ ดูทั้งเมือง</button><button class="opt" style="flex:1" onclick="closeModal('citym')">ปิด</button></div>`; $('cityBody').innerHTML = h; $('citym').classList.add('on');
 };
+window.viewCity = () => { closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(0, 0.5, -3); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(m ? new THREE.Vector3(0, 125, 105) : new THREE.Vector3(0, 98, 112)), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); };
 window.goGarden = () => { closeModal('citym'); const p = GARDEN.focused || CITY.fol; const s = WORLD.spawn(); NET.set({ x: +s[0].toFixed(2), z: +s[1].toFixed(2), sit: null }); camFocus(0, 0, true); };
 window.openLot = (id, keep) => {
     const L = lotOf(id); if (!L) return; lotOpen = id; closeFriendMenu(); const rec = CITY.lots[id], my = MGR ? lotsOfBr(MGR) : [], adj = my.some(m => lotNear(m, L)), pend = pendLot().filter(r => r.lot === id), n = rec ? itemsOf(rec) : []; if (!keep) { closeModal('citym'); camLot(L); }
@@ -2889,7 +2890,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='c4'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
+window.__B='c5'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
