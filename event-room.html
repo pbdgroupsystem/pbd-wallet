@@ -614,7 +614,7 @@ function buildLounge() {
     const mt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xd8332a)); mt.position.y = 0.9; mail.add(mt); mail.position.set(-3.1, 0, 4.9); scene.add(mail);
     const pot = new THREE.Mesh(softCyl(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
     // แปลงปลูก: ขอบไม้ ดินเข้ม ต้นไม้ดอกหลากสี (ทุกต้นวาดรวมเป็นชุดเดียว เบาเครื่อง)
-    const soil = toon(0x96664a), stems = [], balls = [], discs = [], PAL = [0xe8453c, 0xf28c28, 0xf7c531, 0xf06aa8, 0x8a5cd6, 0x4b8be8, 0xffffff, 0xff7a59, 0xd63f8c];
+    const soil = softMat({ map: soilTex() }), balls = [];
     const bed = (cx, cz, w, d, id, ry = 0) => {
         const bg = new THREE.Group(); bg.position.set(cx, 0, cz); bg.rotation.y = ry; scene.add(bg);
         [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(softBox(bw, 0.42, bd), wood); b.position.set(x, 0.21, z); bg.add(b); });
@@ -624,10 +624,7 @@ function buildLounge() {
             const x = cx + R(-w / 2 + 0.35, w / 2 - 0.35), z = cz + R(-d / 2 + 0.35, d / 2 - 0.35), k = Math.random();
             if (k < 0.12) { balls.push([x, 0.5, z, 0.3, 0.22, 0.3, 0xf08a24]); continue; }                       // ฟักทอง
             if (k < 0.2) { balls.push([x, 0.5, z, 0.28, 0.24, 0.28, 0x9ccf6a]); continue; }                       // กะหล่ำ
-            if (k < 0.32) { const h = R(1.6, 2.4); stems.push([x, h, z]); for (let j = 0; j < 4; j++) balls.push([x, 0.36 + h * (0.55 + j * 0.13), z, 0.13, 0.13, 0.13, j % 2 ? 0xf06aa8 : 0xe84a8a]); continue; }   // ฮอลลีฮ็อก
-            if (k < 0.48) { const h = R(1.4, 2.2); stems.push([x, h, z]); discs.push([x, 0.36 + h, z, 0xf7c531, 0x5a3a1a]); continue; }   // ทานตะวัน
-            const h = R(0.6, 1.3), c = PAL[(Math.random() * PAL.length) | 0]; stems.push([x, h, z]); balls.push([x, 0.36 + h, z, 0.19, 0.15, 0.19, c]);
-            if (Math.random() < 0.5) balls.push([x, 0.36 + h + 0.02, z, 0.07, 0.07, 0.07, 0xffe27a]);
+            G_DECO.push({ id: floraId(GF[(Math.random() * 6) | 0].id, (Math.random() * 4e9) >>> 0), x, z, ry: (cx < 0 ? Math.PI / 2 : -Math.PI / 2) + R(-0.6, 0.6), s: R(0.95, 1.25), born: 0 });
         }
     };
     // แปลงจับจอง 30 แปลง วางรอบนอกของสวน (ป้ายชื่อหันเข้าด้านใน เว้นช่องทางเข้า 4 ทิศ)
@@ -635,13 +632,8 @@ function buildLounge() {
     RX.forEach(x => PL.push([x, -26, 0])); RZ.forEach(z => PL.push([25.5, z, -Math.PI / 2])); RX.slice().reverse().forEach(x => PL.push([x, 20, Math.PI])); RZ.slice().reverse().forEach(z => PL.push([-25.5, z, Math.PI / 2]));
     PL.forEach(([x, z, ry], i) => bed(x, z, 4.2, 3.1, 'P' + String(i + 1).padStart(2, '0'), ry));
     bed(-18.5, 5.5, 3.4, 4); bed(-18.5, -6.5, 3.4, 4);
-    const stemM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), toon(0x5cb85a), stems.length);
-    stems.forEach(([x, h, z], i) => { dummy.position.set(x, 0.36 + h / 2, z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); stemM.setMatrixAt(i, dummy.matrix); }); scene.add(stemM);
-    const ballM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), softMat({ color: 0xffffff }), balls.length), col = new THREE.Color();
+    const ballM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), softMat({ color: 0xffffff }), Math.max(1, balls.length)), col = new THREE.Color(); ballM.count = balls.length;
     balls.forEach(([x, y, z, sx, sy, sz, c], i) => { dummy.position.set(x, y, z); dummy.scale.set(sx, sy, sz); dummy.rotation.set(0, Math.random() * 6, 0); dummy.updateMatrix(); ballM.setMatrixAt(i, dummy.matrix); ballM.setColorAt(i, col.setHex(c)); }); scene.add(ballM);
-    const discM = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14), softMat({ color: 0xffffff }), discs.length * 2);
-    discs.forEach(([x, y, z, c1, c2], i) => { dummy.rotation.set(0.5, Math.random() * 6, 0); dummy.position.set(x, y, z); dummy.scale.set(0.34, 0.05, 0.34); dummy.updateMatrix(); discM.setMatrixAt(i * 2, dummy.matrix); discM.setColorAt(i * 2, col.setHex(c1));
-        dummy.scale.set(0.16, 0.08, 0.16); dummy.updateMatrix(); discM.setMatrixAt(i * 2 + 1, dummy.matrix); discM.setColorAt(i * 2 + 1, col.setHex(c2)); }); scene.add(discM);
     // หญ้าเป็นกระจุก
     const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.4, 4), toon(0x7fce66), 420); let n = 0;
     while (n < 420) { const x = R(-21.6, 21.6), z = R(-22.2, 16.6); if (Math.abs(x) < 8.5 && Math.abs(z) < 8.5) continue; if (Math.abs(x) < 1.6 || Math.abs(z) < 1.4) continue;
@@ -739,41 +731,107 @@ function drawSign(P, rec, n, mine, nc) {
     } else { g.fillStyle = '#8a7a66'; g.font = '700 40px Kanit, sans-serif'; g.fillText('แปลงว่าง', 18, 52); g.font = '400 25px Kanit, sans-serif'; g.fillText('แตะเพื่อจองแปลงนี้', 18, 98); }
     P.tx.needsUpdate = true;
 }
-// ชิ้นส่วนดอกไม้: [ชนิดเมช, x, y, z, sx, sy, sz, สี, เอียง]
-function flowerParts(kind, x, z, hs) {
-    const r = k => ((hs >>> k) & 255) / 255, Y = 0.36, out = [], stem = h => out.push(['stem', x, Y + h / 2, z, 1, h, 1, 0x3f8a34, 0]);
-    if (kind === 'sun') { const h = 1.15 + r(3) * 0.4; stem(h); out.push(['disc', x, Y + h, z, 0.3, 0.05, 0.3, 0xf7c531, 0.5], ['disc', x, Y + h + 0.01, z + 0.012, 0.14, 0.07, 0.14, 0x5a3a1a, 0.5]); }
-    else if (kind === 'tulip') { const h = 0.65 + r(5) * 0.25; stem(h); out.push(['ball', x, Y + h + 0.08, z, 0.15, 0.22, 0.15, [0xe8453c, 0xf06aa8, 0xf7c531, 0xff7a59][hs % 4], 0]); }
-    else if (kind === 'rose') { const h = 0.6 + r(7) * 0.2; stem(h); out.push(['ball', x, Y + h, z, 0.18, 0.16, 0.18, 0xd62839, 0], ['ball', x, Y + h + 0.1, z, 0.09, 0.08, 0.09, 0x9e1428, 0]); }
-    else if (kind === 'daisy') { const h = 0.5 + r(9) * 0.2; stem(h); out.push(['disc', x, Y + h, z, 0.22, 0.035, 0.22, 0xffffff, 0.45], ['disc', x, Y + h + 0.012, z + 0.01, 0.09, 0.06, 0.09, 0xf7c531, 0.45]); }
-    else if (kind === 'lav') { const h = 0.75 + r(11) * 0.25; stem(h); for (let j = 0; j < 5; j++) out.push(['ball', x, Y + h - 0.28 + j * 0.08, z, 0.07 - j * 0.006, 0.06, 0.07 - j * 0.006, j % 2 ? 0x9b6be0 : 0x7b4fcf, 0]); }
-    else { const h = 0.55 + r(13) * 0.2; stem(h); out.push(['ball', x, Y + h, z, 0.24, 0.1, 0.24, 0xff4f6a, 0], ['ball', x, Y + h + 0.07, z, 0.05, 0.12, 0.05, 0xffd23f, 0]); }
-    out.push(['ball', x + 0.08, Y + 0.12, z, 0.12, 0.05, 0.07, 0x4f9a3c, 0]);   // ใบ
-    return out;
+// ===================== ดอกไม้สมจริง: กลีบโค้งทีละกลีบ ไล่สี มีใบ/ก้าน/เกสร (ชนิด × สี = 1 ชุดวาด) =====================
+const FLORA = { all: [], cam: new THREE.Vector3(), im: {}, mat: null, uT: { value: 0 }, VAR: { sun: 2, tulip: 5, rose: 4, daisy: 2, lav: 2, hib: 3 } };
+function floraGeo(kind, vi, lo) {
+    let sd = gHash(kind + vi) || 1; const rnd = (a = 0, b = 1) => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return a + (sd / 4294967296) * (b - a); };
+    const pos = [], cols = [], idx = [], V = new THREE.Vector3(), C = h => new THREE.Color(h), I = new THREE.Matrix4(), tc = new THREE.Color();
+    const surf = (nu, nv, fn, cf, M) => { if (lo) { nu = Math.max(2, Math.round(nu * 0.45)); nv = nv > 5 ? Math.max(3, Math.round(nv * 0.45)) : 2; } const b = pos.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv * 2 - 1, p = fn(u, v); V.set(p[0], p[1], p[2]).applyMatrix4(M || I); pos.push(V.x, V.y, V.z); cf(u, v); cols.push(tc.r, tc.g, tc.b); }
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = b + i * (nv + 1) + j, c = a + nv + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); } };
+    const seg = (A, t) => { const q = Math.min(A.length - 1.0001, Math.max(0, t * (A.length - 1))), k = q | 0; return A[k] + (A[k + 1] - A[k]) * (q - k); };
+    const wPt = u => Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * u)), 0.75), wRd = u => Math.pow(Math.sin(Math.PI * (0.07 + 0.83 * Math.pow(u, 1.45))), 0.6);
+    // กลีบ/ใบ: th = มุมเงยตลอดความยาว · cup = ห่อเข้า · ruf = ขอบย่น · tip = ปลายมน
+    const petal = (M, a, o) => { const N = 24, R = [o.r0 || 0], H = [o.y0 || 0], ca = Math.cos(a), sa = Math.sin(a), ph = rnd(0, 6), c0 = C(o.c[0]), c1 = C(o.c[1]), c2 = C(o.c[2] || o.c[1]), sh = rnd(0.92, 1.05), w = o.w || wPt;
+        for (let i = 0; i < N; i++) { const t = seg(o.th, i / N); R.push(R[i] + Math.cos(t) * o.len / N); H.push(H[i] + Math.sin(t) * o.len / N); }
+        surf(o.nu || 6, o.nv || 4, (u, v) => { const q = Math.max(0, u - (o.tip || 0) * v * v * u * u), t = seg(o.th, q), ww = w(u) * o.wid, cx = v * ww, off = (o.cup || 0) * v * v * ww + (o.ruf || 0) * Math.sin(v * (o.rf || 6) + ph + u * 2) * u * u, r = seg(R, q) - Math.sin(t) * off, y = seg(H, q) + Math.cos(t) * off + cx * (o.tw || 0); return [r * ca - cx * sa, y, r * sa + cx * ca]; },
+            (u, v) => { if (u < 0.45) tc.copy(c0).lerp(c1, u / 0.45); else tc.copy(c1).lerp(c2, (u - 0.45) / 0.55); tc.multiplyScalar(sh * (1 + (o.rib || 0) * (1 - Math.min(1, Math.abs(v) * 2)))); }, M); };
+    const tube = (pts, r0, r1, c, M) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), a = C(c), n = 7; surf(n, 6, (u, v) => { const p = cv.getPoint(u), g = v * Math.PI, r = r0 + (r1 - r0) * u; return [p.x + Math.cos(g) * r, p.y, p.z + Math.sin(g) * r]; }, u => tc.copy(a).multiplyScalar(0.82 + u * 0.25), M); return cv; };
+    const blob = (x, y, z, r, ry, c, M, nu = 4, nv = 6) => { const a = C(c); surf(nu, nv, (u, v) => { const g = v * Math.PI, s = Math.sin(u * Math.PI); return [x + Math.cos(g) * s * r, y - Math.cos(u * Math.PI) * ry, z + Math.sin(g) * s * r]; }, u => tc.copy(a).multiplyScalar(0.78 + u * 0.3), M); };
+    const at = (p, tilt = 0, yaw = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')), new THREE.Vector3(s, s, s));
+    const G = ['#2f6b2c', '#4a9440', '#74b957'], leaf = (p, a, len, wid, th, o = {}) => petal(at(p), a, Object.assign({ len, wid, th, c: G, cup: 0.35, rib: 0.16, nu: 6, nv: 4 }, o));
+    const pick = A => A[vi % A.length], P0 = { x: 0, y: 0, z: 0 };
+    if (kind === 'sun') {
+        const h = 1.25 + vi * 0.12, cv = tube([[0, 0, 0], [0.03, h * 0.4, -0.02], [-0.02, h * 0.8, -0.02], [0, h, 0.05]], 0.03, 0.022, '#5b9a3f');
+        [[0.24, 0.4], [0.4, 2.6], [0.55, 4.7], [0.7, 1.2]].forEach(([f, a], i) => leaf(cv.getPoint(f), a, 0.34 - i * 0.045, 0.12 - i * 0.014, [0.75, 0.25, -0.55], { w: u => Math.pow(Math.sin(Math.PI * (0.16 + 0.84 * Math.pow(u, 0.7))), 0.8), ruf: 0.01 }));
+        const M = at(cv.getPoint(1), 1.08), pc = pick([['#e58a12', '#fbbf1f', '#ffd84a'], ['#c9620f', '#f49b1b', '#ffc43a']]);
+        for (let i = 0; i < 13; i++) petal(M, i / 13 * 6.283, { len: 0.17, wid: 0.035, th: [-0.2, 0.1, 0.35], r0: 0.07, y0: -0.03, c: G, nu: 3, nv: 2 });
+        [[20, 0.215, 0.012, 0.12], [18, 0.185, 0.026, 0.38]].forEach(([n, l, y, e], k) => { for (let i = 0; i < n; i++) petal(M, (i + k * 0.5 + rnd(-0.15, 0.15)) / n * 6.283, { len: l * rnd(0.9, 1.08), wid: 0.036, th: [e, e * 0.6 + rnd(-0.1, 0.1), rnd(-0.35, 0.15)], r0: 0.105, y0: y, c: pc, cup: 0.4, rib: -0.08, nu: 5, nv: 2 }); });
+        const D = [C('#6d7a2a'), C('#3b2212'), C('#7a4a1c'), C('#e0a02a')]; surf(9, 30, (u, v) => { const g = v * Math.PI, r = 0.128 * u, b = 0.006 * (Math.sin(g * 13 + u * 21) * Math.sin(g * 13 - u * 21)); return [Math.cos(g) * r, 0.03 + 0.03 * Math.sqrt(1 - u * u * 0.96) + b, Math.sin(g) * r]; },
+            (u, v) => { const g = v * Math.PI, k = 0.82 + 0.3 * (Math.sin(g * 13 + u * 21) * Math.sin(g * 13 - u * 21) * 0.5 + 0.5); if (u < 0.35) tc.copy(D[0]).lerp(D[1], u / 0.35); else if (u < 0.75) tc.copy(D[1]).lerp(D[2], (u - 0.35) / 0.4); else tc.copy(D[2]).lerp(D[3], (u - 0.75) / 0.25); tc.multiplyScalar(k); }, M);
+    } else if (kind === 'tulip') {
+        const pc = pick([['#f2b632', '#d92c2c', '#f0604e'], ['#fff0d0', '#ee6fa5', '#ffb3d0'], ['#e6a417', '#f7c92f', '#ffe477'], ['#f4e3b8', '#7e3fae', '#b57ad6'], ['#e9f0c4', '#fdf6ee', '#ffffff']]);
+        [[0, 0.62, 0], [0.13, 0.48, 2.2]].forEach(([ox, h, a], q) => { const x = ox * Math.cos(a), z = ox * Math.sin(a), cv = tube([[x * 0.4, 0, z * 0.4], [x * 0.8 + 0.012, h * 0.5, z * 0.8], [x, h, z]], 0.017, 0.014, '#6fae52'), M = at(cv.getPoint(1), rnd(0.02, 0.14), rnd(0, 6), q ? 0.82 : 1);
+            [0, 1].forEach(k => { for (let i = 0; i < 3; i++) petal(M, (i + k * 0.5) / 3 * 6.283, { len: 0.29 - k * 0.01, wid: 0.1, th: [0, 1.35, 1.62, k ? 1.62 : 1.42], r0: k ? 0.004 : 0.012, c: pc, cup: 0.5, rib: -0.1, w: u => Math.pow(Math.sin(Math.PI * (0.13 + 0.8 * Math.pow(u, 0.85))), 0.7), tip: 0.1, nu: 8, nv: 6 }); });
+            for (let i = 0; i < 6; i++) blob(Math.cos(i) * 0.025, 0.11, Math.sin(i) * 0.025, 0.008, 0.035, '#3a2a35', M, 2, 4); });
+        const TG = ['#3f7d4a', '#5fa463', '#8cc487']; [0.4, 2.3, 4.3, 5.5].forEach((a, i) => petal(I, a, { len: 0.5 - i * 0.05, wid: 0.05, th: [1.45, 1.2, 0.75, 0.2], r0: 0.015, c: TG, cup: 0.75, rib: 0.1, nu: 8, nv: 4, w: u => Math.pow(Math.sin(Math.PI * (0.2 + 0.8 * u)), 0.8) }));
+    } else if (kind === 'rose') {
+        const pc = pick([['#6f0a1a', '#b9152c', '#dd3347'], ['#a3264f', '#ec6f98', '#ffb6cd'], ['#7d0d1c', '#c71f2e', '#e8474a'], ['#e6b98a', '#fbe3cf', '#fff7ef']]);
+        const bloom = (M, n) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), e = t * t; petal(M, i * 2.4 + rnd(-0.1, 0.1), { len: 0.125 + t * 0.085, wid: 0.045 + t * 0.075, r0: 0.004 + t * 0.012, y0: 0.012 * (1 - t), th: [1.15 - t * 1.1, 1.62 - e * 0.75, 1.75 - e * 1.55, 1.6 - e * 2.1], c: [pc[0], t < 0.35 ? pc[0] : pc[1], t < 0.35 ? pc[1] : pc[2]], cup: 0.75 - t * 0.35, ruf: 0.006 * t, rf: 5, w: wRd, tip: 0.12, nu: 6, nv: 5 }); }
+            for (let i = 0; i < 5; i++) petal(M, i / 5 * 6.283 + 0.3, { len: 0.12, wid: 0.018, th: [-0.1, -0.35, -0.7], r0: 0.01, y0: -0.005, c: G, nu: 3, nv: 2 }); blob(0, -0.015, 0, 0.022, 0.024, '#4a8a3c', M, 3, 6); };
+        const h = 0.66, cv = tube([[0, 0, 0], [0.025, h * 0.4, 0.01], [-0.015, h * 0.75, 0], [0, h, 0.03]], 0.018, 0.012, '#4f7f3a'); bloom(at(cv.getPoint(1), 0.42), 22);
+        const s2 = tube([[0.015, 0.2, 0.005], [0.09, 0.32, 0.02], [0.17, 0.42, 0.06]], 0.012, 0.009, '#5b8c40'); bloom(at(s2.getPoint(1), 0.5, 0.5, 0.62), 13);
+        const RG = ['#1f5227', '#2f7436', '#4f9648']; [[0.25, 3.4], [0.42, 1.0], [0.55, 4.6], [0.72, 2.6]].forEach(([f, a]) => { const p = cv.getPoint(f), e = { x: p.x + Math.cos(a) * 0.1, y: p.y + 0.05, z: p.z + Math.sin(a) * 0.1 }; tube([[p.x, p.y, p.z], [e.x, e.y, e.z]], 0.006, 0.004, '#4f7f3a'); [[0, 0.15], [1.15, 0.12], [-1.15, 0.12]].forEach(([d, l]) => leaf(e, a + d, l, 0.045, [0.35, 0.05, -0.4], { c: RG, w: u => Math.pow(Math.sin(Math.PI * (0.08 + 0.92 * Math.pow(u, 0.8))), 0.7), nu: 5 })); });
+    } else if (kind === 'daisy') {
+        const pc = pick([['#f3f0e4', '#ffffff', '#ffffff'], ['#fbe4ee', '#fff2f7', '#f6a9c8']]);
+        [[0, 0.56, 0, 1], [0.17, 0.44, 0.9, 0.86], [0.18, 0.38, 3.2, 0.8], [0.15, 0.48, 5.1, 0.72]].forEach(([d, h, a, s]) => { const x = d * Math.cos(a), z = d * Math.sin(a), cv = tube([[x * 0.25, 0, z * 0.25], [x * 0.6, h * 0.55, z * 0.6], [x, h, z]], 0.011, 0.008, '#6aa84a'), M = at(cv.getPoint(1), rnd(0.45, 0.8), rnd(-0.5, 0.5), s);
+            for (let i = 0; i < 21; i++) petal(M, i / 21 * 6.283 + rnd(-0.05, 0.05), { len: 0.135 * rnd(0.92, 1.06), wid: 0.021, th: [0.3, 0.1, rnd(-0.35, 0.05)], r0: 0.04, y0: (i % 2) * 0.006, c: pc, cup: 0.3, rib: -0.05, w: wRd, tip: 0.05, nu: 4, nv: 2 });
+            const a1 = C('#f0a818'), a2 = C('#ffd93b'); surf(5, 16, (u, v) => { const g = v * Math.PI, r = 0.05 * u; return [Math.cos(g) * r, 0.004 + 0.03 * Math.sqrt(1 - u * u * 0.98) + 0.003 * Math.sin(g * 8 + u * 14), Math.sin(g) * r]; }, (u, v) => tc.copy(a2).lerp(a1, u * 0.8).multiplyScalar(0.9 + 0.14 * Math.sin(v * 25 + u * 14)), M); petal(M, 0, { len: 0.001, wid: 0.001, th: [0, 0], c: G, nu: 1, nv: 1 }); });
+        for (let i = 0; i < 9; i++) leaf(P0, i * 0.7 + rnd(-0.2, 0.2), rnd(0.16, 0.24), 0.028, [rnd(0.7, 1.2), 0.5, -0.1], { nu: 4, nv: 2, w: wRd });
+    } else if (kind === 'lav') {
+        const pc = pick([['#5a3a9e', '#7d57c9', '#a98ae6'], ['#6b3f9c', '#9560c4', '#c9a0ea']]);
+        for (let q = 0; q < 7; q++) { const a = q * 2.4, d = q ? 0.05 + q * 0.021 : 0, h = 0.86 - q * 0.035 + rnd(-0.05, 0.05), x = Math.cos(a) * d, z = Math.sin(a) * d, cv = tube([[x * 0.3, 0, z * 0.3], [x * 0.8, h * 0.5, z * 0.8], [x * 1.45, h, z * 1.45]], 0.008, 0.005, '#7fa36a');
+            for (let j = 0; j < 7; j++) { const f = 0.62 + j * 0.062, p = cv.getPoint(Math.min(1, f)), n = j > 5 ? 3 : 5, r = 0.026 * (1 - Math.max(0, j - 2) * 0.13); for (let i = 0; i < n; i++) { const g = i / n * 6.283 + j * 0.6; blob(p.x + Math.cos(g) * r, p.y + rnd(-0.006, 0.006), p.z + Math.sin(g) * r, 0.0175, 0.028, pc[(i + j) % 3], I, 2, 4); } } }
+        const LG = ['#5f7f5c', '#86a57c', '#a9c49a']; for (let i = 0; i < 16; i++) leaf(P0, i * 2.4, rnd(0.2, 0.34), 0.011, [rnd(0.9, 1.35), 1, 0.7], { c: LG, nu: 3, nv: 2 });
+    } else {
+        const pc = pick([['#6e0720', '#e0203c', '#ff5a5f'], ['#a30f45', '#f55f94', '#ffa9c6'], ['#b3202a', '#ff8a3d', '#ffc164']]);
+        const h = 0.6, cv = tube([[0, 0, 0], [0.03, h * 0.45, -0.02], [0, h, 0.06]], 0.019, 0.013, '#6b7f45'), M = at(cv.getPoint(1), 0.95);
+        for (let i = 0; i < 5; i++) petal(M, i / 5 * 6.283 + 0.3, { len: 0.25, wid: 0.135, th: [1.0, 0.55, 0.15, -0.35], r0: 0.008, c: pc, cup: -0.1, ruf: 0.02, rf: 8, tw: 0.16, w: wRd, tip: 0.14, rib: -0.06, nu: 8, nv: 8 });
+        const st = tube([[0, 0, 0], [0.005, 0.12, 0], [0.02, 0.25, -0.02]], 0.009, 0.005, '#ffd0c4', M); for (let i = 0; i < 20; i++) { const p = st.getPoint(0.55 + (i / 20) * 0.42), g = i * 2.4; blob(p.x + Math.cos(g) * 0.02, p.y, p.z + Math.sin(g) * 0.02, 0.007, 0.007, '#ffd23f', M, 2, 4); } { const p = st.getPoint(1); for (let i = 0; i < 5; i++) blob(p.x + Math.cos(i * 1.257) * 0.013, p.y + 0.012, p.z + Math.sin(i * 1.257) * 0.013, 0.007, 0.007, '#c4162f', M, 2, 4); }
+        const b2 = tube([[0.02, 0.26, -0.01], [-0.08, 0.4, 0.02], [-0.13, 0.52, 0.05]], 0.011, 0.008, '#6b8a45'), B = at(b2.getPoint(1), 0.2); blob(0, 0.045, 0, 0.026, 0.06, pc[1], B, 5, 8); for (let i = 0; i < 5; i++) petal(B, i * 1.257, { len: 0.07, wid: 0.016, th: [0.6, 1.45, 1.5], r0: 0.006, c: G, nu: 3, nv: 2 });   // ดอกตูม
+        const HG = ['#1f5a2a', '#2f7d38', '#57a04c']; [[0.18, 0.3], [0.32, 2.5], [0.45, 4.6], [0.6, 1.4], [0.74, 3.6], [0.86, 5.6]].forEach(([f, a], i) => leaf(cv.getPoint(f), a, 0.24 - i * 0.015, 0.075 - i * 0.004, [0.65, 0.15, -0.55], { c: HG, ruf: 0.008, rf: 9, w: u => Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * Math.pow(u, 0.72))), 0.75) }));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-const gDummy = new THREE.Object3D(), gCol = new THREE.Color();
-function gSetPart(pt, g) {
-    const m = GARDEN.im[pt[0]], i = pt.i, s = Math.max(0.001, g), Y = 0.36;
-    if (pt[0] === 'stem') { gDummy.position.set(pt[1], Y + (pt[2] - Y) * s, pt[3]); gDummy.scale.set(1, pt[5] * s, 1); }
-    else { gDummy.position.set(pt[1], Y + (pt[2] - Y) * s, pt[3]); gDummy.scale.set(pt[4] * s, pt[5] * s, pt[6] * s); }
-    gDummy.rotation.set(pt[8], pt[9] || 0, 0, 'YXZ'); gDummy.updateMatrix(); m.setMatrixAt(i, gDummy.matrix);
+function soilTex() {   // ดินร่วน: ก้อนดิน เศษใบไม้
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R = (a, b) => a + Math.random() * (b - a); g.fillStyle = '#7c5139'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) { const x = R(0, 512), y = R(0, 512), r = i < 500 ? R(5, 12) : R(1.2, 4.5); g.fillStyle = 'rgba(52,30,20,.42)'; g.beginPath(); g.ellipse(x + r * 0.2, y + r * 0.35, r, r * 0.8, R(0, 3), 0, 7); g.fill(); g.fillStyle = ['#8a5c42', '#946649', '#744a34', '#a07355'][i % 4]; g.beginPath(); g.ellipse(x, y, r * 0.9, r * 0.7, R(0, 3), 0, 7); g.fill(); }
+    for (let i = 0; i < 70; i++) { g.strokeStyle = i % 2 ? 'rgba(196,160,112,.75)' : 'rgba(110,140,70,.7)'; g.lineWidth = R(1, 2.4); const x = R(0, 512), y = R(0, 512), a = R(0, 6.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function floraMat() {   // วัสดุเดียวกับฉาก + ไหวตามลม (คำนวณบนการ์ดจอ)
+    if (FLORA.mat) return FLORA.mat; const m = softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), base = m.onBeforeCompile;
+    m.onBeforeCompile = sh => { base(sh); sh.uniforms.uT = FLORA.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 ip = instanceMatrix[3].xyz; float sw = position.y * position.y; transformed.x += (sin(uT * 1.3 + ip.x * 0.7 + ip.z * 0.5) * 0.035 + sin(uT * 2.9 + ip.x * 3.0) * 0.01) * sw; transformed.z += cos(uT * 1.1 + ip.z * 0.8) * 0.022 * sw; }`); };
+    m.customProgramCacheKey = () => 'soft-flora'; WORLD.update.push(t => { FLORA.uT.value = t; }); return FLORA.mat = m;
+}
+function floraMesh(id, need) {   // ชุดวาดของชนิด+สีนั้น (ขยายความจุเองเมื่อดอกเยอะขึ้น)
+    let m = FLORA.im[id]; if (m && m.userData.cap >= need) return m; const [k, v, lo] = id.split(':'), cap = Math.max(32, need * 2), geo = m ? m.geometry : floraGeo(k, +v, !!lo); if (m) { scene.remove(m); m.dispose(); }
+    m = new THREE.InstancedMesh(geo, floraMat(), cap); m.frustumCulled = false; m.userData.cap = cap; m.count = 0; scene.add(m); return FLORA.im[id] = m;
+}
+const floraId = (kind, hs) => { const k = FLORA.VAR[kind] ? kind : 'hib'; return k + ':' + ((hs >>> 14) % FLORA.VAR[k]); };
+const gDummy = new THREE.Object3D();
+function gSetFl(f, g) { const s = Math.max(0.001, g) * f.s; gDummy.position.set(f.x, 0.36, f.z); gDummy.scale.setScalar(s); gDummy.rotation.set(0, f.ry, 0); gDummy.updateMatrix(); f.m.setMatrixAt(f.i, gDummy.matrix); }
+function floraDraw() {   // จัดดอกไม้ลงชุดวาด: ใกล้กล้อง = ละเอียด · ไกล = แบบเบา
+    const by = {}, now = performance.now(), c = camera.position; FLORA.cam.copy(c); GARDEN.growing = [];
+    FLORA.all.forEach(f => { const id = f.id + (Math.hypot(f.x - c.x, f.z - c.z, c.y) > 13 ? ':lo' : ''); (by[id] = by[id] || []).push(f); }); Object.entries(FLORA.im).forEach(([id, m]) => { if (!by[id]) m.count = 0; });
+    Object.entries(by).forEach(([id, L]) => { const m = floraMesh(id, L.length); m.count = L.length; L.forEach((f, i) => { f.m = m; f.i = i; gSetFl(f, f.born ? growF(now - f.born) : 1); if (f.born && now - f.born < 1450) GARDEN.growing.push(f); }); m.instanceMatrix.needsUpdate = true; });
 }
 const growF = ms => { const u = Math.min(1, Math.max(0, ms / 1400)), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
 // ขนาดตารางปลูกในแปลง (คอลัมน์ × แถว): ปกติ 6×4 = 24 ต้น ถ้ามากกว่านั้นตารางถี่ขึ้น
-const G_OWN_MAX = 24, G_CO_MAX = 12, G_THK_MAX = 24, G_CAP = { stem: 2400, ball: 12000, disc: 4000 };
+const G_OWN_MAX = 24, G_CO_MAX = 12, G_THK_MAX = 24, G_DECO = [];
 const gGrid = n => n <= 24 ? [6, 4] : n <= 40 ? [8, 5] : [10, 6];
 function renderGarden() {
     if (!LOUNGE || !WORLD.plots) return;
     if (!GARDEN.im) {
-        const mk = (geo, cap) => { const m = new THREE.InstancedMesh(geo, softMat({ color: 0xffffff }), cap); m.count = 0; m.frustumCulled = false; m.setColorAt(0, gCol.setHex(0xffffff)); scene.add(m); return m; };
-        GARDEN.im = { stem: mk(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), G_CAP.stem), ball: mk(new THREE.IcosahedronGeometry(1, 1), G_CAP.ball), disc: mk(new THREE.CylinderGeometry(1, 1, 1, 14), G_CAP.disc) };
+        GARDEN.im = 1;
         WORLD.update.push(() => {
-            if (GARDEN.growing.length) { const now = performance.now(); GARDEN.growing = GARDEN.growing.filter(G => { const g = growF(now - G.born); G.parts.forEach(pt => gSetPart(pt, g)); return now - G.born < 1450; }); Object.values(GARDEN.im).forEach(m => m.instanceMatrix.needsUpdate = true); }
+            if (camera.position.distanceToSquared(FLORA.cam) > 4) floraDraw();
+            if (GARDEN.growing.length) { const now = performance.now(); GARDEN.growing = GARDEN.growing.filter(f => { gSetFl(f, growF(now - f.born)); f.m.instanceMatrix.needsUpdate = true; return now - f.born < 1450; }); }
             const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) GARDEN.cam = null; }
         });
     }
     const byKey = {}, coFl = {}; GARDEN.thanks.forEach(t => { if (t.co) { if (t.plot) (coFl[t.plot] = coFl[t.plot] || []).push(t); } else if (t.to) (byKey[t.to] = byKey[t.to] || []).push(t); });
-    const cnt = { stem: 0, ball: 0, disc: 0 }, cap = G_CAP, now = performance.now(); GARDEN.growing = [];
+    const all = G_DECO.slice();
     WORLD.plots.forEach(P => {
         const rec = GARDEN.plots[P.id], key = plotKey(rec), list = key ? (byKey[key] || []) : [], mine = isMine(rec);
         const co = coOf(rec), nc = Object.keys(co).length, sig = rec ? [rec.name, list.length, mine, nc].join('|') : '-'; if (sig !== P.sig) { P.sig = sig; drawSign(P, rec, list.length, mine, nc); }
@@ -786,13 +844,10 @@ function renderGarden() {
         items.forEach((f, slot) => {
             const hs = gHash(f.key), col = slot % GC, row = Math.floor(slot / GC);
             const [x, z] = plotW(P, -P.w / 2 + 0.42 + col * (P.w - 0.84) / (GC - 1) + (((hs >>> 4) & 15) / 15 - 0.5) * 0.22 * jit, -P.d / 2 + 0.4 + row * (P.d - 0.8) / (GR - 1) + (((hs >>> 8) & 15) / 15 - 0.5) * 0.2 * jit);
-            const parts = flowerParts(f.kind, x, z, hs); parts.forEach(pt => pt[9] = P.ry); const born = GARDEN.grow.get(f.key), g = born ? growF(now - born) : 1;
-            if (parts.some(pt => cnt[pt[0]] >= cap[pt[0]])) return;
-            parts.forEach(pt => { pt.i = cnt[pt[0]]++; gSetPart(pt, g); GARDEN.im[pt[0]].setColorAt(pt.i, gCol.setHex(pt[7])); });
-            if (born && now - born < 1450) GARDEN.growing.push({ parts, born });
+            all.push({ id: floraId(f.kind, hs), x, z, ry: P.ry + (((hs >>> 20) & 31) / 31 - 0.5) * 1.3, s: (jit < 1 ? 0.84 : 1) * (0.9 + ((hs >>> 25) & 31) / 31 * 0.28), born: GARDEN.grow.get(f.key) || 0 });
         });
     });
-    Object.entries(GARDEN.im).forEach(([k, m]) => { m.count = cnt[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    FLORA.all = all; floraDraw();
 }
 let gRT = 0; const gardenSoon = () => { clearTimeout(gRT); gRT = setTimeout(renderGarden, 40); };
 function onPlots(v) { GARDEN.plots = v || {}; gardenSoon();
