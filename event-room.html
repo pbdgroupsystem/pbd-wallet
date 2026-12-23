@@ -148,6 +148,7 @@
         #pick .card > * { flex: none; }
         #looks { flex: 0 1 auto !important; min-height: 0; overflow-y: auto; margin-bottom: 12px; padding: 0 3px; }
         #looks .sw { padding: 3px 0; margin-bottom: 8px; }
+        #lkPet { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; } #lkPet button { flex: none; min-width: 62px; border: 1px solid var(--bd); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 14px; padding: 7px 6px; font: 400 13px Kanit, sans-serif; } #lkPet b { display: block; font-size: 24px; line-height: 1.25; } #lkPet button.on { border-color: var(--acc); background: rgba(251, 191, 36, .18); color: var(--acc); font-weight: 600; } #petNmBox { display: none; gap: 10px; align-items: center; margin: 2px 0 12px; font-size: 14px; } #petNmBox input { flex: 1; min-width: 0; border: 1px solid var(--bd); background: rgba(255, 255, 255, .1); color: #fff; border-radius: 12px; padding: 10px 12px; font: 400 16px Kanit, sans-serif; } #petNmBox input::placeholder { color: rgba(255, 255, 255, .5); } #fmenu button i { font-style: normal; }
         .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .chips button { border: 1px solid var(--bd); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 12px; padding: 9px 12px; font-size: 14px; }
         .chips button.on { border-color: var(--acc); background: rgba(251, 191, 36, .18); color: var(--acc); font-weight: 600; }
@@ -217,6 +218,7 @@
             <div id="looks">
                 <div class="seg" id="thaiSeg" style="display:none;margin-top:0"><button id="dressN" onclick="pickThai(0)">👕 ชุดปกติ</button><button id="dressT" onclick="pickThai(1)">🙏 ชุดไทย</button></div>
                 <div class="seg" id="xmSeg" style="display:none;margin-top:0"><button id="dressX" onclick="pickXm(1)">🎄 ชุดคริสต์มาส</button><button id="dressXN" onclick="pickXm(0)">👕 ชุดปกติ</button></div>
+                <div id="petBox" style="display:none"><div class="lbl">🐾 คู่หูนักษัตร <small style="opacity:.7">เดินตามคุณในเมือง</small></div><div id="lkPet"></div><label id="petNmBox"><span>ชื่อคู่หู</span><input id="petNm" maxlength="12" autocomplete="off"></label></div>
                 <div id="outfitBox"><div class="lbl">ชุด</div><div class="chips" id="lkOutfit"></div></div>
                 <div id="colorBox"><div class="lbl">สีชุด</div><div class="sw" id="swatch"></div></div>
                 <div id="hairBox"><div class="lbl">ทรงผม</div><div class="chips" id="lkHair"></div></div>
@@ -2447,7 +2449,7 @@ const fade = fn => { const f = $('hfade'); f.classList.add('on'); setTimeout(() 
 function homeIn(id) { if (HOME.on || HOME.busy) return; HOME.busy = 1; HOME.sx = NET.me.x; HOME.sz = NET.me.z; fade(() => { HOME.busy = 0; const H = houseAt(id); if (!H || NET.me.home !== id) { if (NET.me.home) NET.set({ home: null }); return; }
     const own = ownOf(CITY.lots[H.L.id])[H.o.key]; roomFree(); buildRoom(H.k, String((own && own.n) || NET.me.name).slice(0, 14)); HOME.id = id; HOME.on = true; HOME.out = false; HOME.first = true; HOME.px = RDX; HOME.pz = -RD / 2 - 0.1; HOME.tx = 1.9; HOME.tz = -0.3; HOME.dr = 1; HOME.dt = performance.now() + 900;
     if (!HOME.cam) { HOME.cam = new THREE.PerspectiveCamera(46, 1, 0.3, 200); HOME.ctl = new OrbitControls(HOME.cam, renderer.domElement); Object.assign(HOME.ctl, { enableDamping: true, enablePan: false, minDistance: 5, minPolarAngle: 0.15, maxPolarAngle: 1.42 }); } const p = camMode === 'p'; HOME.cam.fov = p ? 56 : 42; const asp = innerWidth / innerHeight, D = Math.max(12, 6.7 / Math.tan(HOME.cam.fov * Math.PI / 360) / Math.min(1.25, asp * (p ? 1.15 : 0.9))); HOME.ctl.maxDistance = D * 1.5; HOME.ctl.target.set(0, 0.7, p ? 0.2 : -0.2); HOME.cam.position.set(0, 0.7 + D * 0.62, D * 0.78); controls.enabled = false; HOME.ctl.enabled = true; HOME.ctl.update(); goHide(); closeFriendMenu(); CITY.fol = false; homeSnd(0); renderActions(); toast('🏠 ยินดีต้อนรับกลับบ้าน'); }); }
-function roomFree() { if (!HOME.sc) return; const a = avatars.get(NET.uid); if (a && a.parent === HOME.sc) scene.add(a); HOME.sc.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== GLOW) o.material.map.dispose(); o.material.dispose(); } }); HOME.sc = null; }
+function roomFree() { if (!HOME.sc) return; const a = avatars.get(NET.uid); if (a && a.parent === HOME.sc) scene.add(a); const pt = PET.m.get(NET.uid); if (pt && pt.g.parent === HOME.sc) { pt.g.removeFromParent(); pt.hid = 1; } HOME.sc.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== GLOW) o.material.map.dispose(); o.material.dispose(); } }); HOME.sc = null; }
 window.homeExit = () => { if (!HOME.on || HOME.out) return; HOME.rt = HOME.stk = 0; HOME.out = true; HOME.first = false; HOME.dt = performance.now() + 60000; HOME.sd = 0; const a = avatars.get(NET.uid), [x, z] = [RDX, -RD / 2 - 0.15]; if (a && (a.position.x < 2.4 || a.position.z > -2) && !HOME.via) { HOME.out = false; HOME.via = 1; [HOME.tx, HOME.tz] = roomSpot(RDX, -2.3); return; } HOME.via = 0; HOME.tx = x; HOME.tz = z; };
 function homeOut(now) { if (!HOME.on || HOME.busy) return; HOME.busy = 1; HOME.via = 0; fade(() => { HOME.busy = 0; HOME.on = false; HOME.out = false; roomFree(); HOME.ctl.enabled = false; controls.enabled = true; const a = avatars.get(NET.uid), H = houseAt(HOME.id); if (H && !now) { const p = camMode === 'p', c = H.w(0, 2.4), b = H.w(p ? 3 : 5, p ? 17 : 14); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt: new THREE.Vector3(c[0], 1.4, c[1]), tp: new THREE.Vector3(b[0], p ? 9 : 7, b[1]), t0: performance.now() - 5000 }; CITY.hold = NET.me.x + ',' + NET.me.z; GARDEN.focused = true; } else if (GARDEN.cam) GARDEN.cam.t0 = performance.now() - 5000; if (a && !H) { a.position.set(NET.me.x, 0, NET.me.z); } NET.set({ home: null }); renderActions(); }); }
 function homeUpd(t, dt) {
@@ -3477,7 +3479,7 @@ const NET = {
     demoJoin(me) {
         this.ds = { krathong: 37, wian: 12, snowman: 18, ornament: 42, flower: 24 }; onStats(this.ds); const P = {}; P[this.uid] = me; this.P = P;
         const names = ['ปาล์ม', 'อู๋', 'แวว', 'หนึ่ง', 'มอส', 'ตอง', 'เอก', 'นก', 'โอม'], lines = XF ? ['Merry Christmas ทุกคน 🎄', 'ตุ๊กตาหิมะใครน่ารักสุด ⛄', 'หนาวจัง ❄️', 'ขอให้ปีหน้ายอดปังๆ 🎁', 'มาช่วยกันปั้นเยอะๆ', 'ซานต้ามาแล้ว 🎅'] : LOUNGE ? ['สวัสดีครับทุกคน 👋', 'วันนี้ยอดเป็นไงบ้าง', 'กินข้าวยังจ้า', 'สู้ๆ นะทีม 💪', 'ใครอยู่สาขาไหนบ้าง', 'เย็นนี้ฝนตกไหมนะ', '555 น่ารักมาก'] : TYPE === 'wian' ? ['สาธุ 🙏', 'อนุโมทนาบุญด้วยครับ 🙏', 'จุดธูปเทียนแล้ว เวียนกันเลย 🕯️', 'ขอให้ทุกคนสุขภาพแข็งแรง', 'ถวายดอกบัวแล้ว 🪷', 'ทีม SD มาเวียนเทียนครบ!'] : ['สุขสันต์วันลอยกระทงครับ 🪷', 'ขอให้ยอดขายปังๆ', 'สวยมากเลย ✨', 'สาธุ 🙏', 'ปีนี้ขอให้สุขภาพแข็งแรง', 'ลอยแล้วววว', 'ทีม SD มาครบ!'];
-        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: CNR ? CCOL[i % 8] : NYR ? NCOL[i % 8] : XF && i % 3 ? XCOL[i % 5] : COLORS[i % COLORS.length], santa: XF && i % 3 > 0, lk: [CNR && i % 5 ? 'cny' : NYR && i % 4 ? 'party' : XF && i % 3 ? 'xmas' : CHIBI.OUTFITS[i % 3][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 4 : 6)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '' }; });
+        names.forEach((n, i) => { const id = 'bot' + i, s = this.spawn(); P[id] = { name: n, sex: i % 2 ? 'm' : 'f', color: CNR ? CCOL[i % 8] : NYR ? NCOL[i % 8] : XF && i % 3 ? XCOL[i % 5] : COLORS[i % COLORS.length], santa: XF && i % 3 > 0, lk: [CNR && i % 5 ? 'cny' : NYR && i % 4 ? 'party' : XF && i % 3 ? 'xmas' : CHIBI.OUTFITS[i % 3][0], CHIBI.HAIRSTY[i % 2 ? 'm' : 'f'][(i >> 1) % (i % 2 ? 4 : 6)][0], i % 5, i % 5, i % 3].join('.'), x: s[0], z: s[1], wian: TYPE === 'wian' && i % 3 === 0 ? this.now() - i * 7000 : 0, fl: i % 2 ? 'dao' : 'bua', ic: 1, cl: 1, thai: i % 4 ? 1 : 0, at: TYPE === 'wian' && i === 4 ? 'b' : '', pet: LOUNGE && i % 4 !== 3 ? PETL[(i * 5 + 2) % 12][0] : '', pn: '' }; });
         if (TYPE === 'wian') for (let i = 0; i < 24; i++) addOffering('o' + i, { kind: i % 3 ? 'dao' : 'bua' });
         if (LOUNGE) gardenDemo(names);
         syncPeers(Object.assign({}, P));
@@ -3634,6 +3636,82 @@ window.floatKrathong = () => {
     }, Math.max(700, dist / 2.4 * 1000 + 400));
 };
 
+// ===================== คู่หู 12 นักษัตร: เลือกได้ 1 ตัว ตั้งชื่อเอง · เดินตามเจ้าของ เข้าบ้านด้วย · แตะเพื่อลูบหัว/ให้อาหาร (เพื่อนทุกคนเห็น) =====================
+const PETL = [['rat', '🐭', 'หนู', 'ชีสจัง', '🧀'], ['ox', '🐮', 'วัว', 'นมสด', '🌾'], ['tiger', '🐯', 'เสือ', 'ส้มซ่า', '🍖'], ['rabbit', '🐰', 'กระต่าย', 'โมจิ', '🥕'], ['dragon', '🐲', 'มังกร', 'หยกน้อย', '🍑'], ['snake', '🐍', 'งูเล็ก', 'คุกกี้', '🥚'], ['horse', '🐴', 'ม้า', 'สายรุ้ง', '🍎'], ['goat', '🐑', 'แพะ', 'ปุยเมฆ', '🌿'], ['monkey', '🐵', 'ลิง', 'โกโก้', '🍌'], ['rooster', '🐔', 'ไก่', 'อรุณ', '🌽'], ['dog', '🐶', 'สุนัข', 'ขนมปัง', '🦴'], ['pig', '🐷', 'หมู', 'พีชชี่', '🍉']];
+const petOf = k => PETL.find(p => p[0] === k), petNm = (k, n) => { const s = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 12); return s || (petOf(k) || [])[3] || ''; };
+const myPet = () => LOUNGE && petOf(LOOK.pet) ? { pet: LOOK.pet, pn: petNm(LOOK.pet, (LOOK.pn || {})[LOOK.pet]) } : { pet: '', pn: '' };
+const PET = { m: new Map(), kit: null, ld: null, S: 0.62, seen: new Map(), fx: [], uid: '', last: 0, sh: null };
+function petLoad() {   // โหลดโมเดลเมื่อมีคนใช้จริงเท่านั้น
+    return PET.ld || (PET.ld = import('./pets.js?v=7').then(M => { const mob = Math.min(innerWidth, innerHeight) < 700; PET.kit = { hi: M.petKit(THREE, softMat, { q: 0.5, shells: mob ? 8 : 12 }), lo: M.petKit(THREE, softMat, { q: 0.34, shells: 0 }) }; return PET.kit; }).catch(e => { console.warn('pets', e); PET.ld = null; PET.no = performance.now() + 20000; }));
+}
+function petFree(o) { o.g.removeFromParent(); o.g.traverse(q => { if (q.parent && q.parent.name === 'coil') q.geometry.dispose(); }); o.tag.material.map.dispose(); o.tag.material.dispose(); }
+function petMake(uid, k, n) {
+    const g = new THREE.Group(), v = new THREE.Group(); g.add(v); v.scale.setScalar(PET.S); g.userData.dyn = 1;
+    const sh = new THREE.Mesh(PET.sg = PET.sg || new THREE.CircleGeometry(0.5, 24), PET.sh = PET.sh || new THREE.MeshBasicMaterial({ map: glowTex('rgba(40,24,30,.5)', 'rgba(40,24,30,0)'), transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; v.add(sh);
+    const tag = label(n, uid === NET.uid); tag.scale.multiplyScalar(0.78); tag.position.y = 1.12; g.add(tag);
+    return { g, v, tag, k, n, sh, mv: 0, go: 0, ry: 0, act: null, pop: 0 };
+}
+function petSet(o, hi) { const q = hi ? 'hi' : 'lo'; if (o.q === q) return; if (!o[q]) { o[q] = PET.kit[q].make(o.k); o.v.add(o[q]); } if (o.hi) o.hi.visible = hi; if (o.lo) o.lo.visible = !hi; o.q = q; }
+function petsUpd(t, dt) {
+    if (!LOUNGE) return; const cam = HOME.on ? HOME.cam : camera, now = NET.now();
+    PET.m.forEach((o, uid) => { const a = avatars.get(uid), p = a && a.userData.p; if (!a || !p || p.pet !== o.k || petNm(o.k, p.pn) !== o.n) { petFree(o); PET.m.delete(uid); } });
+    const L = []; avatars.forEach((a, uid) => {
+        const p = a.userData.p; if (!p || !petOf(p.pet)) return; if (!PET.kit) { if (!(PET.no > performance.now())) petLoad(); return; }
+        let o = PET.m.get(uid); if (!o) { o = petMake(uid, p.pet, petNm(p.pet, p.pn)); PET.m.set(uid, o); }
+        const home = a.parent === HOME.sc && HOME.on, G = o.g, vis = a.visible && !a.userData.leaving; if (!vis) { G.visible = false; o.hid = 1; return; }
+        // จุดยืนข้างเจ้าของ: เดินอยู่ = ตามหลังเฉียงๆ · หยุด = มายืนข้างๆ
+        const s = a.userData.petSide || (a.userData.petSide = hash(uid) % 2 ? 1 : -1), sit = p.sit != null, r = a.rotation.y, ox = s * (sit ? 0.95 : 0.85), oz = sit ? 0.75 : 0.12; let tx = a.position.x + Math.cos(r) * ox + Math.sin(r) * oz, tz = a.position.z - Math.sin(r) * ox + Math.cos(r) * oz; if (home) [tx, tz] = roomSpot(tx, tz); else { const key = Math.round(tx * 8) + ',' + Math.round(tz * 8); if (o.wk !== key) { o.wk = key; o.ws = walkSpot(tx, tz); } [tx, tz] = o.ws; }
+        const owner = Math.hypot(a.position.x - (o.ax ?? a.position.x), a.position.z - (o.az ?? a.position.z)) / Math.max(dt, 0.001); o.ax = a.position.x; o.az = a.position.z; const walk = owner > 0.4; if (walk && !home) { const b = 1.05; tx = a.position.x - Math.sin(r) * b + Math.cos(r) * s * 0.35; tz = a.position.z - Math.cos(r) * b - Math.sin(r) * s * 0.35; }
+        const par = home ? HOME.sc : scene, far = Math.hypot(tx - G.position.x, tz - G.position.z); if (G.parent !== par || o.hid || far > 9) { par.add(G); G.position.set(tx, 0, tz); o.ry = r; o.hid = 0; o.pop = 0; o.go = 0; }
+        G.visible = true; o.pop = Math.min(1, o.pop + dt * 3); G.scale.setScalar(easeBack(o.pop) * Math.min(1, a.scale.x || 1));
+        const dx = tx - G.position.x, dz = tz - G.position.z, d = Math.hypot(dx, dz), act = o.act && now - o.act.t < 3600 ? o.act : (o.act = null); if (d > (walk ? 0.15 : 0.55)) o.go = 1; else if (d < 0.06) o.go = 0; let sp = 0;
+        if (o.go && !act || d > 2.5) { sp = Math.min(Math.max(d * 2.6, 0.9), walk ? 4 : 2.6, d / Math.max(dt, 0.001)); G.position.x += dx / d * sp * dt; G.position.z += dz / d * sp * dt; o.ry = lerpAng(o.ry, Math.atan2(dx, dz), dt * 9); } else o.ry = lerpAng(o.ry, act && avatars.get(act.by) && act.by !== uid ? Math.atan2(avatars.get(act.by).position.x - G.position.x, avatars.get(act.by).position.z - G.position.z) : r, dt * 4);
+        G.position.y = lerpN(G.position.y, a.position.y > 0.05 && a.userData.hs ? a.position.y : 0, dt * 8); o.v.rotation.y = o.ry; o.mv += ((sp > 0.25 ? Math.min(1, sp / 1.3) : 0) - o.mv) * Math.min(1, dt * 8); o.d = cam.position.distanceTo(G.position); L.push(o); o.uid = uid;
+    });
+    L.sort((a, b) => (b.uid === NET.uid) - (a.uid === NET.uid) || a.d - b.d); const cap = Math.min(innerWidth, innerHeight) < 700 ? 3 : 6; let nb = 0;
+    L.forEach((o, i) => { const hi = i < cap && o.d < (o.q === 'hi' ? 27 : 24); if (!o.q || o.q !== (hi ? 'hi' : 'lo')) { if (nb++ > 1 && o.q) return; petSet(o, hi); } const q = o[o.q], u = q.userData, e = o.act ? (now - o.act.t) / 1000 : 9; u.joy = o.act ? (o.act.k === 'feed' ? (e > 1.7 ? 1 : 0) : 1) * Math.min(1, (3.6 - e) * 2) : 0; u.nod = o.act && o.act.k === 'feed' && e < 1.7 ? 1 : 0; if (o.d < 75) u.update(t, o.mv, dt); o.g.visible = o.d < 110; o.tag.visible = o.d < (o.uid === NET.uid ? 30 : 17); o.sh.scale.setScalar(o.k === 'snake' ? 1.5 : 1.25); });
+    petActs(now); petFxUpd(dt);
+}
+const lerpN = (a, b, k) => a + (b - a) * Math.min(1, k);
+// ---- ลูบหัว / ให้อาหาร: ฝากไว้ในสถานะของคนที่ทำ (pa = เวลา|แบบ|เจ้าของคู่หู) ทุกเครื่องจึงเห็นพร้อมกัน ----
+function petActs(now) {
+    avatars.forEach((a, by) => { const s = a.userData.p && a.userData.p.pa; if (!s || PET.seen.get(by) === s) return; PET.seen.set(by, s); const [t, k, uid] = String(s).split('|'), o = PET.m.get(uid); if (!o || now - t > 4000) return; petDo(o, k, by);
+        if (uid === NET.uid && by !== uid) toast((k === 'feed' ? petOf(o.k)[4] : '💗') + ' ' + (a.userData.p.name || 'เพื่อน') + (k === 'feed' ? ' ให้อาหาร' : ' ลูบหัว') + o.n + 'ของคุณ'); });
+}
+function petEmo(ch) { const E = PET.em = PET.em || {}; if (!E[ch]) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); if (ch === '♥') { g.fillStyle = '#ff5f8f'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(48, 82); g.bezierCurveTo(4, 52, 10, 14, 34, 16); g.quadraticCurveTo(45, 18, 48, 30); g.quadraticCurveTo(51, 18, 62, 16); g.bezierCurveTo(86, 14, 92, 52, 48, 82); g.stroke(); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(32, 32, 8, 5, -0.7, 0, 7); g.fill(); } else { g.font = '74px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 48, 53); } E[ch] = new THREE.CanvasTexture(c); E[ch].colorSpace = THREE.SRGBColorSpace; } return E[ch]; }
+function petSpr(o, ch, s) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: petEmo(ch), transparent: true, depthWrite: false, fog: false })); m.renderOrder = 702; m.scale.setScalar(s); o.g.add(m); return m; }
+function petDo(o, k, by) {
+    o.act = { k, by, t: NET.now() }; const T0 = k === 'feed' ? 1.7 : 0.1; if (k === 'feed') PET.fx.push({ o, m: petSpr(o, petOf(o.k)[4], 0.42), age: 0, life: 1.8, f: 1 });
+    for (let i = 0; i < 7; i++) PET.fx.push({ o, m: null, age: -(T0 + i * 0.24), life: 1.7, x: (Math.random() - 0.5) * 0.7, w: Math.random() * 6, s: 0.2 + Math.random() * 0.14 });
+}
+function petFxUpd(dt) {
+    for (let i = PET.fx.length - 1; i >= 0; i--) { const f = PET.fx[i]; f.age += dt; if (f.age < 0) continue; const u = f.age / f.life; if (u >= 1 || !f.o.g.parent) { if (f.m) { f.m.removeFromParent(); f.m.material.dispose(); } PET.fx.splice(i, 1); continue; }
+        if (f.f) { const a = f.o.ry; f.m.position.set(Math.sin(a) * 0.5, 0.36 + Math.abs(Math.sin(f.age * 9)) * 0.03, Math.cos(a) * 0.5); f.m.scale.setScalar(0.42 * Math.max(0.12, 1 - Math.floor(u * 4) / 4)); continue; }
+        if (!f.m) f.m = petSpr(f.o, '♥', f.s); f.m.position.set(f.x + Math.sin(f.age * 4 + f.w) * 0.08, 0.8 + u * 1.1, 0.12); f.m.scale.setScalar(f.s * Math.min(1, u * 6)); f.m.material.opacity = Math.min(1, (1 - u) * 2.2); }
+}
+function petRay(maxD) {   // คู่หูที่ถูกแตะ (ใกล้กล้องที่สุด)
+    let b = null, bd = maxD; const c = new THREE.Vector3(); PET.m.forEach((o, uid) => { if (!o.g.visible || !o.g.parent || (HOME.on !== (o.g.parent === HOME.sc))) return; c.copy(o.g.position); c.y += 0.45; const d = c.distanceTo(ray.ray.origin), R = Math.max(0.46, d * 0.017); if (d - 0.5 < bd && ray.ray.distanceSqToPoint(c) < R * R) { b = uid; bd = d; } }); return b;
+}
+function petMenu(uid, cx, cy) {
+    const o = PET.m.get(uid), p = peersCache[uid]; if (!o || !p) return; PET.uid = uid; const m = $('fmenu'), P = petOf(o.k), me = uid === NET.uid;
+    m.innerHTML = `<h3>${P[1]} ${esc(o.n)}<small style="font-weight:400;opacity:.75"> · ${me ? 'คู่หูของคุณ' : 'ของ ' + esc(p.name)}</small></h3>
+        <button onclick="petAct('pat')"><i>💗</i>ลูบหัว</button>
+        <button onclick="petAct('feed')"><i>${P[4]}</i>ให้อาหาร</button>${me ? `
+        <button onclick="petEdit()"><i>✏️</i>เปลี่ยนคู่หู / ตั้งชื่อ</button>` : ''}`;
+    m.classList.add('on'); const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px'; m.style.top = Math.max(60, Math.min(innerHeight - h - 8, cy - h - 16)) + 'px';
+}
+window.petAct = k => { const uid = PET.uid, o = PET.m.get(uid); closeFriendMenu(); if (!o || !NET.me) return; if (Date.now() - PET.last < 1500) return; PET.last = Date.now(); NET.set({ pa: NET.now() + '|' + k + '|' + uid }); sparkle(); };
+window.petEdit = () => { closeFriendMenu(); openPick(); setTimeout(() => $('petBox').scrollIntoView({ block: 'start' }), 60); };
+// ---- หน้าเลือกตัวละคร ----
+function petPick() {
+    if (!LOUNGE) return; const P = petOf(LOOK.pet); $('petBox').style.display = ''; $('lkPet').innerHTML = [['', '🚫', 'ไม่มี']].concat(PETL).map(p => `<button type="button" data-k="${p[0]}" class="${p[0] === (P ? P[0] : '') ? 'on' : ''}"><b>${p[1]}</b>${p[2]}</button>`).join('');
+    const i = $('petNm'); $('petNmBox').style.display = P ? 'flex' : 'none'; if (P) { i.placeholder = P[3]; if (document.activeElement !== i) i.value = (LOOK.pn || {})[P[0]] || ''; } petPv();
+}
+function petPv() {   // ตัวอย่างในหน้าเลือก: ยืนข้างตัวละคร
+    if (!pv) return; const k = petOf(LOOK.pet) ? LOOK.pet : ''; if (pv.ch) pv.ch.position.x = k ? -0.42 : 0; if (pv.pk === k) return; pv.pk = k; if (pv.pet) { pv.s.remove(pv.pet); pv.pet = null; } if (!k) return;
+    petLoad().then(K => { if (!K || pv.pk !== k || pv.pet) return; const g = pv.pet = K.hi.make(k); g.scale.setScalar(PET.S * 1.12); g.position.set(0.78, 0, 0.35); pv.s.add(g); });
+}
+
 // ===================== เลือกตัวละคร (ดูตัวอย่าง 3D) =====================
 let pv = null;
 window.openPick = () => {
@@ -3642,6 +3720,7 @@ window.openPick = () => {
     sw('swatch', COLORS, 'color'); sw('lkHc', CHIBI.HAIRS, 'hc'); sw('lkEy', CHIBI.EYES, 'ey'); sw('lkSk', CHIBI.SKINS, 'sk');
     $('lkOutfit').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.outfit = b.dataset.k; drawPick(); } };
     $('lkHair').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.hair = Object.assign({}, LOOK.hair, { [LOOK.sex]: b.dataset.k }); drawPick(); } };
+    $('lkPet').onclick = e => { const b = e.target.closest('button'); if (b) { LOOK.pet = b.dataset.k; petPick(); } }; $('petNm').oninput = e => { LOOK.pn = Object.assign({}, LOOK.pn, { [LOOK.pet]: e.target.value.slice(0, 12) }); };
     if (!pv) {
         const cv = $('pv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
         const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(2, 3, 4); s.add(dl);
@@ -3661,7 +3740,7 @@ function drawPick() {
     $('outfitBox').style.display = thaiOn() || fsOn() ? 'none' : ''; $('colorBox').style.display = !thaiOn() && !fsOn() && v[0] === 'uni' ? 'none' : '';   // ยูนิฟอร์มเป็นลายบริษัท ไม่มีให้เลือกสี
     $('hairBox').style.display = thaiOn() && LOOK.sex === 'f' ? 'none' : '';   // ชุดไทยหญิงเกล้ามวย
     [['swatch', myColor()], ['lkHc', v[2]], ['lkEy', v[3]], ['lkSk', v[4]]].forEach(([id, c]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.c === String(c))));
-    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: myColor(), lk, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; if (XF) setSanta(pv.ch, xmOn()); if (NYR) setParty(pv.ch, nyOn()); if (CNR) setCny(pv.ch, cnOn(), LOOK.sex); pv.s.add(pv.ch);
+    if (pv.ch) pv.s.remove(pv.ch); pv.ch = makeChar({ name: ME.name, sex: LOOK.sex, color: myColor(), lk, thai: thaiOn(), self: true }); pv.ch.userData.tag.visible = false; if (XF) setSanta(pv.ch, xmOn()); if (NYR) setParty(pv.ch, nyOn()); if (CNR) setCny(pv.ch, cnOn(), LOOK.sex); pv.s.add(pv.ch); petPick();
 }
 window.pickSex = s => { LOOK.sex = s; drawPick(); };
 window.pickXm = v => { LOOK[CNR ? 'cny' : NYR ? 'ny' : 'xm'] = v ? 1 : 0; drawPick(); };
@@ -3835,9 +3914,9 @@ window.enterRoom = () => {
     if (MUSIC.on) MUSIC.start(); fxCtx();   // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะปุ่มเท่านั้น
     lsSet('PBD_EV_LOOK', JSON.stringify(LOOK)); $('pick').classList.remove('on');
     if (!NET.me) {
-        const gf = FX && Q.get('go') === 'fest', s = gf ? festSpot() : NET.spawn(); if (gf) setTimeout(viewFest, 300); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: myColor(), lk: myLk(), santa: xmOn(), x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0 });
+        const gf = FX && Q.get('go') === 'fest', s = gf ? festSpot() : NET.spawn(); if (gf) setTimeout(viewFest, 300); NET.join({ name: ME.name, emp: ME.emp || '', sex: LOOK.sex, color: myColor(), lk: myLk(), santa: xmOn(), x: s[0], z: s[1], wian: 0, hold: '', fl: '', ic: 0, cl: 0, done: 0, at: '', thai: thaiOn() ? 1 : 0, ...myPet() });
         renderActions(); setTimeout(() => { if (CAST.now && !CAST.pc) castJoin(); }, 300); setTimeout(() => { chatReady = true; nagLot(); sysMsg('คุณเข้าร่วม "' + TITLE + '" แล้ว · พิมพ์ทักทายเพื่อนๆ ได้เลย'); }, 1500);
-    } else NET.set({ sex: LOOK.sex, color: myColor(), lk: myLk(), ...(XF ? { santa: xmOn() } : {}), thai: thaiOn() ? 1 : 0 });
+    } else NET.set({ sex: LOOK.sex, color: myColor(), lk: myLk(), ...(XF ? { santa: xmOn() } : {}), ...(LOUNGE ? myPet() : {}), thai: thaiOn() ? 1 : 0 });
 };
 
 // ===================== แตะพื้นเพื่อเดิน (ลอยกระทง) =====================
@@ -3850,10 +3929,11 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (CITY.build) { buildTap(e); return; }
     if (GE.id) { plantTap(e); return; }
     const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera);
-    if (HOME.on || HOME.busy) { closeFriendMenu(); goHide(); if (HOME.on && !HOME.busy) homeTapIn(); return; }
+    if (HOME.on || HOME.busy) { closeFriendMenu(); goHide(); if (HOME.on && !HOME.busy) { ray.setFromCamera(ptr, HOME.cam); const q = petRay(1e9); if (q) { petMenu(q, e.clientX, e.clientY); return; } homeTapIn(); } return; }
     // แตะตัวละครเพื่อน = แท็ก @ชื่อ ในช่องแชท
     const objs = []; avatars.forEach((a, uid) => { if (uid !== NET.uid && a.visible) objs.push(a); });
     const hitA = ray.intersectObjects(objs, true)[0];
+    if (LOUNGE) { const q = petRay(hitA ? hitA.distance : 1e9); if (q) { goHide(); petMenu(q, e.clientX, e.clientY); return; } }
     if (hitA) { let o = hitA.object; while (o && !o.userData.uid) o = o.parent; const p = o && peersCache[o.userData.uid]; if (p) { friendMenu(o.userData.uid, e.clientX, e.clientY); return; } }
     closeFriendMenu(); goHide(); if (PTY && ((CNR && cnTap()) || nyTap())) return;
     if (XF && WORLD.slide && ray.intersectObject(WORLD.slide.g, true).some(h => !h.object.userData.noTap)) { const q = ray.intersectObject(WORLD.slide.g, true)[0].point; goAsk(q.x, q.z, '🛝 เล่นสไลเดอร์', () => goSlide(), q.y); return; }   // แตะสไลเดอร์น้ำแข็ง = ไปเล่น
@@ -3999,9 +4079,9 @@ function orbitGarden() {   // กำลังดูในสวน = วนร�
 }
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
-    WORLD.update.forEach(f => f(T, dt)); if (TYPE === 'loy') updKrathongs(T); if (XF) { updSnowmen(T); updOrnaments(T); updFlights(); } animateAvatars(T, dt);
+    WORLD.update.forEach(f => f(T, dt)); if (TYPE === 'loy') updKrathongs(T); if (XF) { updSnowmen(T); updOrnaments(T); updFlights(); } animateAvatars(T, dt); petsUpd(T, dt);
     goPlace(); if (CITY.sel) bMenuAt(); if (GE.sel) gMenuAt(); if (marker.userData.t > 0) { marker.userData.t -= dt * 1.4; marker.material.opacity = Math.max(0, marker.userData.t); marker.scale.setScalar(1 + (1 - marker.userData.t)); }
-    if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
+    if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; if (pv.pet) { pv.pet.rotation.y = Math.sin(T * 0.8 + 0.6) * 0.5 - 0.15; pv.pet.userData.update(T, 0, dt); } const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
     controls.update(); if (LOUNGE) { vwStep(dt); orbitGarden(); homeUpd(T, dt); lwStep(); } if (!LW.m) renderer.render(HOME.on ? HOME.sc : scene, HOME.on ? HOME.cam : camera); requestAnimationFrame(loop);
 }
 loop();
