@@ -27,6 +27,7 @@
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
         #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; display: none; }
         #ytBtn.yt { color: #f87171; }
+        .swr { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--bd); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 14px; padding: 11px 14px; font: inherit; font-size: 15px; margin-bottom: 8px; cursor: pointer; } .swr span { flex: 1; min-width: 0; } .swr small { display: block; color: var(--mut); font-size: 12.5px; } .swr i { flex: none; width: 46px; height: 26px; border-radius: 13px; background: #475569; position: relative; transition: background .2s; } .swr i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; } .swr[aria-checked=true] i { background: #22c55e; } .swr[aria-checked=true] i::after { transform: translateX(20px); } .swr:disabled { opacity: .5; }
         #ytm .card { max-height: 88vh; overflow-y: auto; }
         #ytm .scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
         #ytm .scope button { font-size: 13px; padding: 8px 4px; }
@@ -271,9 +272,9 @@
             <div id="ledBody" style="display:none"></div>
             <div id="ytMus">
             <h2>🎵 เพลงในห้องกิจกรรม</h2>
-            <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ แทนเพลงเดิม</p>
+            <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ </p>
             <input type="text" id="ytUrl" placeholder="https://youtu.be/... หรือ https://www.youtube.com/watch?v=..." autocomplete="off">
-            <div class="scope" id="ytScope"><button class="opt" data-s="me">🎧 ฟังคนเดียว</button><button class="opt" data-s="room">🏠 ทั้งห้องนี้</button><button class="opt" data-s="all">🌐 ทุกห้อง</button></div>
+            <div id="ytSw" style="margin-top:12px"></div><div class="scope" id="ytScope"><button class="opt" data-s="me">🎧 ฟังคนเดียว</button><button class="opt" data-s="room">🏠 ทั้งห้องนี้</button><button class="opt" data-s="all">🌐 ทุกห้อง</button></div>
             <div class="cur" id="ytCur"></div>
             <div style="display:flex;gap:8px">
                 <button class="opt" style="flex:1" onclick="clearYt()">ปิดเพลงนี้</button>
@@ -308,6 +309,7 @@
         </div>
     </div>
     <div id="bld" class="glass"></div>
+    <div id="sndm" class="modal" onclick="if(event.target===this)closeModal('sndm')"><div class="card glass" id="sndBody"></div></div>
     <div id="nagm" class="modal"><div class="card glass" id="nagBody"></div></div>
     <div id="citym" class="modal" onclick="if(event.target===this)closeModal('citym')"><div class="card glass" id="cityBody"></div></div>
     <div id="festm" class="modal" onclick="if(event.target===this)closeModal('festm')"><div class="card glass" id="festBody"></div></div>
@@ -1469,39 +1471,53 @@ const ledSrc = it => /^data:image\/(jpeg|png|webp);base64,/.test(it.d || '') || 
 function ledImg(it) { let o = LED.imgs[it.k]; if (!o) { o = LED.imgs[it.k] = new Image(); o.crossOrigin = 'anonymous'; o.onload = () => { o.ok = 1; LED.slot = -1; }; const s = ledSrc(it); if (s) o.src = s; } return o; }
 function ledCover(g, im, a) { const W = 1024, H = 576, w = im.videoWidth || im.width, h = im.videoHeight || im.height; if (!w) return; g.globalAlpha = a; const k = Math.min(W / w, H / h), f = Math.max(W / w, H / h); if (f / k > 1.02) { g.filter = 'blur(18px) brightness(.55)'; g.drawImage(im, (W - w * f) / 2, (H - h * f) / 2, w * f, h * f); g.filter = 'none'; } g.drawImage(im, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); g.globalAlpha = 1; }
 function ledBlank(g, txt, sub) { const q = g.createLinearGradient(0, 0, 1024, 576); q.addColorStop(0, '#e8352e'); q.addColorStop(0.55, '#b3151a'); q.addColorStop(1, '#1b1013'); g.fillStyle = q; g.fillRect(0, 0, 1024, 576); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 46; for (let i = -2; i < 8; i++) { g.beginPath(); g.moveTo(i * 190, 620); g.lineTo(i * 190 + 330, -40); g.stroke(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 210px Kanit, sans-serif'; g.fillText('PBD', 512, 230); g.font = '700 58px Kanit, sans-serif'; g.fillText(txt, 512, 395); g.font = '400 34px Kanit, sans-serif'; g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText(sub, 512, 465); }
-function ledDraw(a) { const g = LED.cv.getContext('2d'); g.globalAlpha = 1; const one = (im, al) => { if (im) ledCover(g, im, al); }; if (!LED.cur) { if (LED.ytId) ledBlank(g, '▶ กำลังฉายวิดีโอ', LED.yerr ? 'คลิปนี้ฉายนอก YouTube ไม่ได้' : 'กำลังโหลด…'); else if (DT) ledBlank(g, ...DT.led); else ledBlank(g, 'ลานกิจกรรมกลาง', 'พื้นที่โฆษณาและประชาสัมพันธ์'); if (LED.poster && LED.poster.ok && !LED.yerr) ledCover(g, LED.poster, 1); } else { g.fillStyle = '#000'; if (!LED.prev || a >= 1) g.fillRect(0, 0, 1024, 576); else one(LED.prev, 1); one(LED.cur, a); } LED.tx.needsUpdate = true; }
+function ledDraw(a) { const g = LED.cv.getContext('2d'); g.globalAlpha = 1; const one = (im, al) => { if (im) ledCover(g, im, al); }; if (LED.off) { LED.prev = LED.cur = null; g.fillStyle = '#08080c'; g.fillRect(0, 0, 1024, 576); } else if (!LED.cur) { if (LED.ytId) ledBlank(g, '▶ กำลังฉายวิดีโอ', LED.yerr ? 'คลิปนี้ฉายนอก YouTube ไม่ได้' : 'กำลังโหลด…'); else if (DT) ledBlank(g, ...DT.led); else ledBlank(g, 'ลานกิจกรรมกลาง', 'พื้นที่โฆษณาและประชาสัมพันธ์'); if (LED.poster && LED.poster.ok && !LED.yerr) ledCover(g, LED.poster, 1); } else { g.fillStyle = '#000'; if (!LED.prev || a >= 1) g.fillRect(0, 0, 1024, 576); else one(LED.prev, 1); one(LED.cur, a); } LED.tx.needsUpdate = true; }
 function ledStep(t, dt) {
-    LED.glow.material.opacity = SKY.night * 0.32; LED.glow.visible = SKY.night > 0.02; const L = ledList(), v = L.find(i => i.k === LED.now && i.t !== 'img');
+    LED.glow.material.opacity = SKY.night * 0.32; LED.glow.visible = SKY.night > 0.02; const L = LED.off ? [] : ledList(), v = L.find(i => i.k === LED.now && i.t !== 'img');
     const yt = v && v.t === 'yt' ? ytIdOf('v=' + v.v) : '', up = v && v.t === 'mp4' && v.f ? v : null, near = LV.near = LV.near || camera.position.x > 12 && Math.abs(camera.position.z - LEDZ) < 60, mp = up ? (near ? ledvUrl(up) : LV.url[up.f] || '') : v && v.t === 'mp4' && /^https:\/\//.test(v.u || '') ? v.u : '';
     if ((up ? up.k : '') !== (LED.upk || '')) { LED.upk = up ? up.k : ''; LED.poster = null; LED.slot = -1; if (up && ledSrc(up)) { const p = LED.poster = new Image(); p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = ledSrc(up); } }
     if (yt !== LED.ytId) { LED.ytId = yt; if (yt) LED.poster = null; LED.slot = -1; ledYtOff(); if (yt) { const p = LED.poster = new Image(); p.crossOrigin = 'anonymous'; p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg'; } }
     if (mp !== (LED.vid ? LED.vid.dataset.u : '')) { if (LED.vid) { LED.vid.pause(); LED.vid.removeAttribute('src'); LED.vid = null; LED.vtx.dispose(); (LED.scrM || LED.mesh.material).map = LED.tx; LED.slot = -1; } if (mp) { const e = LED.vid = document.createElement('video'); e.dataset.u = mp; e.crossOrigin = 'anonymous'; e.muted = e.loop = e.playsInline = true; e.src = mp; e.onloadedmetadata = () => { try { if (isFinite(e.duration)) e.currentTime = NET.now() / 1000 % e.duration; } catch (x) { } }; e.onplaying = () => { if (LED.vid === e) (LED.scrM || LED.mesh.material).map = LED.vtx; }; LED.vtx = new THREE.VideoTexture(e); LED.vtx.colorSpace = THREE.SRGBColorSpace; e.play().catch(() => { }); } }
     if (LED.vid && LED.vid.paused && LED.vid.readyState > 2 && !(LED.pt > t)) { LED.pt = t + 3; LED.vid.play().catch(() => { }); }
-    if (yt) { if (LED.slot !== -2) { LED.slot = -2; LED.cur = null; ledDraw(1); } ledYt(yt); return; }
+    ledSound(t); if (yt) { if (LED.slot !== -2) { LED.slot = -2; LED.cur = null; ledDraw(1); } ledYt(yt); return; }
     if (up) { if (!LED.vid && LED.slot !== -4) { LED.slot = -4; LED.cur = null; ledDraw(1); } return; }
     const I = L.filter(i => i.t === 'img'), n = I.length, s = n ? Math.floor(NET.now() / 8000) % n : -3; I.forEach(ledImg);
     if (s !== LED.slot && !LED.vid) { const im = n ? ledImg(I[s]) : null; if (n && !im.ok) return; LED.slot = s; LED.prev = LED.cur; LED.cur = im; LED.fade = LED.prev && LED.prev !== im ? 0 : 1; ledDraw(LED.fade); } if (LED.fade < 1) { LED.fade = Math.min(1, LED.fade + dt * 1.8); ledDraw(LED.fade); }
 }
+// เสียงจอ LED: ดังเต็มในลานกิจกรรม ค่อยๆ เบาลงเมื่อเดินห่าง (เงียบที่หอนาฬิกา) · เพลงในห้องหรี่หลบให้ · ปุ่ม 🔊 คุมทั้งหมด
+function ledVol() {
+    if (!NET.me || !MUSIC.on || !SND.led) return 0; const c = camera.position, a = avatars.get(NET.uid), f = p => THREE.MathUtils.clamp((p.x - 8) / 28, 0, 1) * THREE.MathUtils.clamp((40 - Math.abs(p.z - LEDZ)) / 14, 0, 1); return Math.max(a ? f(a.position) : 0, c.x < LEDX && c.y < 24 ? f(c) : 0);
+}
+function ledSound(t) {
+    if (LED.st && t - LED.st < 0.25) return; LED.st = t; const v = LED.vol = LED.yerr ? 0 : ledVol(), n = Math.round(v * 20) / 20; let live = false;
+    if (LED.yt && LED.yok && !LED.ypause) { const on = n > 0 && !LED.ynos; live = on; if (LED.yv !== (on ? n : 0)) { if (on) { if (!LED.yv) { LED.yun = performance.now(); ytCmd('unMute'); } ytCmd('setVolume', [Math.round(n * 90)]); } else ytCmd('mute'); LED.yv = on ? n : 0; } }
+    if (LED.vid) { const e = LED.vid, on = n > 0 && !LED.vnos; live = on && !e.paused; if (e.muted === on) { e.muted = !on; if (on) { const p = e.play(); if (p) p.catch(() => { LED.vnos = 1; e.muted = true; e.play().catch(() => { }); }); } } if (on) try { e.volume = n * 0.9; } catch (x) { } }
+    MUSIC.duck(live ? 1 - Math.min(1, v * 1.4) : 1);
+}
+function ledMuteBack() { LED.ynos = 1; LED.yv = 0; ytCmd('mute'); ytCmd('playVideo'); }   // เบราว์เซอร์ไม่ยอมให้มีเสียง → เล่นเงียบต่อ แล้วลองใหม่เมื่อแตะจอ
+addEventListener('pointerdown', () => { if (LED.vnos) LED.vnos = 0; if (LED.ynos && (LED.ytry = (LED.ytry || 0) + 1) < 8) LED.ynos = 0; }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (LED.vid) LED.vid.pause(); if (LED.yt && LED.yok) { LED.ypause = 1; ytCmd('pauseVideo'); } } });
 // YouTube: ตัวเล่นจริงอยู่ "หลังฉาก" แล้วเจาะจอ LED ให้โปร่ง → เห็นวิดีโอจากทุกมุม คน/ต้นไม้บังได้จริง
 function ledHole(on) { if (!!LED.hole === !!on) return; LED.hole = on; LED.holeM = LED.holeM || new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, fog: false }); LED.scrM = LED.scrM || LED.mesh.material; LED.mesh.material = on ? LED.holeM : LED.scrM; LED.mesh.renderOrder = on ? -10 : 596; }
 const ytCmd = (func, args = []) => { try { LED.yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { } };
-function ledYtOff() { ledHole(false); if (LED.yt) { LED.yt.remove(); LED.yt = null; } LED.yok = LED.yerr = LED.ypause = LED.ysync = 0; }
+function ledYtOff() { ledHole(false); if (LED.yt) { LED.yt.remove(); LED.yt = null; } LED.yok = LED.yerr = LED.ypause = LED.ysync = LED.yv = LED.ynos = LED.ytry = 0; }
 addEventListener('message', e => { if (!LED.yt || e.source !== LED.yt.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } LED.ymsg = 1; const st = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState;
-    if (st === 1) LED.yok = 1; if (d.info && d.info.duration > 5 && !LED.ysync && LED.yok) { LED.ysync = 1; if (!(d.info.videoData && d.info.videoData.isLive)) ytCmd('seekTo', [NET.now() / 1000 % d.info.duration, true]); }
+    if (st === 1) LED.yok = 1; if (st === 2 && !LED.ypause && LED.yv > 0) { if (performance.now() - LED.yun < 4000) ledMuteBack(); else ytCmd('playVideo'); } if (d.info && d.info.duration > 5 && !LED.ysync && LED.yok) { LED.ysync = 1; if (!(d.info.videoData && d.info.videoData.isLive)) ytCmd('seekTo', [NET.now() / 1000 % d.info.duration, true]); }
     if (d.event === 'onError') { LED.yerr = +d.info || 1; ledHole(false); LED.slot = -1; if (CITY_ADM) toast(LED.yerr === 101 || LED.yerr === 150 ? 'เจ้าของคลิปนี้ไม่อนุญาตให้ฉายนอก YouTube · ลองคลิปอื่น' : 'เปิดคลิปนี้บนจอไม่ได้ · ลองคลิปอื่น'); } });
 addEventListener('pointerdown', () => { if (LED.yt && !LED.yok && !LED.yerr) ytCmd('playVideo'); }, true);   // มือถือบางรุ่นเล่นได้หลังแตะจอเท่านั้น
 function ledYt(id) {
     const W = 1280, H = 720, v = new THREE.Vector3(), w = innerWidth, h = innerHeight, Q = []; let see = camera.position.x < LEDX - 1 && !LED.yerr; camera.updateMatrixWorld();
     if (see) for (const [y, z] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) { v.set(LEDX, LEDY + y * LEDH / 2, LEDZ + z * LEDW / 2).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.5) { see = false; break; } v.applyMatrix4(camera.projectionMatrix); Q.push([(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]); }
     if (see) { const X = Q.map(q => q[0]), Y = Q.map(q => q[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); see = b > 0 && a < w && d > 0 && c < h && b - a > 60 && d - c > 34; }
-    const now = performance.now(); if (!see) { ledHole(false); if (LED.yt) { LED.yt.style.visibility = 'hidden'; if (!LED.ypause && LED.yok) { LED.ypause = 1; ytCmd('pauseVideo'); } } return; }
+    const now = performance.now(); if (!see) { ledHole(false); if (LED.yt) { LED.yt.style.visibility = 'hidden'; if (!LED.ypause && LED.yok && !(LED.vol > 0)) { LED.ypause = 1; ytCmd('pauseVideo'); } } if (LED.ypause && LED.vol > 0 && !document.hidden) { LED.ypause = 0; LED.ysync = 0; ytCmd('playVideo'); } return; }
     if (!LED.yt) { const f = LED.yt = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'จอ LED'; f.tabIndex = -1; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=' + encodeURIComponent(location.origin); f.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0;transform-origin:0 0;pointer-events:none;z-index:0;background:#000'; LED.yt0 = now; LED.ymsg = 0;
         f.onload = () => { let n = 0; const T = setInterval(() => { if (LED.yt !== f || LED.yok || LED.yerr || n++ > 40) { clearInterval(T); return; } try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'led', channel: 'widget' }), '*'); } catch (e) { } ytCmd('playVideo'); }, 500); }; const S = $('stage'); S.insertBefore(f, S.firstChild); }
     if (LED.ypause) { LED.ypause = 0; LED.ysync = 0; ytCmd('playVideo'); }
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = Q, dx1 = x1 - x3, dx2 = x2 - x3, dy1 = y1 - y3, dy2 = y2 - y3, sx = x0 - x1 + x3 - x2, sy = y0 - y1 + y3 - y2, dt = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / dt, q = (dx1 * sy - sx * dy1) / dt, a = x1 - x0 + g * x1, b = x2 - x0 + q * x2, d = y1 - y0 + g * y1, e = y2 - y0 + q * y2;
     LED.yt.style.visibility = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')'; ledHole(LED.yok || (!LED.ymsg && now - LED.yt0 > 8000));
 }
-function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if (ledShown()) openLed(); }
+window.ledPower = async () => { if (!CITY_ADM) return; const n = LED.last || 'img', on = LED.off; try { await NET.ledNow(on ? (n !== 'img' && !LED.items[n] ? 'img' : n) : 'off:' + n); toast(on ? '📺 เปิดจอ LED แล้ว' : '📺 ปิดจอ LED แล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
+function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; LED.off = LED.now.startsWith('off:'); LED.last = LED.off ? LED.now.slice(4) : LED.now; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if (ledShown()) openLed(); }
 window.viewLed = () => { closeModal('lotm'); closeModal('ytm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 10, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(34.6, 11.5, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goPlaza = () => { closeModal('lotm'); if (NET.me) { const [x, z] = walkSpot(50 + Math.random() * 6, LEDZ + (Math.random() - 0.5) * 12); NET.set({ x, z, sit: null }); } toast('🚶 กำลังเดินไปลานกิจกรรมกลาง'); };
 // วิดีโอที่อัปโหลด: เก็บเป็นชิ้นใน ledv/<id>/<n> โหลดครั้งเดียวแล้วจำไว้ในเครื่อง (Cache) เพื่อประหยัดเน็ต
@@ -1518,20 +1534,21 @@ function ledvUrl(it) {
 }
 const b64Of = b => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(f.result.slice(f.result.indexOf(',') + 1)); f.onerror = () => j(f.error); f.readAsDataURL(b); });
 function ledProg(t) { LV.msg = t; const e = $('ledPg'); if (e) { e.textContent = t; e.style.display = t ? '' : 'none'; } }
-async function ledvPrep(file) {   // ไฟล์เล็กที่ทุกเครื่องเล่นได้ใช้ตามเดิม นอกนั้นย่อเป็น 960px ตัดเสียง ไม่เกิน 1 นาที
+async function ledvPrep(file) { let ac = null;   // ไฟล์เล็กที่ทุกเครื่องเล่นได้ใช้ตามเดิม นอกนั้นย่อเป็น 960px มีเสียง ไม่เกิน 1 นาที
     const e = document.createElement('video'), u = URL.createObjectURL(file); e.muted = e.playsInline = true; e.preload = 'auto'; e.src = u; e.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.appendChild(e);
     try {
         await new Promise((r, j) => { e.onloadeddata = r; e.onerror = () => j(new Error('เครื่องนี้เปิดไฟล์วิดีโอนี้ไม่ได้')); setTimeout(() => j(new Error('เปิดไฟล์นานเกินไป')), 20000); }); if (!e.videoWidth) throw new Error('ไฟล์นี้ไม่มีภาพ');
         const k = Math.min(1, 960 / e.videoWidth, 960 / e.videoHeight), c = document.createElement('canvas'), dur = isFinite(e.duration) ? e.duration : LEDV_SEC; c.width = Math.round(e.videoWidth * k / 2) * 2; c.height = Math.round(e.videoHeight * k / 2) * 2; const g = c.getContext('2d');
         const shot = () => { const p = document.createElement('canvas'), q = Math.min(1, 640 / c.width); p.width = Math.round(c.width * q); p.height = Math.round(c.height * q); p.getContext('2d').drawImage(e, 0, 0, p.width, p.height); return p.toDataURL('image/jpeg', 0.72); };
         if (file.size <= LEDV_MAX && /mp4/.test(file.type)) { const t = new TextDecoder('latin1').decode(await file.arrayBuffer()); if (t.includes('avc1') && !/hvc1|hev1/.test(t)) { if (dur > 1) { e.currentTime = Math.min(1, dur / 3); await new Promise(r => { e.onseeked = r; setTimeout(r, 3000); }); } return { b: file, m: 'video/mp4', d: shot(), cut: false }; } }
-        const M = window.MediaRecorder && c.captureStream ? ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : ''; if (!M) throw new Error('เบราว์เซอร์นี้ย่อวิดีโอไม่ได้ ใช้ไฟล์ .mp4 (H.264) ไม่เกิน 8 MB');
-        const L = Math.min(dur, LEDV_SEC), rec = new MediaRecorder(c.captureStream(24), { mimeType: M, videoBitsPerSecond: Math.min(1.4e6, LEDV_MAX * 8 * 0.8 / L) }), P = []; let d = '';
+        const M = window.MediaRecorder && c.captureStream ? ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : ''; if (!M) throw new Error('เบราว์เซอร์นี้ย่อวิดีโอไม่ได้ ใช้ไฟล์ .mp4 (H.264) ไม่เกิน 8 MB');
+        const L = Math.min(dur, LEDV_SEC), st = c.captureStream(24); try { ac = new (window.AudioContext || window.webkitAudioContext)(); await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 800))]); const ds = ac.createMediaStreamDestination(); ac.createMediaElementSource(e).connect(ds); e.muted = false; ds.stream.getAudioTracks().forEach(t => st.addTrack(t)); } catch (x) { e.muted = true; }
+        const rec = new MediaRecorder(st, { mimeType: M, audioBitsPerSecond: 96000, videoBitsPerSecond: Math.min(1.3e6, LEDV_MAX * 8 * 0.75 / L) }), P = []; let d = '';
         rec.ondataavailable = x => { if (x.data.size) P.push(x.data); }; const done = new Promise((r, j) => { rec.onstop = r; rec.onerror = x => j(x.error || new Error('ย่อไม่สำเร็จ')); });
-        g.drawImage(e, 0, 0, c.width, c.height); rec.start(1000); await e.play(); let last = 0, still = performance.now();
+        g.drawImage(e, 0, 0, c.width, c.height); rec.start(1000); await e.play().catch(() => { e.muted = true; return e.play(); }); let last = 0, still = performance.now();
         await new Promise((r, j) => { const T = setInterval(() => { g.drawImage(e, 0, 0, c.width, c.height); const t = e.currentTime; if (t !== last) { last = t; still = performance.now(); } if (!d && t > Math.min(1, L / 3)) d = shot(); ledProg('🎞️ กำลังย่อวิดีโอ ' + Math.min(99, Math.round(t / L * 100)) + '% · อย่าเพิ่งปิดหน้านี้'); if (e.ended || t >= L) { clearInterval(T); r(); } else if (performance.now() - still > 20000) { clearInterval(T); j(new Error('วิดีโอหยุดระหว่างย่อ ลองใหม่โดยเปิดหน้านี้ค้างไว้')); } }, 1000 / 24); });
         d = d || shot(); rec.stop(); await done; const m = M.split(';')[0], b = new Blob(P, { type: m }); if (b.size > 11e6) throw new Error('วิดีโอยังใหญ่เกินไป ลองตัดให้สั้นลง'); return { b, m, d, cut: dur > LEDV_SEC + 0.5 };
-    } finally { e.pause(); e.remove(); URL.revokeObjectURL(u); }
+    } finally { if (ac) ac.close().catch(() => { }); e.pause(); e.remove(); URL.revokeObjectURL(u); }
 }
 async function ledvSend(file) {
     if (LV.up) { toast('กำลังอัปโหลดอยู่ รอสักครู่'); return; } if (ledList().filter(i => i.f).length >= 3) { toast('อัปโหลดวิดีโอได้สูงสุด 3 ไฟล์ ลบไฟล์เก่าก่อนนะ'); return; } if (file.size > 600e6) { toast('ไฟล์ใหญ่เกิน 600 MB'); return; }
@@ -1548,8 +1565,8 @@ function ytPane(led) { $('ytMus').style.display = led ? 'none' : ''; $('ledBody'
 window.openLed = () => {
     if (!CITY_ADM) { viewLed(); return; } const L = ledList(), V = L.filter(i => i.t !== 'img'), I = L.filter(i => i.t === 'img'), row = (i, l) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${l}<button class="opt" style="padding:6px 10px;margin-left:auto" onclick="ledDel('${esc(i.k)}')">🗑️</button></div>`;
     const uv = $('ledUrl') ? $('ledUrl').value : '';
-    $('ledBody').innerHTML = `<h2>📺 จอ LED ลานกิจกรรมกลาง</h2><p class="sub">ทุกคนในเมืองเห็นเหมือนกัน · แนะนำภาพแนวนอน 16:9</p><div class="lbl">อัปโหลดจากเครื่อง</div><div style="display:flex;gap:8px"><button class="go" style="flex:1" onclick="ledFile(0)">🖼️ รูปภาพ</button>${LEDV_ON ? '<button class="go" style="flex:1" onclick="ledFile(1)">🎬 วิดีโอ</button>' : ''}</div><div id="ledPg" class="cur" style="margin-top:8px;${LV.msg ? '' : 'display:none'}">${LV.msg || ''}</div>${LEDV_ON ? '<small style="display:block;color:var(--mut);margin-top:6px">วิดีโอใช้ได้ไม่เกิน 1 นาที ไม่มีเสียง ระบบย่อไฟล์ให้เอง</small>' : ''}<div class="lbl" style="margin-top:14px">เปิดจากลิงก์</div><div style="display:flex;gap:6px;margin:0 0 12px"><input id="ledUrl" placeholder="ลิงก์ YouTube / วิดีโอ .mp4 / รูปภาพ" style="flex:1;min-width:0;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:10px;font:inherit;font-size:14px"><button class="opt" style="padding:10px 16px" onclick="ledAdd()">เพิ่ม</button></div>
-        <div class="lbl">กำลังฉาย</div><div style="display:grid;gap:6px;margin-bottom:12px"><button class="opt ${V.some(i => i.k === LED.now) ? '' : 'on'}" onclick="ledNow('img')">🖼️ สไลด์รูปทั้งหมด (${I.length}) · เปลี่ยนทุก 8 วินาที</button>${V.map(i => row(i, `<button class="opt ${i.k === LED.now ? 'on' : ''}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="ledNow('${esc(i.k)}')">${i.t === 'yt' ? '▶ YouTube ' + esc(i.v) : i.f ? '🎬 ' + esc(i.nm || 'วิดีโอ') : '🎞️ ' + esc(String(i.u).split('/').pop())}</button>`)).join('')}</div>${I.length ? '<div class="lbl">รูปในสไลด์</div>' + I.map(i => row(i, `<img src="${esc(ledSrc(i))}" alt="" style="width:112px;height:63px;object-fit:cover;border-radius:8px"><small style="color:var(--mut)">${esc(i.by || '')}</small>`)).join('') : ''}<div style="display:flex;gap:8px;margin-top:8px"><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button></div>`; $('ledUrl').value = uv; ytPane(1);
+    $('ledBody').innerHTML = `<h2>📺 จอ LED ลานกิจกรรมกลาง</h2><p class="sub">ทุกคนในเมืองเห็นเหมือนกัน · แนะนำภาพแนวนอน 16:9</p>${swRow('📺 จอ LED', LED.off ? 'ปิดอยู่ · รายการยังเก็บไว้' : 'เปิดฉายให้ทุกคนเห็น', !LED.off, 'ledPower()')}<div class="lbl">อัปโหลดจากเครื่อง</div><div style="display:flex;gap:8px"><button class="go" style="flex:1" onclick="ledFile(0)">🖼️ รูปภาพ</button>${LEDV_ON ? '<button class="go" style="flex:1" onclick="ledFile(1)">🎬 วิดีโอ</button>' : ''}</div><div id="ledPg" class="cur" style="margin-top:8px;${LV.msg ? '' : 'display:none'}">${LV.msg || ''}</div>${LEDV_ON ? '<small style="display:block;color:var(--mut);margin-top:6px">วิดีโอใช้ได้ไม่เกิน 1 นาที มีเสียง ระบบย่อไฟล์ให้เอง</small>' : ''}<div class="lbl" style="margin-top:14px">เปิดจากลิงก์</div><div style="display:flex;gap:6px;margin:0 0 12px"><input id="ledUrl" placeholder="ลิงก์ YouTube / วิดีโอ .mp4 / รูปภาพ" style="flex:1;min-width:0;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:10px;font:inherit;font-size:14px"><button class="opt" style="padding:10px 16px" onclick="ledAdd()">เพิ่ม</button></div>
+        <div class="lbl">กำลังฉาย</div><div style="display:grid;gap:6px;margin-bottom:12px"><button class="opt ${LED.off || V.some(i => i.k === LED.now) ? '' : 'on'}" onclick="ledNow('img')">🖼️ สไลด์รูปทั้งหมด (${I.length}) · เปลี่ยนทุก 8 วินาที</button>${V.map(i => row(i, `<button class="opt ${i.k === LED.now ? 'on' : ''}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="ledNow('${esc(i.k)}')">${i.t === 'yt' ? '▶ YouTube ' + esc(i.v) : i.f ? '🎬 ' + esc(i.nm || 'วิดีโอ') : '🎞️ ' + esc(String(i.u).split('/').pop())}</button>`)).join('')}</div>${I.length ? '<div class="lbl">รูปในสไลด์</div>' + I.map(i => row(i, `<img src="${esc(ledSrc(i))}" alt="" style="width:112px;height:63px;object-fit:cover;border-radius:8px"><small style="color:var(--mut)">${esc(i.by || '')}</small>`)).join('') : ''}<div style="display:flex;gap:8px;margin-top:8px"><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button></div>`; $('ledUrl').value = uv; ytPane(1);
 };
 { const f = window.$F = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; f.style.display = 'none'; document.body.appendChild(f); f.onchange = async () => { const A = [...f.files]; f.value = ''; if (!CITY_ADM || !A.length) return; if (/^video\//.test(A[0].type) || f.accept === 'video/*') { ledvSend(A[0]); return; } for (const x of A) { if (ledList().filter(i => i.t === 'img').length >= 8) { toast('ใส่รูปได้สูงสุด 8 รูป ลบรูปเก่าก่อนนะ'); break; } try { const b = await createImageBitmap(x), k = Math.min(1, 1024 / b.width, 1024 / b.height), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); let q = 0.8, d = c.toDataURL('image/jpeg', q); while (d.length > 260000 && q > 0.35) d = c.toDataURL('image/jpeg', q -= 0.12); await NET.ledPush({ t: 'img', d }); toast('🖼️ ขึ้นจอแล้ว'); } catch (e) { toast('ใส่รูปไม่สำเร็จ: ' + errT(e)); } } openLed(); }; }
 window.ledAdd = async () => {
@@ -1559,7 +1576,7 @@ window.ledAdd = async () => {
         if (!ok) { toast(gd ? 'เปิดจาก Google Drive ไม่ได้ ใช้ได้เฉพาะรูปที่แชร์แบบ "ทุกคนที่มีลิงก์"' : mp ? 'เว็บต้นทางไม่อนุญาตให้ฉายวิดีโอนี้ ลองใช้ลิงก์ YouTube' : 'เปิดรูปจากลิงก์นี้ไม่ได้ ลองบันทึกรูปแล้วเลือกจากเครื่อง'); return; } const k = await NET.ledPush(mp ? { t: 'mp4', u } : { t: 'img', d: u }); if (mp) await NET.ledNow(k); toast('ขึ้นจอแล้ว'); $('ledUrl').value = ''; openLed(); } catch (e) { toast('เพิ่มไม่สำเร็จ: ' + errT(e)); }
 };
 window.ledNow = async k => { if (!CITY_ADM) return; try { await NET.ledNow(k); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
-let ldAsk = ''; window.ledDel = async k => { if (!CITY_ADM) return; if (ldAsk !== k) { ldAsk = k; setTimeout(() => ldAsk = '', 4000); toast('แตะ 🗑️ อีกครั้งเพื่อเอาออกจากจอ'); return; } ldAsk = ''; try { if (LED.now === k) await NET.ledNow('img'); const it = LED.items[k] || {}; await NET.ledRemove(k); if (it.f) { NET.ledvDel(it.f).catch(() => { }); if (LV.url[it.f]) { URL.revokeObjectURL(LV.url[it.f]); delete LV.url[it.f]; } } toast('เอาออกแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
+let ldAsk = ''; window.ledDel = async k => { if (!CITY_ADM) return; if (ldAsk !== k) { ldAsk = k; setTimeout(() => ldAsk = '', 4000); toast('แตะ 🗑️ อีกครั้งเพื่อเอาออกจากจอ'); return; } ldAsk = ''; try { if (LED.last === k) await NET.ledNow(LED.off ? 'off:img' : 'img'); const it = LED.items[k] || {}; await NET.ledRemove(k); if (it.f) { NET.ledvDel(it.f).catch(() => { }); if (LV.url[it.f]) { URL.revokeObjectURL(LV.url[it.f]); delete LV.url[it.f]; } } toast('เอาออกแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
 // ===================== หอนาฬิกา PBD กลางสวน: บอกเวลาจริง 4 ด้าน =====================
 function buildClock() {
     const P = [], A = (...a) => P.push(a), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), sph = new THREE.SphereGeometry(1, 14, 10), W = '#fbf4e8', R = '#d8302a', K = '#24242b', G = '#f0c14b', S = '#d9cbb4';
@@ -3055,21 +3072,23 @@ window.pickThai = v => { LOOK.thai = v ? 1 : 0; drawPick(); };
 // ===================== เพลงประกอบ =====================
 // มีไฟล์ sounds/loy.mp3 หรือ sounds/wian.mp3 (เพลงที่มีสิทธิ์ใช้) = เล่นไฟล์นั้นวนไป · ไม่มี = เล่นเพลงบรรเลงที่สร้างสดในเครื่อง (แต่งใหม่ ไม่มีลิขสิทธิ์)
 //   ลอยกระทง: ระนาด/ฉิ่ง จังหวะสบายๆ บันไดเสียงเพนทาโทนิก + เสียงน้ำไหล · เวียนเทียน: ขิมช้าๆ + เสียงโดรน + ระฆังวัดเป็นระยะ
+const swRow = (l, sub, on, act, dis) => `<button class="swr" role="switch" aria-checked="${!!on}" ${dis ? 'disabled' : ''} onclick="${act}"><span>${l}<small>${sub}</small></span><i></i></button>`;
+const SND = LOUNGE ? (() => { const d = lsGet('PBD_EV_SOUND') !== '0', o = { led: d, mus: d }; try { return Object.assign(o, JSON.parse(lsGet('PBD_EV_SND') || '{}')); } catch (e) { return o; } })() : { led: true, mus: true };
 const MUSIC = {
-    on: lsGet('PBD_EV_SOUND') !== '0', started: false, ctx: null, master: null, audio: null, timer: null, yt: null, ytp: null, ytKey: '',
+    on: LOUNGE ? !!(SND.led || SND.mus) : lsGet('PBD_EV_SOUND') !== '0', started: false, ctx: null, master: null, audio: null, timer: null, yt: null, ytp: null, ytKey: '',
     async start() {
         if (this.started) return; this.started = true; this.ui();
         if (this.yt) return this.playYt();
-        if (this.ctx) { if (this.on) { this.ctx.resume(); this.master.gain.setTargetAtTime(0.55, this.ctx.currentTime, 0.15); } return; }
-        try {
+        if (this.ctx) { if (this.on) { this.ctx.resume(); this.master.gain.setTargetAtTime(0.55 * this.dk, this.ctx.currentTime, 0.15); } return; }
+        if (!LOUNGE) try {
             const url = 'sounds/' + TYPE + '.mp3', r = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
-            if (r.ok && /audio|mpeg|octet/.test(r.headers.get('content-type') || '')) { this.audio = new Audio(url); this.audio.loop = true; this.audio.volume = 0.45; if (this.on) this.audio.play().catch(() => { }); return; }
+            if (r.ok && /audio|mpeg|octet/.test(r.headers.get('content-type') || '')) { this.audio = new Audio(url); this.audio.loop = true; this.audio.volume = 0.45 * this.dk; if (this.on && this.dk > 0.04) this.audio.play().catch(() => { }); return; }
         } catch (e) { }
         this.synth();
     },
     synth() {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        const c = this.ctx = new AC(), m = this.master = c.createGain(); m.gain.value = this.on ? 0.55 : 0; m.connect(c.destination);
+        const c = this.ctx = new AC(), m = this.master = c.createGain(); m.gain.value = this.on ? 0.55 * this.dk : 0; m.connect(c.destination);
         // ห้องเสียงก้อง
         const rv = c.createConvolver(), len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
         for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -3081,6 +3100,7 @@ const MUSIC = {
         } else if (TYPE === 'wian') {   // โดรนต่ำๆ
             [65.4, 98, 130.8].forEach((fq, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fq; o.detune.value = i * 3; g.gain.value = 0.045; o.connect(g); g.connect(m); g.connect(rv); o.start(); });
         }
+        if (LOUNGE) return;   // เมือง: ใช้ ctx เฉพาะเสียงเอฟเฟกต์ (ฝน ปาหิมะ ชัตเตอร์)
         const SC = [0, 2, 4, 7, 9], BASE = TYPE === 'loy' ? 392 : SOCIAL ? 329.6 : 261.6;   // G / C เพนทาโทนิก
         const freq = n => BASE * Math.pow(2, (SC[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
         const note = (t, f, dur, vol, type) => {
@@ -3116,9 +3136,9 @@ const MUSIC = {
     set(on) {
         this.on = on; lsSet('PBD_EV_SOUND', on ? '1' : '0'); this.ui();
         const loc = on && !this.yt;   // เปิดเพลง YouTube อยู่ = เพลงเดิมเงียบ
-        if (this.audio) { loc ? this.audio.play().catch(() => { }) : this.audio.pause(); }
-        if (this.ctx) { if (loc && this.ctx.state !== 'running') this.ctx.resume(); this.master.gain.setTargetAtTime(loc ? 0.55 : 0, this.ctx.currentTime, 0.15); }
-        if (this.ytp && this.ytp.playVideo) { if (on && this.yt) { this.ytp.unMute(); this.ytp.playVideo(); } else this.ytp.pauseVideo(); }
+        if (this.audio) { loc && this.dk > 0.04 ? this.audio.play().catch(() => { }) : this.audio.pause(); }
+        if (this.ctx) { if (loc && this.ctx.state !== 'running') this.ctx.resume(); this.master.gain.setTargetAtTime(loc ? 0.55 * this.dk : 0, this.ctx.currentTime, 0.15); }
+        if (this.ytp && this.ytp.playVideo) { if (on && this.yt) { if (this.dk > 0.04) this.ytp.unMute(); if (SND.mus) this.ytp.playVideo(); else this.ytp.pauseVideo(); } else this.ytp.pauseVideo(); }
         if (on && !this.started) this.start();
     },
     // ---------- เพลง YouTube ที่แอดมินตั้ง (ทุกคนในห้องได้ยิน) ----------
@@ -3132,14 +3152,14 @@ const MUSIC = {
     async playYt() {
         const m = this.yt; if (!m) return;
         if (!window.YT || !YT.Player) await new Promise(ok => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; if (!document.getElementById('ytApi')) { const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => ok(); document.head.appendChild(sc); } });
-        if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.started = false; return this.start(); }
+        if (!window.YT || !YT.Player) { toast('โหลดเพลง YouTube ไม่ได้' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน')); this.yt = null; this.started = false; return this.start(); }
         const pv = m.list ? { listType: 'playlist', list: m.list } : { playlist: m.v };
-        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); this.ytDone = ''; if (this.on) { this.ytp.unMute(); this.ytp.setVolume(55); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
+        if (this.ytp && this.ytp.loadVideoById) { if (m.list) this.ytp.loadPlaylist({ list: m.list, listType: 'playlist' }); else this.ytp.loadVideoById(m.v); this.ytDone = ''; if (this.on) { if (this.dk > 0.04) this.ytp.unMute(); this.ytp.setVolume(55 * this.dk); } else setTimeout(() => this.ytp.pauseVideo(), 600); return; }
         this.ytp = new YT.Player('ytPlayer', { width: 320, height: 180, videoId: m.v || undefined, playerVars: Object.assign({ autoplay: 1, loop: 1, controls: 0, playsinline: 1, disablekb: 1, rel: 0 }, pv),
             events: {
-                onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.unMute(); e.target.playVideo(); } else e.target.pauseVideo(); },
+                onReady: e => { e.target.setVolume(55); if (this.on && this.yt) { e.target.setVolume(55 * this.dk); if (this.dk > 0.04) e.target.unMute(); else e.target.mute(); e.target.playVideo(); } else e.target.pauseVideo(); },
                 onStateChange: e => { if (e.data === 1) this.ytSync(); if (e.data === 0 && this.yt) { if (this.yt.list) e.target.playVideoAt(0); else e.target.seekTo(this.ytPos() || 0, true); e.target.playVideo(); } },
-                onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น ใช้เพลงเดิมแทน' : 'เปิดเพลง YouTube ไม่ได้ ใช้เพลงเดิมแทน'); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
+                onError: e => { toast(e.data === 101 || e.data === 150 ? 'คลิปนี้เจ้าของไม่อนุญาตให้เปิดในเว็บอื่น' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน') : 'เปิดเพลง YouTube ไม่ได้' + (LOUNGE ? '' : ' ใช้เพลงเดิมแทน')); this.yt = null; this.ytKey = 'bad'; this.started = false; this.start(); }
             } });
     },
     // ให้ทุกคนได้ยินตรงจุดเดียวกัน: ตำแหน่ง = (เวลาเซิร์ฟเวอร์ตอนนี้ − เวลาที่แอดมินกดเปิดเพลง) วนตามความยาวคลิป
@@ -3148,15 +3168,24 @@ const MUSIC = {
         const p = this.ytp, key = this.ytKey; if (!p || !p.getCurrentTime) return; const pos = this.ytPos(); if (pos == null) return;
         if (force || this.ytDone !== key || Math.abs(p.getCurrentTime() - pos) > 3) { this.ytDone = key; p.seekTo(pos, true); }
     },
-    ytKick() { try { if (this.ytp && this.yt && this.on && this.ytp.getPlayerState && this.ytp.getPlayerState() !== 1) { this.ytp.unMute(); this.ytp.playVideo(); } } catch (e) { } },
+    dk: SND.mus ? 1 : 0, dw: 1, duck(k) {   // k = 1 ปกติ … 0 เงียบ (จอ LED กำลังมีเสียง)
+        this.dw = k; k = SND.mus ? Math.round(k * 20) / 20 : 0; if (k === this.dk) return; const was = this.dk; this.dk = k; if (!this.on) return;
+        if (this.yt) { try { if (this.ytp && this.ytp.setVolume) { this.ytp.setVolume(55 * k); if (k < 0.05) this.ytp.mute(); else if (was < 0.05) { this.ytp.unMute(); this.ytp.playVideo(); } } } catch (e) { } return; }
+        if (this.audio) { try { this.audio.volume = 0.45 * k; } catch (e) { } if (k < 0.05) this.audio.pause(); else if (this.audio.paused) this.audio.play().catch(() => { }); }
+        if (!LOUNGE && this.ctx && this.master) this.master.gain.setTargetAtTime(0.55 * k, this.ctx.currentTime, 0.2);
+    },
+    ytKick() { try { if (this.dk > 0.04 && this.ytp && this.yt && this.on && this.ytp.getPlayerState && this.ytp.getPlayerState() !== 1) { this.ytp.unMute(); this.ytp.playVideo(); } } catch (e) { } },
     ui() { const b = $('snd'); b.classList.toggle('off', !this.on); b.innerHTML = this.on ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>'; }
 };
 MUSIC.ui();
-window.toggleSound = () => MUSIC.set(!MUSIC.on);
+// เมือง: เสียงจอ LED กับเพลงเปิดปิดแยกกันได้ (จำไว้ในเครื่อง)
+window.toggleSound = () => { if (!LOUNGE) { MUSIC.set(!MUSIC.on); return; } sndUi(); $('sndm').classList.add('on'); };
+function sndUi() { $('sndBody').innerHTML = `<h2>🔊 เสียงของฉัน</h2><p class="sub">มีผลเฉพาะเครื่องนี้ คนอื่นยังได้ยินตามปกติ</p>${swRow('📺 เสียงจอ LED', 'ได้ยินเมื่ออยู่ใกล้ลานกิจกรรมกลาง', SND.led, "sndSet('led')")}${swRow('🎵 เพลงในห้องกิจกรรม', 'เพลงที่แอดมินเปิดให้ทุกคน', SND.mus, "sndSet('mus')")}<button class="opt" style="width:100%" onclick="closeModal('sndm')">ปิดหน้าต่าง</button>`; }
+window.sndSet = k => { SND[k] = !SND[k]; lsSet('PBD_EV_SND', JSON.stringify(SND)); const any = SND.led || SND.mus; if (any !== MUSIC.on) MUSIC.set(any); MUSIC.duck(MUSIC.dw); if (k === 'mus' && MUSIC.ytp && MUSIC.yt) { try { if (!SND.mus) MUSIC.ytp.pauseVideo(); else if (MUSIC.dk > 0.04) { MUSIC.ytp.unMute(); MUSIC.ytp.playVideo(); setTimeout(() => MUSIC.ytSync(true), 800); } } catch (e) { } } LED.st = 0; sndUi(); };
 document.addEventListener('visibilitychange', () => {
     if (MUSIC.ctx) document.hidden ? MUSIC.ctx.suspend() : (MUSIC.on && MUSIC.ctx.resume());
-    if (MUSIC.audio && MUSIC.on && !MUSIC.yt) document.hidden ? MUSIC.audio.pause() : MUSIC.audio.play().catch(() => { });
-    if (MUSIC.ytp && MUSIC.ytp.pauseVideo && MUSIC.on && MUSIC.yt) { if (document.hidden) MUSIC.ytp.pauseVideo(); else { MUSIC.ytp.playVideo(); setTimeout(() => MUSIC.ytSync(true), 800); } }
+    if (MUSIC.audio && MUSIC.on && !MUSIC.yt) document.hidden || MUSIC.dk < 0.05 ? MUSIC.audio.pause() : MUSIC.audio.play().catch(() => { });
+    if (MUSIC.ytp && MUSIC.ytp.pauseVideo && MUSIC.on && MUSIC.yt) { if (document.hidden) MUSIC.ytp.pauseVideo(); else if (SND.mus) { MUSIC.ytp.playVideo(); setTimeout(() => MUSIC.ytSync(true), 800); } }
 });
 document.addEventListener('pointerdown', () => MUSIC.ytKick(), true);
 setInterval(() => { try { if (MUSIC.ytp && MUSIC.yt && MUSIC.on && MUSIC.ytp.getPlayerState && MUSIC.ytp.getPlayerState() === 1) MUSIC.ytSync(); } catch (e) { } }, 20000);   // กันเพลงคลาดกันเกิน 3 วินาที   // มือถือบางรุ่นต้องแตะจอก่อนถึงเล่นเพลงได้
@@ -3177,9 +3206,12 @@ const YTM = { room: null, all: null, me: (() => { try { return JSON.parse(lsGet(
 const YT_ADM = !!((ME && ME.adm) || (Q.get('demo') && Q.get('admin')));
 let ytScope = 'room';
 if (YT_ADM) $('ytBtn').style.display = 'block'; else YTM.me = null;   // ปุ่มเพลงเห็นเฉพาะแอดมิน
-function applyYt() { MUSIC.setYt(YTM.me || YTM.room || YTM.all || null); $('ytBtn').classList.toggle('yt', !!(YTM.me || YTM.room || YTM.all)); if ($('ytm').classList.contains('on')) showYtCur(); }
+const ytNow = () => { if (YTM.me) return YTM.me; const m = YTM.room || YTM.all; return m && !m.off ? m : null; };
+window.ytPower = async () => { const all = !YTM.room, m = YTM.room || YTM.all; if (!YT_ADM || !m) return; const v = Object.assign({}, m, { t: NET.demo ? NET.now() : firebase.database.ServerValue.TIMESTAMP }); if (m.off) delete v.off; else v.off = true; try { await NET.music(all, v); toast(m.off ? '🎵 เปิดเพลงแล้ว' : '🎵 ปิดเพลงแล้ว · ลิงก์ยังอยู่ เปิดใหม่ได้'); } catch (e) { toast('ทำไม่สำเร็จ: ' + (e && e.message || e)); } };
+function applyYt() { MUSIC.setYt(ytNow()); $('ytBtn').classList.toggle('yt', !!ytNow()); if ($('ytm').classList.contains('on')) showYtCur(); }
 setTimeout(applyYt, 0);
-function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
+function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target="_blank" rel="noopener" style="color:#fde68a">${esc(m.url || m.v || m.list)}</a>${m.by ? ' · ตั้งโดย ' + esc(m.by) : ''}` : LOUNGE ? 'ไม่ได้ตั้ง' : 'ไม่ได้ตั้ง (ใช้เพลงเดิม)';
+    { const m = YTM.room || YTM.all; $('ytSw').innerHTML = YT_ADM ? swRow('🎵 เพลงในห้องกิจกรรม', m ? (m.off ? 'ปิดอยู่ · ลิงก์ยังเก็บไว้' : 'เปิดให้ทุกคนได้ยิน') + (YTM.room ? '' : ' (ทุกห้อง)') : 'ยังไม่ได้ตั้งเพลง', m && !m.off, 'ytPower()', !m) : ''; }
     $('ytCur').innerHTML = `ฟังคนเดียว: ${f(YTM.me)}<br>ห้องนี้: ${f(YTM.room)}<br>ทุกห้อง: ${f(YTM.all)}`;
     [...$('ytScope').children].forEach(b => { b.classList.toggle('on', b.dataset.s === ytScope); b.style.display = b.dataset.s === 'me' || YT_ADM ? '' : 'none'; });
     $('ytScope').style.gridTemplateColumns = YT_ADM ? '' : '1fr';
