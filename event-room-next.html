@@ -891,7 +891,7 @@ function renderGarden() {
         WORLD.update.push(() => {
             if (camera.position.distanceToSquared(FLORA.cam) > 4) floraDraw();
             if (GARDEN.growing.length) { const now = performance.now(); GARDEN.growing = GARDEN.growing.filter(f => { gSetFl(f, growF(now - f.born)); f.m.instanceMatrix.needsUpdate = true; return now - f.born < 1450; }); }
-            const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) GARDEN.cam = null; }
+            const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) { GARDEN.cam = null; GARDEN.azr = 1; } }
         });
     }
     const byKey = {}, coFl = {}; GARDEN.thanks.forEach(t => { if (t.co) { if (t.plot) (coFl[t.plot] = coFl[t.plot] || []).push(t); } else if (t.to) (byKey[t.to] = byKey[t.to] || []).push(t); });
@@ -3316,10 +3316,10 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='y1'; window.__R = { camera, controls, NET, scene, renderer, CITY, LED, GARDEN }; const clock = new THREE.Clock(); let T = 0;
+window.__B='y2'; window.__R = { camera, controls, NET, scene, renderer, CITY, LED, GARDEN }; const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
-    const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || CITY.build) { lastAz = az; return; }
+    const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
     let d = az - lastAz; lastAz = az; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1e-5) return;
     const x = t.x, z = t.z, c = Math.cos(d), s = Math.sin(d), nx = x * c + z * s, nz = z * c - x * s; t.x = nx; t.z = nz; camera.position.x += nx - x; camera.position.z += nz - z;
 }
