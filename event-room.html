@@ -27,6 +27,7 @@
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
         #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; display: none; }
         #ytBtn.yt { color: #f87171; }
+        #ytm .card { max-height: 88vh; overflow-y: auto; }
         #ytm .scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
         #ytm .scope button { font-size: 13px; padding: 8px 4px; }
         #ytBox { position: fixed; left: -400px; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
@@ -266,6 +267,9 @@
     <div id="ytBox"><div id="ytPlayer"></div></div>
     <div id="ytm" class="modal">
         <div class="card glass">
+            <div id="ytTabs" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px"><button class="opt" onclick="ytTab(0)">🎵 เพลง</button><button class="opt" onclick="ytTab(1)">📺 จอ LED</button></div>
+            <div id="ledBody" style="display:none"></div>
+            <div id="ytMus">
             <h2>🎵 เพลงในห้องกิจกรรม</h2>
             <p class="sub" id="ytSub">วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพลงจะเล่นวนไปเรื่อยๆ แทนเพลงเดิม</p>
             <input type="text" id="ytUrl" placeholder="https://youtu.be/... หรือ https://www.youtube.com/watch?v=..." autocomplete="off">
@@ -274,6 +278,7 @@
             <div style="display:flex;gap:8px">
                 <button class="opt" style="flex:1" onclick="clearYt()">ปิดเพลงนี้</button>
                 <button class="go" style="flex:2" onclick="saveYt()">🎵 เปิดเพลงนี้</button>
+            </div>
             </div>
             <button class="opt" style="width:100%;margin-top:8px" onclick="closeModal('ytm')">ปิดหน้าต่าง</button>
         </div>
@@ -305,7 +310,6 @@
     <div id="bld" class="glass"></div>
     <div id="citym" class="modal" onclick="if(event.target===this)closeModal('citym')"><div class="card glass" id="cityBody"></div></div>
     <div id="festm" class="modal" onclick="if(event.target===this)closeModal('festm')"><div class="card glass" id="festBody"></div></div>
-    <div id="ledm" class="modal" onclick="if(event.target===this)closeModal('ledm')"><div class="card glass" id="ledBody" style="max-height:86vh;overflow-y:auto"></div></div>
     <div id="lotm" class="modal" onclick="if(event.target===this)closeModal('lotm')"><div class="card glass" id="lotBody"></div></div>
     <div id="plotm" class="modal" onclick="if(event.target===this)closeModal('plotm')"><div class="card glass" id="plotBody"></div></div>
     <div id="thk" class="modal">
@@ -1389,11 +1393,13 @@ function ledBlank(g, txt, sub) { const q = g.createLinearGradient(0, 0, 1024, 57
 function ledDraw(a) { const g = LED.cv.getContext('2d'); g.globalAlpha = 1; const one = (im, al) => { if (im) ledCover(g, im, al); }; if (!LED.cur) { if (LED.ytId) ledBlank(g, '▶ กำลังฉายวิดีโอ', 'เดินเข้ามาที่ลานกิจกรรมเพื่อรับชม'); else if (DT) ledBlank(g, ...DT.led); else ledBlank(g, 'ลานกิจกรรมกลาง', 'พื้นที่โฆษณาและประชาสัมพันธ์'); if (LED.poster && LED.poster.ok) ledCover(g, LED.poster, 1); } else { g.fillStyle = '#000'; if (!LED.prev || a >= 1) g.fillRect(0, 0, 1024, 576); else one(LED.prev, 1); one(LED.cur, a); } LED.tx.needsUpdate = true; }
 function ledStep(t, dt) {
     LED.glow.material.opacity = SKY.night * 0.32; LED.glow.visible = SKY.night > 0.02; const L = ledList(), v = L.find(i => i.k === LED.now && i.t !== 'img');
-    const yt = v && v.t === 'yt' ? ytIdOf('v=' + v.v) : '', mp = v && v.t === 'mp4' && /^https:\/\//.test(v.u || '') ? v.u : '';
-    if (yt !== LED.ytId) { LED.ytId = yt; LED.poster = null; LED.slot = -1; if (LED.yt) { LED.yt.remove(); LED.yt = null; } if (yt) { const p = LED.poster = new Image(); p.crossOrigin = 'anonymous'; p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg'; } }
-    if (mp !== (LED.vid ? LED.vid.dataset.u : '')) { if (LED.vid) { LED.vid.pause(); LED.vid.removeAttribute('src'); LED.vid = null; LED.vtx.dispose(); LED.mesh.material.map = LED.tx; LED.slot = -1; } if (mp) { const e = LED.vid = document.createElement('video'); e.dataset.u = mp; e.crossOrigin = 'anonymous'; e.muted = e.loop = e.playsInline = true; e.src = mp; e.onloadedmetadata = () => { try { e.currentTime = NET.now() / 1000 % e.duration; } catch (x) { } }; e.onplaying = () => { if (LED.vid === e) LED.mesh.material.map = LED.vtx; }; LED.vtx = new THREE.VideoTexture(e); LED.vtx.colorSpace = THREE.SRGBColorSpace; e.play().catch(() => { }); } }
+    const yt = v && v.t === 'yt' ? ytIdOf('v=' + v.v) : '', up = v && v.t === 'mp4' && v.f ? v : null, near = LV.near = LV.near || camera.position.x > 12 && Math.abs(camera.position.z - LEDZ) < 60, mp = up ? (near ? ledvUrl(up) : LV.url[up.f] || '') : v && v.t === 'mp4' && /^https:\/\//.test(v.u || '') ? v.u : '';
+    if ((up ? up.k : '') !== (LED.upk || '')) { LED.upk = up ? up.k : ''; LED.poster = null; LED.slot = -1; if (up && ledSrc(up)) { const p = LED.poster = new Image(); p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = ledSrc(up); } }
+    if (yt !== LED.ytId) { LED.ytId = yt; if (yt) LED.poster = null; LED.slot = -1; if (LED.yt) { LED.yt.remove(); LED.yt = null; } if (yt) { const p = LED.poster = new Image(); p.crossOrigin = 'anonymous'; p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg'; } }
+    if (mp !== (LED.vid ? LED.vid.dataset.u : '')) { if (LED.vid) { LED.vid.pause(); LED.vid.removeAttribute('src'); LED.vid = null; LED.vtx.dispose(); LED.mesh.material.map = LED.tx; LED.slot = -1; } if (mp) { const e = LED.vid = document.createElement('video'); e.dataset.u = mp; e.crossOrigin = 'anonymous'; e.muted = e.loop = e.playsInline = true; e.src = mp; e.onloadedmetadata = () => { try { if (isFinite(e.duration)) e.currentTime = NET.now() / 1000 % e.duration; } catch (x) { } }; e.onplaying = () => { if (LED.vid === e) LED.mesh.material.map = LED.vtx; }; LED.vtx = new THREE.VideoTexture(e); LED.vtx.colorSpace = THREE.SRGBColorSpace; e.play().catch(() => { }); } }
     if (LED.vid && LED.vid.paused && LED.vid.readyState > 2 && !(LED.pt > t)) { LED.pt = t + 3; LED.vid.play().catch(() => { }); }
     if (yt) { if (LED.slot !== -2) { LED.slot = -2; LED.cur = null; ledDraw(1); } ledYt(yt); return; }
+    if (up) { if (!LED.vid && LED.slot !== -4) { LED.slot = -4; LED.cur = null; ledDraw(1); } return; }
     const I = L.filter(i => i.t === 'img'), n = I.length, s = n ? Math.floor(NET.now() / 8000) % n : -3; I.forEach(ledImg);
     if (s !== LED.slot && !LED.vid) { const im = n ? ledImg(I[s]) : null; if (n && !im.ok) return; LED.slot = s; LED.prev = LED.cur; LED.cur = im; LED.fade = LED.prev && LED.prev !== im ? 0 : 1; ledDraw(LED.fade); } if (LED.fade < 1) { LED.fade = Math.min(1, LED.fade + dt * 1.8); ledDraw(LED.fade); }
 }
@@ -1405,23 +1411,65 @@ function ledYt(id) {
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = Q, dx1 = x1 - x3, dx2 = x2 - x3, dy1 = y1 - y3, dy2 = y2 - y3, sx = x0 - x1 + x3 - x2, sy = y0 - y1 + y3 - y2, dt = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / dt, q = (dx1 * sy - sx * dy1) / dt, a = x1 - x0 + g * x1, b = x2 - x0 + q * x2, d = y1 - y0 + g * y1, e = y2 - y0 + q * y2;
     LED.yt.style.display = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')';
 }
-function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if ($('ledm').classList.contains('on')) openLed(); }
-window.viewLed = () => { closeModal('lotm'); closeModal('ledm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 10, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(34.6, 11.5, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
+function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if (ledShown()) openLed(); }
+window.viewLed = () => { closeModal('lotm'); closeModal('ytm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 10, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(34.6, 11.5, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goPlaza = () => { closeModal('lotm'); if (NET.me) { const [x, z] = walkSpot(50 + Math.random() * 6, LEDZ + (Math.random() - 0.5) * 12); NET.set({ x, z, sit: null }); } toast('🚶 กำลังเดินไปลานกิจกรรมกลาง'); };
+// วิดีโอที่อัปโหลด: เก็บเป็นชิ้นใน ledv/<id>/<n> โหลดครั้งเดียวแล้วจำไว้ในเครื่อง (Cache) เพื่อประหยัดเน็ต
+const LEDV_ON = !!Q.get('demo') || /*LEDV*/false, LEDV_MAX = 8e6, LEDV_SEC = 60, LEDV_C = 300000, LV = { url: {}, busy: {}, demo: {} };
+const ledvKey = id => location.origin + location.pathname.replace(/[^/]*$/, '') + 'ledv/' + id;
+function ledvUrl(it) {
+    const id = it.f; if (LV.url[id]) return LV.url[id]; if (LV.busy[id] > performance.now()) return ''; LV.busy[id] = 1e15;
+    (async () => {
+        let b = null, C = null; try { C = await caches.open('pbd-ledv'); const r = await C.match(ledvKey(id)); if (r) b = await r.blob(); } catch (e) { }
+        if (!b) { const P = []; for (let i = 0; i < Math.min(40, it.n | 0); i++) { const s = await NET.ledvGet(id, i); if (typeof s !== 'string') throw new Error('chunk ' + i); P.push(Uint8Array.from(atob(s), c => c.charCodeAt(0))); } b = new Blob(P, { type: it.m === 'video/webm' ? 'video/webm' : 'video/mp4' });
+            if (C) try { for (const q of await C.keys()) if (!ledList().some(i => i.f && q.url === ledvKey(i.f))) await C.delete(q); await C.put(ledvKey(id), new Response(b)); } catch (e) { } }
+        LV.url[id] = URL.createObjectURL(b);
+    })().catch(e => { console.warn('ledv', e); LV.busy[id] = performance.now() + 30000; }); return '';
+}
+const b64Of = b => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(f.result.slice(f.result.indexOf(',') + 1)); f.onerror = () => j(f.error); f.readAsDataURL(b); });
+function ledProg(t) { LV.msg = t; const e = $('ledPg'); if (e) { e.textContent = t; e.style.display = t ? '' : 'none'; } }
+async function ledvPrep(file) {   // ไฟล์เล็กที่ทุกเครื่องเล่นได้ใช้ตามเดิม นอกนั้นย่อเป็น 960px ตัดเสียง ไม่เกิน 1 นาที
+    const e = document.createElement('video'), u = URL.createObjectURL(file); e.muted = e.playsInline = true; e.preload = 'auto'; e.src = u; e.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.appendChild(e);
+    try {
+        await new Promise((r, j) => { e.onloadeddata = r; e.onerror = () => j(new Error('เครื่องนี้เปิดไฟล์วิดีโอนี้ไม่ได้')); setTimeout(() => j(new Error('เปิดไฟล์นานเกินไป')), 20000); }); if (!e.videoWidth) throw new Error('ไฟล์นี้ไม่มีภาพ');
+        const k = Math.min(1, 960 / e.videoWidth, 960 / e.videoHeight), c = document.createElement('canvas'), dur = isFinite(e.duration) ? e.duration : LEDV_SEC; c.width = Math.round(e.videoWidth * k / 2) * 2; c.height = Math.round(e.videoHeight * k / 2) * 2; const g = c.getContext('2d');
+        const shot = () => { const p = document.createElement('canvas'), q = Math.min(1, 640 / c.width); p.width = Math.round(c.width * q); p.height = Math.round(c.height * q); p.getContext('2d').drawImage(e, 0, 0, p.width, p.height); return p.toDataURL('image/jpeg', 0.72); };
+        if (file.size <= LEDV_MAX && /mp4/.test(file.type)) { const t = new TextDecoder('latin1').decode(await file.arrayBuffer()); if (t.includes('avc1') && !/hvc1|hev1/.test(t)) { if (dur > 1) { e.currentTime = Math.min(1, dur / 3); await new Promise(r => { e.onseeked = r; setTimeout(r, 3000); }); } return { b: file, m: 'video/mp4', d: shot(), cut: false }; } }
+        const M = window.MediaRecorder && c.captureStream ? ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : ''; if (!M) throw new Error('เบราว์เซอร์นี้ย่อวิดีโอไม่ได้ ใช้ไฟล์ .mp4 (H.264) ไม่เกิน 8 MB');
+        const L = Math.min(dur, LEDV_SEC), rec = new MediaRecorder(c.captureStream(24), { mimeType: M, videoBitsPerSecond: Math.min(1.4e6, LEDV_MAX * 8 * 0.8 / L) }), P = []; let d = '';
+        rec.ondataavailable = x => { if (x.data.size) P.push(x.data); }; const done = new Promise((r, j) => { rec.onstop = r; rec.onerror = x => j(x.error || new Error('ย่อไม่สำเร็จ')); });
+        g.drawImage(e, 0, 0, c.width, c.height); rec.start(1000); await e.play(); let last = 0, still = performance.now();
+        await new Promise((r, j) => { const T = setInterval(() => { g.drawImage(e, 0, 0, c.width, c.height); const t = e.currentTime; if (t !== last) { last = t; still = performance.now(); } if (!d && t > Math.min(1, L / 3)) d = shot(); ledProg('🎞️ กำลังย่อวิดีโอ ' + Math.min(99, Math.round(t / L * 100)) + '% · อย่าเพิ่งปิดหน้านี้'); if (e.ended || t >= L) { clearInterval(T); r(); } else if (performance.now() - still > 20000) { clearInterval(T); j(new Error('วิดีโอหยุดระหว่างย่อ ลองใหม่โดยเปิดหน้านี้ค้างไว้')); } }, 1000 / 24); });
+        d = d || shot(); rec.stop(); await done; const m = M.split(';')[0], b = new Blob(P, { type: m }); if (b.size > 11e6) throw new Error('วิดีโอยังใหญ่เกินไป ลองตัดให้สั้นลง'); return { b, m, d, cut: dur > LEDV_SEC + 0.5 };
+    } finally { e.pause(); e.remove(); URL.revokeObjectURL(u); }
+}
+async function ledvSend(file) {
+    if (LV.up) { toast('กำลังอัปโหลดอยู่ รอสักครู่'); return; } if (ledList().filter(i => i.f).length >= 3) { toast('อัปโหลดวิดีโอได้สูงสุด 3 ไฟล์ ลบไฟล์เก่าก่อนนะ'); return; } if (file.size > 600e6) { toast('ไฟล์ใหญ่เกิน 600 MB'); return; }
+    LV.up = 1; let id = ''; try {
+        ledProg('🎞️ กำลังเปิดวิดีโอ…'); const v = await ledvPrep(file), s = await b64Of(v.b), n = Math.ceil(s.length / LEDV_C); id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        for (let i = 0; i < n; i++) { ledProg('⬆️ กำลังอัปโหลด ' + Math.round(i / n * 100) + '%'); await NET.ledvPut(id, i, s.slice(i * LEDV_C, (i + 1) * LEDV_C)); }
+        LV.url[id] = URL.createObjectURL(v.b); const k = await NET.ledPush({ t: 'mp4', f: id, n, m: v.m, d: v.d, nm: file.name.slice(0, 60) }); await NET.ledNow(k); id = ''; toast(v.cut ? '🎬 ขึ้นจอแล้ว (ใช้ 1 นาทีแรก)' : '🎬 ขึ้นจอแล้ว');
+    } catch (e) { toast('อัปโหลดไม่สำเร็จ: ' + errT(e)); if (id) NET.ledvDel(id).catch(() => { }); } LV.up = 0; ledProg('');
+}
+window.ledFile = v => { const f = window.$F; f.accept = v ? 'video/*' : 'image/*'; f.multiple = !v; f.click(); };
+const ledShown = () => $('ytm').classList.contains('on') && $('ledBody').style.display !== 'none';
+window.ytTab = led => { if (led) { openLed(); return; } openYt(); };
+function ytPane(led) { $('ytMus').style.display = led ? 'none' : ''; $('ledBody').style.display = led ? '' : 'none'; $('ytTabs').style.display = LOUNGE && CITY_ADM ? 'grid' : 'none'; [...$('ytTabs').children].forEach((b, i) => b.classList.toggle('on', !!i === !!led)); $('ytm').classList.add('on'); }
 window.openLed = () => {
     if (!CITY_ADM) { viewLed(); return; } const L = ledList(), V = L.filter(i => i.t !== 'img'), I = L.filter(i => i.t === 'img'), row = (i, l) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${l}<button class="opt" style="padding:6px 10px;margin-left:auto" onclick="ledDel('${esc(i.k)}')">🗑️</button></div>`;
-    $('ledBody').innerHTML = `<h2>📺 จอ LED ลานกิจกรรมกลาง</h2><p class="sub">ทุกคนในเมืองเห็นเหมือนกัน · แนะนำภาพแนวนอน 16:9</p><button class="go" style="width:100%" onclick="$F.click()">🖼️ เลือกรูปจากเครื่อง</button><div style="display:flex;gap:6px;margin:8px 0 12px"><input id="ledUrl" placeholder="ลิงก์ YouTube / วิดีโอ .mp4 / รูปภาพ" style="flex:1;min-width:0;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:10px;font:inherit;font-size:14px"><button class="opt" onclick="ledAdd()">เพิ่ม</button></div>
-        <div class="lbl">กำลังฉาย</div><div style="display:grid;gap:6px;margin-bottom:12px"><button class="opt ${V.some(i => i.k === LED.now) ? '' : 'on'}" onclick="ledNow('img')">🖼️ สไลด์รูปทั้งหมด (${I.length}) · เปลี่ยนทุก 8 วินาที</button>${V.map(i => row(i, `<button class="opt ${i.k === LED.now ? 'on' : ''}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="ledNow('${esc(i.k)}')">${i.t === 'yt' ? '▶ YouTube ' + esc(i.v) : '🎞️ ' + esc(String(i.u).split('/').pop())}</button>`)).join('')}</div>${I.length ? '<div class="lbl">รูปในสไลด์</div>' + I.map(i => row(i, `<img src="${esc(ledSrc(i))}" alt="" style="width:112px;height:63px;object-fit:cover;border-radius:8px"><small style="color:var(--mut)">${esc(i.by || '')}</small>`)).join('') : ''}<div style="display:flex;gap:8px;margin-top:8px"><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button><button class="opt" style="flex:1" onclick="closeModal('ledm')">ปิด</button></div>`; $('ledm').classList.add('on');
+    const uv = $('ledUrl') ? $('ledUrl').value : '';
+    $('ledBody').innerHTML = `<h2>📺 จอ LED ลานกิจกรรมกลาง</h2><p class="sub">ทุกคนในเมืองเห็นเหมือนกัน · แนะนำภาพแนวนอน 16:9</p><div class="lbl">อัปโหลดจากเครื่อง</div><div style="display:flex;gap:8px"><button class="go" style="flex:1" onclick="ledFile(0)">🖼️ รูปภาพ</button>${LEDV_ON ? '<button class="go" style="flex:1" onclick="ledFile(1)">🎬 วิดีโอ</button>' : ''}</div><div id="ledPg" class="cur" style="margin-top:8px;${LV.msg ? '' : 'display:none'}">${LV.msg || ''}</div>${LEDV_ON ? '<small style="display:block;color:var(--mut);margin-top:6px">วิดีโอใช้ได้ไม่เกิน 1 นาที ไม่มีเสียง ระบบย่อไฟล์ให้เอง</small>' : ''}<div class="lbl" style="margin-top:14px">เปิดจากลิงก์</div><div style="display:flex;gap:6px;margin:0 0 12px"><input id="ledUrl" placeholder="ลิงก์ YouTube / วิดีโอ .mp4 / รูปภาพ" style="flex:1;min-width:0;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:10px;font:inherit;font-size:14px"><button class="opt" style="padding:10px 16px" onclick="ledAdd()">เพิ่ม</button></div>
+        <div class="lbl">กำลังฉาย</div><div style="display:grid;gap:6px;margin-bottom:12px"><button class="opt ${V.some(i => i.k === LED.now) ? '' : 'on'}" onclick="ledNow('img')">🖼️ สไลด์รูปทั้งหมด (${I.length}) · เปลี่ยนทุก 8 วินาที</button>${V.map(i => row(i, `<button class="opt ${i.k === LED.now ? 'on' : ''}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="ledNow('${esc(i.k)}')">${i.t === 'yt' ? '▶ YouTube ' + esc(i.v) : i.f ? '🎬 ' + esc(i.nm || 'วิดีโอ') : '🎞️ ' + esc(String(i.u).split('/').pop())}</button>`)).join('')}</div>${I.length ? '<div class="lbl">รูปในสไลด์</div>' + I.map(i => row(i, `<img src="${esc(ledSrc(i))}" alt="" style="width:112px;height:63px;object-fit:cover;border-radius:8px"><small style="color:var(--mut)">${esc(i.by || '')}</small>`)).join('') : ''}<div style="display:flex;gap:8px;margin-top:8px"><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button></div>`; $('ledUrl').value = uv; ytPane(1);
 };
-{ const f = window.$F = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; f.style.display = 'none'; document.body.appendChild(f); f.onchange = async () => { const A = [...f.files]; f.value = ''; if (!CITY_ADM) return; for (const x of A) { if (ledList().filter(i => i.t === 'img').length >= 8) { toast('ใส่รูปได้สูงสุด 8 รูป ลบรูปเก่าก่อนนะ'); break; } try { const b = await createImageBitmap(x), k = Math.min(1, 1024 / b.width, 1024 / b.height), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); let q = 0.8, d = c.toDataURL('image/jpeg', q); while (d.length > 260000 && q > 0.35) d = c.toDataURL('image/jpeg', q -= 0.12); await NET.ledPush({ t: 'img', d }); toast('🖼️ ขึ้นจอแล้ว'); } catch (e) { toast('ใส่รูปไม่สำเร็จ: ' + errT(e)); } } openLed(); }; }
+{ const f = window.$F = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; f.style.display = 'none'; document.body.appendChild(f); f.onchange = async () => { const A = [...f.files]; f.value = ''; if (!CITY_ADM || !A.length) return; if (/^video\//.test(A[0].type) || f.accept === 'video/*') { ledvSend(A[0]); return; } for (const x of A) { if (ledList().filter(i => i.t === 'img').length >= 8) { toast('ใส่รูปได้สูงสุด 8 รูป ลบรูปเก่าก่อนนะ'); break; } try { const b = await createImageBitmap(x), k = Math.min(1, 1024 / b.width, 1024 / b.height), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); let q = 0.8, d = c.toDataURL('image/jpeg', q); while (d.length > 260000 && q > 0.35) d = c.toDataURL('image/jpeg', q -= 0.12); await NET.ledPush({ t: 'img', d }); toast('🖼️ ขึ้นจอแล้ว'); } catch (e) { toast('ใส่รูปไม่สำเร็จ: ' + errT(e)); } } openLed(); }; }
 window.ledAdd = async () => {
-    if (!CITY_ADM) return; const u = $('ledUrl').value.trim(), y = ytIdOf(u); if (!/^https:\/\//.test(u) || u.length > 500) { toast('ใส่ลิงก์ที่ขึ้นต้นด้วย https://'); return; }
-    try { if (y) { const k = await NET.ledPush({ t: 'yt', v: y }); await NET.ledNow(k); toast('▶ ขึ้นจอแล้ว'); openLed(); return; }
+    if (!CITY_ADM) return; const u0 = $('ledUrl').value.trim(), gd = u0.match(/^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/), u = gd ? 'https://lh3.googleusercontent.com/d/' + gd[1] + '=w1280' : u0, y = ytIdOf(u); if (!/^https:\/\//.test(u) || u.length > 500) { toast('ใส่ลิงก์ที่ขึ้นต้นด้วย https://'); return; }
+    try { if (y) { const k = await NET.ledPush({ t: 'yt', v: y }); await NET.ledNow(k); toast('▶ ขึ้นจอแล้ว'); $('ledUrl').value = ''; openLed(); return; }
         const mp = /\.(mp4|webm|m4v)(\?|$)/i.test(u); toast('กำลังตรวจลิงก์…'); const ok = await new Promise(r => { const e = mp ? document.createElement('video') : new Image(); e.crossOrigin = 'anonymous'; e[mp ? 'onloadeddata' : 'onload'] = () => r(true); e.onerror = () => r(false); if (mp) { e.muted = true; e.preload = 'auto'; } setTimeout(() => r(false), 12000); e.src = u; });
-        if (!ok) { toast(mp ? 'เว็บต้นทางไม่อนุญาตให้ฉายวิดีโอนี้ ลองใช้ลิงก์ YouTube' : 'เปิดรูปจากลิงก์นี้ไม่ได้ ลองบันทึกรูปแล้วเลือกจากเครื่อง'); return; } const k = await NET.ledPush(mp ? { t: 'mp4', u } : { t: 'img', d: u }); if (mp) await NET.ledNow(k); toast('ขึ้นจอแล้ว'); openLed(); } catch (e) { toast('เพิ่มไม่สำเร็จ: ' + errT(e)); }
+        if (!ok) { toast(gd ? 'เปิดจาก Google Drive ไม่ได้ ใช้ได้เฉพาะรูปที่แชร์แบบ "ทุกคนที่มีลิงก์"' : mp ? 'เว็บต้นทางไม่อนุญาตให้ฉายวิดีโอนี้ ลองใช้ลิงก์ YouTube' : 'เปิดรูปจากลิงก์นี้ไม่ได้ ลองบันทึกรูปแล้วเลือกจากเครื่อง'); return; } const k = await NET.ledPush(mp ? { t: 'mp4', u } : { t: 'img', d: u }); if (mp) await NET.ledNow(k); toast('ขึ้นจอแล้ว'); $('ledUrl').value = ''; openLed(); } catch (e) { toast('เพิ่มไม่สำเร็จ: ' + errT(e)); }
 };
 window.ledNow = async k => { if (!CITY_ADM) return; try { await NET.ledNow(k); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
-let ldAsk = ''; window.ledDel = async k => { if (!CITY_ADM) return; if (ldAsk !== k) { ldAsk = k; setTimeout(() => ldAsk = '', 4000); toast('แตะ 🗑️ อีกครั้งเพื่อเอาออกจากจอ'); return; } ldAsk = ''; try { if (LED.now === k) await NET.ledNow('img'); await NET.ledRemove(k); toast('เอาออกแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
+let ldAsk = ''; window.ledDel = async k => { if (!CITY_ADM) return; if (ldAsk !== k) { ldAsk = k; setTimeout(() => ldAsk = '', 4000); toast('แตะ 🗑️ อีกครั้งเพื่อเอาออกจากจอ'); return; } ldAsk = ''; try { if (LED.now === k) await NET.ledNow('img'); const it = LED.items[k] || {}; await NET.ledRemove(k); if (it.f) { NET.ledvDel(it.f).catch(() => { }); if (LV.url[it.f]) { URL.revokeObjectURL(LV.url[it.f]); delete LV.url[it.f]; } } toast('เอาออกแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
 // ===================== หอนาฬิกา PBD กลางสวน: บอกเวลาจริง 4 ด้าน =====================
 function buildClock() {
     const P = [], A = (...a) => P.push(a), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), sph = new THREE.SphereGeometry(1, 14, 10), W = '#fbf4e8', R = '#d8302a', K = '#24242b', G = '#f0c14b', S = '#d9cbb4';
@@ -2705,6 +2753,9 @@ const NET = {
         return this.base.child('plots/' + id).transaction(cur => cur ? undefined : rec).then(r => r.committed); },
     releasePlot(id) { if (this.demo) { delete GARDEN.plots[id]; onPlots(Object.assign({}, GARDEN.plots)); return Promise.resolve(); } return this.base.child('plots/' + id).remove(); },
     ledPush(o) { Object.assign(o, { by: this.me.name, uid: this.uid }); if (this.demo) { const k = 'l' + Math.random().toString(36).slice(2); onLed({ items: Object.assign({}, LED.items, { [k]: Object.assign(o, { at: this.now() }) }), now: LED.now }); return Promise.resolve(k); } const r = this.base.child('led/items').push(); return r.set(Object.assign(o, { at: firebase.database.ServerValue.TIMESTAMP })).then(() => r.key); },
+    ledvPut(id, i, s) { if (this.demo) { (LV.demo[id] = LV.demo[id] || [])[i] = s; return Promise.resolve(); } return this.base.child('ledv/' + id + '/' + i).set(s); },
+    ledvGet(id, i) { return this.demo ? Promise.resolve((LV.demo[id] || [])[i]) : this.base.child('ledv/' + id + '/' + i).once('value').then(s => s.val()); },
+    ledvDel(id) { return this.demo ? Promise.resolve() : this.base.child('ledv/' + id).remove(); },
     ledNow(k) { if (this.demo) { onLed({ items: LED.items, now: k }); return Promise.resolve(); } return this.base.child('led/now').set(k); },
     ledRemove(k) { if (this.demo) { const v = Object.assign({}, LED.items); delete v[k]; onLed({ items: v, now: LED.now }); return Promise.resolve(); } return this.base.child('led/items/' + k).remove(); },
     lotClaim(id, rec) { if (this.demo) { if (CITY.lots[id]) return Promise.resolve(false); rec.t = this.now(); onLots(Object.assign({}, CITY.lots, { [id]: rec })); return Promise.resolve(true); } rec.t = firebase.database.ServerValue.TIMESTAMP; return this.base.child('lots/' + id).transaction(cur => cur === null ? rec : undefined).then(r => r.committed); },
@@ -3046,7 +3097,7 @@ function showYtCur() { const f = m => m ? `<a href="${esc(m.url || '')}" target=
     $('ytScope').style.gridTemplateColumns = YT_ADM ? '' : '1fr';
     $('ytSub').textContent = YT_ADM ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เลือกว่าจะฟังคนเดียว หรือเปิดให้ทั้งห้อง/ทุกห้องได้ยิน' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) เพื่อฟังเพลงที่ชอบคนเดียว — คนอื่นในห้องยังได้ยินเพลงของห้องตามเดิม'; }
 $('ytScope').onclick = e => { const b = e.target.closest('button'); if (!b) return; ytScope = b.dataset.s; const m = YTM[ytScope]; $('ytUrl').value = m ? m.url || '' : ''; showYtCur(); };
-window.openYt = () => { ytScope = YTM.me || !YT_ADM ? 'me' : YTM.room ? 'room' : YTM.all ? 'all' : 'room'; const m = YTM[ytScope]; $('ytUrl').value = m ? m.url || '' : ''; showYtCur(); $('ytm').classList.add('on'); };
+window.openYt = () => { ytScope = YTM.me || !YT_ADM ? 'me' : YTM.room ? 'room' : YTM.all ? 'all' : 'room'; const m = YTM[ytScope]; $('ytUrl').value = m ? m.url || '' : ''; showYtCur(); ytPane(0); };
 function setMyYt(val) { YTM.me = val; lsSet('PBD_EV_YT_ME', val ? JSON.stringify(val) : ''); applyYt(); }
 window.saveYt = async () => {
     const m = parseYt($('ytUrl').value); if (!m) { toast('ลิงก์ YouTube ไม่ถูกต้อง'); return; }
