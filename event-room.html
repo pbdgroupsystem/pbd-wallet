@@ -377,6 +377,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { peopleKit } from './people.js?v=4';
 import { makeButterflies } from './butterflies.js?v=1';
 import { POND, makePond } from './pond.js?v=1';
+import { makeSlide } from './slide.js?v=1';
 import { makeXTree, xtR, XTR } from './xtree.js?v=1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -1631,7 +1632,7 @@ function bakeStatic() {   // หาของที่ไม่ขยับเล
             const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); const m = softMat({ color: 0xffffff, vertexColors: true }); m.snowU.value = [0, 1, 0.35][s]; const M = new THREE.Mesh(G, m); M.frustumCulled = false; scene.add(M); L.forEach(o => o.parent.remove(o)); CITY.baked = (CITY.baked || 0) + L.length; }); } catch (e) { console.warn('bake', e); } }; setTimeout(go, 1800);
 }
 window.openFest = () => { $('festBody').innerHTML = `<h2>🎄 คริสต์มาสที่ลานกิจกรรม</h2><p class="sub">⛄ ปั้นแล้ว <b>${smTotal.toLocaleString('th-TH')}</b> ตัว · 🎄 แขวนแล้ว <b>${orTotal.toLocaleString('th-TH')}</b> ชิ้น</p><div class="opts" style="grid-template-columns:repeat(2,1fr)">
-    <button class="opt" onclick="closeModal('festm');openSm()"><span>⛄</span>ปั้นตุ๊กตาหิมะ</button><button class="opt" onclick="closeModal('festm');openOrn()"><span>🎄</span>แขวนของบนต้น</button><button class="opt" onclick="closeModal('festm');viewFest();goSlide()"><span>🛝</span>สไลเดอร์น้ำแข็ง</button><button class="opt" onclick="closeModal('festm');throwBall()"><span>❄️</span>ปาหิมะ</button><button class="opt" onclick="closeModal('festm');toggleSanta()"><span>🎅</span>${NET.me && NET.me.santa ? 'ถอดหมวกซานต้า' : 'ใส่หมวกซานต้า'}</button><button class="opt" onclick="closeModal('festm');goFest()"><span>🚶</span>เดินไปที่ต้นคริสต์มาส</button></div>
+    <button class="opt" onclick="closeModal('festm');openSm()"><span>⛄</span>ปั้นตุ๊กตาหิมะ</button><button class="opt" onclick="closeModal('festm');openOrn()"><span>🎄</span>แขวนของบนต้น</button><button class="opt" onclick="closeModal('festm');goSlide();camChase()"><span>🛝</span>สไลเดอร์น้ำแข็ง</button><button class="opt" onclick="closeModal('festm');throwBall()"><span>❄️</span>ปาหิมะ</button><button class="opt" onclick="closeModal('festm');toggleSanta()"><span>🎅</span>${NET.me && NET.me.santa ? 'ถอดหมวกซานต้า' : 'ใส่หมวกซานต้า'}</button><button class="opt" onclick="closeModal('festm');goFest()"><span>🚶</span>เดินไปที่ต้นคริสต์มาส</button></div>
     <p class="sub" style="margin:0 0 10px">ส่งของขวัญ: แตะตัวละครเพื่อน แล้วเลือก 🎁</p><button class="opt" style="width:100%" onclick="closeModal('festm')">ปิด</button>`; $('festm').classList.add('on'); };
 window.viewFest = () => { const m = camMode === 'p', T0 = WORLD.tree, tt = new THREE.Vector3(T0.x + 2, m ? 8.5 : 8, T0.z - (m ? 3 : 9)); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(T0.x - 52, 21, T0.z - 7) : new THREE.Vector3(T0.x - 42, 16, T0.z - 9), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goFest = () => { if (!NET.me) return; const s = festSpot(); NET.set({ x: s[0], z: s[1], sit: null }); viewFest(); };
@@ -1643,7 +1644,7 @@ function buildFest() {
     WORLD.tree = T0; WORLD.xt = xt;
     const disc = (x, z, r) => { [[r, 0xffffff, 0.088], [r * 0.86, 0xf4f9ff, 0.092]].forEach(([q, c, y]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(q, 44), toon(c)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + (i % 3) * 0.1, b = new THREE.Mesh(CLOUDG, toon(0xffffff)), s = 0.45 + (i * 7 % 5) * 0.13; b.scale.set(s * 1.4, s * 0.45, s); b.position.set(x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r); b.rotation.y = -a; scene.add(b); } };
     disc(T0.x, T0.z, XT_BASE + 0.75); buildIceSlide(); buildSanta(); fireworks(() => XCD.party);
-    const S1 = WORLD.slide; WORLD.fsol = [[T0.x, T0.z, XT_BASE + 0.35], [S1.top.x + 0.6, S1.top.z, 1.1]];
+    const S1 = WORLD.slide; WORLD.fsol = [[T0.x, T0.z, XT_BASE + 0.35]].concat(S1.solids);
     // หิมะโปรยทั่วเมือง (คำนวณบนการ์ดจอ ตามมุมกล้อง)
     const N = 480, p = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) p[i] = Math.random(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const U = { t: { value: 0 }, s: { value: 70 }, c: { value: new THREE.Vector3() }, k: { value: 1 } };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'uniform float t, s, k; uniform vec3 c; void main(){ float H = s * 0.6; vec3 p; p.y = mod(position.y * H - t * (1.6 + position.x * 1.6) * k, H); vec2 o = position.xz * s + vec2(sin(t * 0.7 + position.y * 40.0), cos(t * 0.5 + position.x * 40.0)) * 0.8 + vec2(t * 0.5, 0.0); p.xz = mod(o - c.xz, s) - s * 0.5 + c.xz; vec4 m = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = min(26.0, (150.0 + 150.0 * position.y) / -m.z) * ' + Math.min(devicePixelRatio || 1, 2).toFixed(1) + '; }', fragmentShader: 'void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(1.0, 1.0, 1.0, smoothstep(1.0, 0.35, r) * 0.9); }' })); m.frustumCulled = false; m.renderOrder = 640; scene.add(m);
@@ -2059,8 +2060,11 @@ function buildSanta() {
     });
 }
 // ---- สไลเดอร์น้ำแข็ง: เดินไปที่บันได → ปีนขึ้น → ไถลลงท่อน้ำแข็งคดเคี้ยว (ทุกเครื่องเห็นจากค่า slide = เวลาเริ่ม) ----
-const SLIDE_MS = 5000;
+const SLIDE_MS = FX ? 14000 : 5000;
 function buildIceSlide() {
+    if (FX) {   // ลานกิจกรรม = สไลเดอร์ยักษ์ (slide.js) หอสูง รางวนรอบหอ แล้วยาวออกไปฝั่งสวน
+        const S = makeSlide(THREE, { bake, mat: () => { const m = softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }); Object.defineProperty(m.snowU, 'value', { get: () => 0.25, set() { } }); return m; }, x: 45.5, z: -18, lite: innerWidth < 820 }); scene.add(S.g); const sign = label('สไลเดอร์ยักษ์ 🛝', false); sign.position.set(45.5, S.signY, -18); sign.scale.multiplyScalar(2.1); S.g.add(sign); WORLD.slide = S; WORLD.update.push(t => S.update(t, SKY.night, renderer.domElement.height)); return;
+    }
     const OX = FX ? 47.5 : 0, OZ = FX ? -17.6 : 0, TX = -7.5 + OX, TZ = -5.2 + OZ, H = 3.95, g = new THREE.Group(); scene.add(g);
     const ice = softMat({ color: 0xbfe9ff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55, emissive: 0x6fb8ff, emissiveIntensity: 0.18, side: THREE.DoubleSide, depthWrite: false });
     const iceS = toon(0xdff4ff), post = toon(0x9fd8f5), roofM = toon(0xf9a8d4);
@@ -2077,32 +2081,39 @@ function buildIceSlide() {
     const rim = new THREE.Mesh(new THREE.TubeGeometry(curve, 90, 0.07, 6, false), iceS); rim.position.y = 0.42; rim.userData.noTap = 1; g.add(rim);
     P.slice(1, -1).forEach(p => { const h = p.y - 0.6; if (h < 0.3) return; const s = new THREE.Mesh(softCyl(0.1, 0.13, h, 6), post); s.position.set(p.x, h / 2, p.z); g.add(s); });
     const sign = label('สไลเดอร์น้ำแข็ง', false); sign.position.set(TX, H + 2.7, TZ); sign.scale.multiplyScalar(1.6); g.add(sign);
-    WORLD.slide = { H, curve, foot: { x: LX - 0.35, z: TZ }, top: { x: LX + 0.35, z: TZ }, start: P[0], end: { x: -7.2 + OX, z: 4.9 + OZ }, g };
+    WORLD.slide = { T: [1700, 500, 2200, 600], H, curve, foot: { x: LX - 0.35, z: TZ }, top: { x: LX + 0.35, z: TZ }, start: P[0], end: { x: -7.2 + OX, z: 4.9 + OZ }, g };
 }
 function slidePos(e) {
-    const S = WORLD.slide, lerp = THREE.MathUtils.lerp;
-    if (e < 1700) { const f = e / 1700; return { x: S.foot.x, y: f * S.H, z: S.foot.z, ry: Math.PI / 2, mode: 'climb' }; }   // ปีนบันได (หันหน้าเข้าหอ)
-    if (e < 2200) { const f = (e - 1700) / 500; return { x: lerp(S.top.x, S.start.x, f), y: S.H, z: lerp(S.top.z, S.start.z, f), ry: Math.atan2(S.start.x - S.top.x, S.start.z - S.top.z), mode: 'walk' }; }
-    if (e < 4400) { const f = Math.pow((e - 2200) / 2200, 1.35), p = S.curve.getPointAt(f), tg = S.curve.getTangentAt(f); return { x: p.x, y: Math.max(0, p.y - 0.5), z: p.z, ry: Math.atan2(tg.x, tg.z), mode: 'slide' }; }
-    const f = Math.min(1, (e - 4400) / 600), q = 1 - (1 - f) * (1 - f), p0 = S.curve.getPointAt(1);
+    const S = WORLD.slide, lerp = THREE.MathUtils.lerp, [A1, A2, A3, A4] = S.T;
+    if (e < A1) { const f = e / A1; return { x: S.foot.x, y: f * S.H, z: S.foot.z, ry: Math.PI / 2, mode: 'climb' }; }   // ปีนบันได (หันหน้าเข้าหอ)
+    if (e < A1 + A2) { const f = (e - A1) / A2; return { x: lerp(S.top.x, S.start.x, f), y: S.H, z: lerp(S.top.z, S.start.z, f), ry: Math.atan2(S.start.x - S.top.x, S.start.z - S.top.z), mode: 'walk' }; }
+    if (e < A1 + A2 + A3) { const f = Math.pow((e - A1 - A2) / A3, S.big ? 1.18 : 1.35), p = S.curve.getPointAt(f), tg = S.curve.getTangentAt(f); return { x: p.x, y: Math.max(0, p.y - 0.5), z: p.z, ry: Math.atan2(tg.x, tg.z), mode: 'slide' }; }
+    const f = Math.min(1, (e - A1 - A2 - A3) / A4), q = 1 - (1 - f) * (1 - f), p0 = S.curve.getPointAt(1);
     return { x: lerp(p0.x, S.end.x, q), y: 0, z: lerp(p0.z, S.end.z, q), ry: Math.atan2(S.end.x - p0.x, S.end.z - p0.z), mode: f < 0.7 ? 'slide' : 'stand' };
 }
 function slideStep(a, u, uid, p, now, t) {
     const e = now - (p.slide || 0);
-    if (!p.slide || e < 0 || e >= SLIDE_MS) { if (u.sliding) { u.sliding = 0; a.position.y = 0; u.body.position.y = 0; u.legs.forEach(l => l.rotation.x = 0); u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); } return; }
-    u.sliding = 1; const s = slidePos(e), ph = t * 10; a.position.set(s.x, s.y, s.z); a.rotation.y = s.ry;
+    if (!p.slide || e < 0 || e >= SLIDE_MS) { if (u.sliding) { u.sliding = 0; if (uid === NET.uid && RIDE.on) { RIDE.on = 0; camChase(); } a.position.y = 0; u.body.position.y = 0; u.legs.forEach(l => l.rotation.x = 0); u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); } return; }
+    u.sliding = 1; const s = slidePos(e), ph = t * 10; a.position.set(s.x, s.y, s.z); a.rotation.y = s.ry; if (uid === NET.uid && RIDE.on === p.slide) rideCam(s, e);
     if (s.mode === 'climb') { u.arms.forEach((ar, i) => { ar.rotation.z = (i ? 1 : -1) * 0.6; ar.rotation.x = -1.7 + Math.sin(ph + i * Math.PI) * 0.4; }); u.legs[0].rotation.x = Math.sin(ph) * 0.5; u.legs[1].rotation.x = -Math.sin(ph) * 0.5; u.body.position.y = 0; }
     else if (s.mode === 'walk' || s.mode === 'stand') { u.legs[0].rotation.x = Math.sin(ph) * 0.6; u.legs[1].rotation.x = -Math.sin(ph) * 0.6; u.arms.forEach((ar, i) => { ar.rotation.x = 0; ar.rotation.z = (i ? 1 : -1) * 0.35; }); u.body.position.y = 0; }
     else { u.body.position.y = -0.55; u.legs.forEach(l => l.rotation.x = -1.45); u.arms.forEach((ar, i) => { ar.rotation.x = -0.4; ar.rotation.z = (i ? 1 : -1) * 1.75; });   // นั่งไถล ชูมือ
         if (u.slideBub !== p.slide) { u.slideBub = p.slide; showBubble(uid, 'วี้~ 🛝'); } }
 }
-let lastSlide = 0;
+// กล้องตามตอนเล่นสไลเดอร์ยักษ์ (แตะจอเลื่อนเอง = หยุดตาม)
+const RIDE = { on: 0 }; renderer.domElement.addEventListener('pointerdown', () => { if (RIDE.on) { RIDE.on = 0; CITY.hold = ''; CITY.fol = true; } });
+function rideCam(s, e) {
+    const S = WORLD.slide, p = camMode === 'p', climb = e < S.T[0]; if (e > SLIDE_MS - 350) { RIDE.on = 0; camChase(); return; } if (GARDEN.cam) return;
+    const w = performance.now(), k = 1 - Math.exp(-Math.min(0.5, (w - (RIDE.w || w)) / 1000) * (climb ? 2.6 : 5)), f = THREE.MathUtils.clamp((40.9 - s.x) / 4, 0, 1), tx = THREE.MathUtils.lerp(s.x * 0.7 + 45.5 * 0.3, s.x, f), D = (p ? 14 : 12.5) - f * 2; RIDE.w = w;
+    controls.target.lerp(RV.set(tx, s.y + 0.6, s.z * 0.6 - 18 * 0.4), k); camera.position.lerp(RV.set(tx - 2, Math.max(s.y, 0) + (climb ? 5 : 7.5), Math.max(s.z, -18) + D), k);
+}
+const RV = new THREE.Vector3(); let lastSlide = 0;
 window.goSlide = () => {
     const me = avatars.get(NET.uid), S = WORLD.slide; if (!me || !S || !NET.me) return;
-    if (Date.now() - lastSlide < 6000) { toast('รอสักครู่ แล้วค่อยเล่นรอบต่อไปนะ 🛝'); return; }
+    if (Date.now() - lastSlide < SLIDE_MS + 1000) { toast('รอสักครู่ แล้วค่อยเล่นรอบต่อไปนะ 🛝'); return; }
     const wm = walkMs(me.position, S.foot.x, S.foot.z); lastSlide = Date.now() + wm;
     NET.set({ x: S.foot.x, z: S.foot.z }); toast('กำลังเดินไปเล่นสไลเดอร์น้ำแข็ง… 🛝');   // เดินไปที่บันไดก่อน
-    setTimeout(() => NET.set({ slide: NET.now(), x: S.end.x, z: S.end.z }), Math.max(400, wm + 300));
+    setTimeout(() => { const t0 = NET.now(); if (S.big) { RIDE.on = t0; RIDE.w = 0; CITY.fol = false; CITY.go = false; CITY.hold = S.end.x + ',' + S.end.z; GARDEN.cam = null; GARDEN.azr = 1; } NET.set({ slide: t0, x: S.end.x, z: S.end.z }); }, Math.max(400, wm + 300));
 };
 // ===================== ตุ๊กตาหิมะ =====================
 const SM_HATS = [{ id: 'top', icon: '🎩', label: 'หมวกทรงสูง' }, { id: 'santa', icon: '🎅', label: 'หมวกซานต้า' }, { id: 'beanie', icon: '🧶', label: 'หมวกไหมพรม' }];
@@ -3203,7 +3214,7 @@ const NET = {
             const orb = (old) => { const i = Math.floor(Math.random() * names.length), add = () => addOrnament('o' + Math.random(), { uid: 'bot' + i, name: names[i], kind: ORN[i % 4].id, color: ORN_COL[i % ORN_COL.length], wish: '', t: this.now() - (old ? 60000 : 0) });
                 if (old) return add(); const b = P['bot' + i], T0 = WORLD.tree, ga = THREE.MathUtils.randFloat(-0.9, 0.9); if (!b || !T0) return add(); b.x = +(T0.x + Math.sin(ga) * (XT_BASE + 0.7)).toFixed(2); b.z = +(T0.z + Math.cos(ga) * (XT_BASE + 0.7)).toFixed(2); b.hang = this.now() + 18000; const bav = avatars.get('bot' + i), bw = bav ? walkMs(bav.position, b.x, b.z) + 300 : 4000; syncPeers(Object.assign({}, P)); setTimeout(add, bw); };
             for (let i = 0; i < 30; i++) orb(true); setInterval(() => orb(false), 7000);
-            setInterval(() => { const S = WORLD.slide, i = Math.floor(Math.random() * names.length), b = P['bot' + i]; if (!S || !b || b.hang > this.now()) return; b.hang = this.now() + 16000; const bav = avatars.get('bot' + i), bw = bav ? walkMs(bav.position, S.foot.x, S.foot.z) + 300 : 3500; b.x = S.foot.x; b.z = S.foot.z; syncPeers(Object.assign({}, P)); setTimeout(() => { b.slide = this.now(); b.x = S.end.x; b.z = S.end.z; syncPeers(Object.assign({}, P)); }, bw); }, 9000);
+            setInterval(() => { const S = WORLD.slide, i = Math.floor(Math.random() * names.length), b = P['bot' + i]; if (!S || !b || b.hang > this.now()) return; b.hang = this.now() + SLIDE_MS + 11000; const bav = avatars.get('bot' + i), bw = bav ? walkMs(bav.position, S.foot.x, S.foot.z) + 300 : 3500; b.x = S.foot.x; b.z = S.foot.z; syncPeers(Object.assign({}, P)); setTimeout(() => { b.slide = this.now(); b.x = S.end.x; b.z = S.end.z; syncPeers(Object.assign({}, P)); }, bw); }, 9000);
             setInterval(() => { const i = Math.floor(Math.random() * names.length); P['bot' + i].santa = Math.random() < 0.6; onBall('x' + Math.random(), { uid: 'bot' + i, name: names[i], to: Math.random() < 0.4 ? this.uid : 'bot' + ((i + 1) % names.length), t: this.now() }); syncPeers(Object.assign({}, P)); }, 5000);
             setTimeout(() => onGift('g' + Math.random(), { uid: 'bot2', name: names[2], to: this.uid, color: '#22c55e', msg: 'Merry Christmas นะ ขอบคุณที่ช่วยกันมาทั้งปี 🎄', t: this.now() }), 9000); }
     },
