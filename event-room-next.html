@@ -1476,7 +1476,7 @@ const CHIBI = (() => {
         g.strokeStyle = F ? 'rgba(225,80,100,.5)' : 'rgba(225,80,100,0)'; g.lineWidth = 5; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 22 - 8, y + 12); g.lineTo(x + k * 22 + 8, y - 12); g.stroke(); } });
       // คิ้ว
       g.strokeStyle = new THREE.Color(o.hairC).r > 0.5 ? '#a87f74' : shade(o.hairC, -0.01); g.lineWidth = F ? 9 : 15; g.lineCap = 'round';
-      [-1, 1].forEach(s => { const x = FW / 2 + s * 175; g.beginPath(); g.moveTo(x - s * 52, ey - 172); g.quadraticCurveTo(x, ey - (F ? 192 : 186), x + s * 58, ey - (F ? 170 : 178)); g.stroke(); });
+      [-1, 1].forEach(s => { const x = FW / 2 + s * 175; g.beginPath(); g.moveTo(x - s * 52, ey - (F ? 178 : 182)); g.quadraticCurveTo(x, ey - 196, x + s * 58, ey - 170); g.stroke(); });
       [-1, 1].forEach(s => { const cx = FW / 2 + s * 175; if (mode === 'open') eyeOpen(g, cx, ey, ew, eh, o.eye, s, F, ink); else eyeClosed(g, cx, ey, ew, mode === 'happy', s, F, ink); });
       // จมูก + ปาก
       g.fillStyle = 'rgba(190,110,90,.55)'; g.beginPath(); g.ellipse(FW / 2, ey + 92, 6, 4, 0, 0, 7); g.fill();
@@ -2403,6 +2403,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
+window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD };
 const clock = new THREE.Clock(); let T = 0;
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
