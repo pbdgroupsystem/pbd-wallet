@@ -1,0 +1,31 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>คู่หู 12 นักษัตร</title><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0}body{font-family:Kanit,sans-serif;background:#fff7ec;color:#3b2a2a;padding:max(16px,env(safe-area-inset-top)) 16px 28px}h1{font-size:clamp(24px,5vw,38px);font-weight:700;text-align:center;line-height:1.2}.s{text-align:center;color:#7a6560;margin:4px 0 14px;font-size:15px}.b{display:flex;gap:8px;justify-content:center;margin-bottom:16px}.b button{border:0;border-radius:999px;padding:11px 20px;font:600 15px Kanit,sans-serif;background:#ffe1c4;color:#6a3a1c}.b button.on{background:#e8573f;color:#fff}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,22vw,250px),1fr));gap:14px;max-width:1120px;margin:auto}.c{border-radius:22px;overflow:hidden;text-align:center;cursor:grab;touch-action:pan-y}.v{aspect-ratio:1/1.02}.t{padding:0 8px 14px;font-weight:700;font-size:19px;line-height:1.25}.t small{display:block;font-weight:400;font-size:14px;opacity:.75}canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}@media(max-width:560px){#g{grid-template-columns:1fr 1fr;gap:10px}}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head><body><h1>คู่หู 12 นักษัตร</h1><p class="s">แตะที่ตัวแล้วลากเพื่อหมุนดูรอบตัว</p><div class="b"><button id="a" class="on">ยืน</button><button id="w">เดิน</button></div><div id="g"></div>
+<script type="module">import * as THREE from 'three'; import { PETS, petKit } from './pets.js?v=1';
+const MOOD = { sh: 'vec3(0.74, 0.74, 0.9)', lit: 'vec3(1.04, 1.02, 0.98)', rim: 'vec3(0.85, 0.95, 1.0)' };
+function softMat(o) {   // วัสดุเดียวทั้งฉาก: ไล่เงานุ่ม + ประกายเงา + ขอบเรือง (ไม่ใช้ไฟในฉาก เบาเครื่อง)
+    const { emissive = 0, emissiveIntensity = 1, roughness, metalness = 0, ...rest } = o, m = new THREE.MeshBasicMaterial(rest), E = new THREE.Color(emissive).multiplyScalar(emissiveIntensity * 0.45), gloss = metalness > 0 ? 0.42 : 0.13;
+    m.snowU = { value: 0 }; m.onBeforeCompile = sh => {
+        sh.uniforms.uSn = m.snowU; sh.uniforms.uE = { value: E }; sh.uniforms.uG = { value: gloss };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP;').replace('#include <project_vertex>', `#include <project_vertex>
+            mat4 mm = modelMatrix;
+            #ifdef USE_INSTANCING
+                mm = mm * instanceMatrix;
+            #endif
+            vec3 s2 = vec3(dot(mm[0].xyz, mm[0].xyz), dot(mm[1].xyz, mm[1].xyz), dot(mm[2].xyz, mm[2].xyz)); vWN = mat3(mm) * (normal / max(s2, vec3(1e-6))); vWP = (mm * vec4(position, 1.0)).xyz;`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP; uniform vec3 uE; uniform float uG, uSn;').replace('#include <opaque_fragment>', `
+            vec3 n = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(cameraPosition - vWP), k = normalize(vec3(-0.42, 0.78, 0.55));
+            outgoingLight = mix(outgoingLight, vec3(0.97, 0.85, 0.92), uSn * smoothstep(0.32, 0.72, n.y));
+            float flatTop = smoothstep(0.985, 0.999, n.y);
+            outgoingLight = outgoingLight * mix(${MOOD.sh}, ${MOOD.lit}, smoothstep(0.18, 0.78, dot(n, k) * 0.5 + 0.5))
+                + (1.0 - flatTop) * (pow(max(dot(n, normalize(k + v)), 0.0), 26.0) * uG * vec3(1.0, 0.98, 0.94) + pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ${MOOD.rim} * (0.35 + outgoingLight)) + uE;
+            #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'soft'; return m;
+}
+
+const BG=['#e6e2f3','#ffe3dc','#ffe6bf','#ffe0ea','#d3f1e4','#e4f3cd','#fbe2c6','#e3f0db','#ffe9b8','#ffe4c9','#fde3c0','#ffe0e4'],kit=petKit(THREE,softMat),r=new THREE.WebGLRenderer({antialias:true,alpha:true});document.body.append(r.domElement);r.setPixelRatio(Math.min(2,devicePixelRatio));let mv=0,mt=0;const G=document.getElementById('g'),Q=new URLSearchParams(location.search),ry0=+(Q.get('ry')??-0.42);
+const shG=new THREE.CircleGeometry(0.42,40),shT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,8,64,64,64);q.addColorStop(0,'rgba(80,50,60,.38)');q.addColorStop(1,'rgba(80,50,60,0)');g.fillStyle=q;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const L=PETS.map(([k,y,a,n],i)=>{const d=document.createElement('div');d.className='c';d.style.background=BG[i];d.innerHTML='<div class="v"></div><div class="t">'+n+'<small>ปี'+y+' · '+a+'</small></div>';G.append(d);const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(27,1,.1,30),p=kit.make(k);c.position.set(0,1.0,3.75);c.lookAt(0,.63,0);const sh=new THREE.Mesh(shG,new THREE.MeshBasicMaterial({map:shT,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.004;sh.scale.setScalar(1.25);s.add(p,sh);const o={v:d.firstChild,s,c,p,ry:ry0,vy:0,dr:0};let x=0;d.onpointerdown=e=>{x=e.clientX;o.dr=1;d.setPointerCapture(e.pointerId)};d.onpointermove=e=>{if(o.dr){o.ry+=(e.clientX-x)*.012;x=e.clientX}};d.onpointerup=d.onpointercancel=()=>o.dr=0;return o});
+const A=document.getElementById('a'),W=document.getElementById('w');A.onclick=()=>{mt=0;A.className='on';W.className=''};W.onclick=()=>{mt=1;W.className='on';A.className=''};
+const ck=new THREE.Clock();let T=0;window.__pets=L;function f(){const dt=Math.min(.05,ck.getDelta());T+=dt;mv+=(mt-mv)*Math.min(1,dt*6);const w=innerWidth,h=innerHeight;if(r.w!==w||r.h!==h){r.w=w;r.h=h;r.setSize(w,h,false)}r.setScissorTest(false);r.clear();r.setScissorTest(true);L.forEach(o=>{const b=o.v.getBoundingClientRect();if(b.bottom<0||b.top>h)return;o.p.userData.update(T,mv,dt);o.p.rotation.y=o.ry+(o.dr?0:Math.sin(T*.5)*.12);o.c.aspect=b.width/b.height;o.c.updateProjectionMatrix();r.setViewport(b.left,h-b.bottom,b.width,b.height);r.setScissor(b.left,h-b.bottom,b.width,b.height);r.render(o.s,o.c)});requestAnimationFrame(f)}f();window.__ok=1;</script></body></html>
