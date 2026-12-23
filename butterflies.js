@@ -1,0 +1,74 @@
+// ผีเสื้อ: ปีกหน้า-หลังวาดลายจริง (เส้นปีก ขอบ จุด) · ลำตัวมีขน หนวด · กระพือสลับร่อน แล้วลงเกาะดอกไม้หุบปีก · วาดทั้งฝูงครั้งเดียว
+const PI = Math.PI, CW = 256, COLS = 6;
+const KIND = [   // พื้นปีก (โคน→ปลาย), ขอบ, เส้นปีก, ใต้ปีก
+    { g: ['#ffb347', '#f58220', '#dd5a12'], ed: '#1d1310', ew: 30, vn: '#24150e', vw: 4.5, dot: '#fff8ea', apex: 1 },   // จักรพรรดิส้ม
+    { g: ['#9beaff', '#2f8df0', '#1b49bf'], ed: '#0b1230', ew: 26, vn: 'rgba(12,24,80,.55)', vw: 2.4, dot: '#d9f1ff', apex: 0 },   // มอร์โฟฟ้า
+    { g: ['#fff6bf', '#ffe36e', '#f7c93b'], ed: '#1f1a14', ew: 27, vn: '#2a2218', vw: 3.6, dot: '#ffe36e', bars: 1, tail: 1, blue: 1 },   // หางติ่งเหลือง
+    { g: ['#fffdf2', '#fffef8', '#f4f0dc'], ed: '#d9d3bd', ew: 5, vn: 'rgba(120,116,92,.4)', vw: 1.8, tip: '#4a4540', spots: 1 },   // ขาวกะหล่ำปลี
+    { g: ['#d9c2ff', '#a47bf0', '#7a4fd6'], ed: '#2b1c4d', ew: 15, vn: 'rgba(50,25,100,.55)', vw: 2.2, fr: '#ffffff', org: 1 },   // ฟ้าม่วงขอบขาว
+];
+const FORE = [[6, 204], [40, 150, 120, 52, 206, 18], [232, 10, 250, 30, 243, 58], [236, 92, 214, 122, 214, 158], [214, 182, 200, 204, 178, 212], [120, 226, 50, 222, 6, 204]];
+const HIND = [[8, 34], [60, 8, 140, 10, 196, 44], [226, 66, 236, 104, 222, 142], [208, 182, 168, 214, 122, 216], [80, 216, 60, 170, 42, 126], [26, 90, 14, 60, 8, 34]];
+const HINDT = [[8, 34], [60, 8, 140, 10, 192, 44], [220, 66, 226, 104, 206, 146], [194, 170, 176, 176, 172, 188], [166, 212, 176, 236, 164, 250], [150, 254, 146, 228, 142, 206], [128, 204, 116, 214, 100, 210], [70, 200, 56, 160, 42, 126], [26, 90, 14, 60, 8, 34]];
+function outline(g, P) { g.beginPath(); g.moveTo(...P[0]); for (let i = 1; i < P.length; i++) g.bezierCurveTo(...P[i]); g.closePath(); }
+const bz = (a, b, t) => { const u = 1 - t; return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * b[k + 2] + t * t * t * b[k + 4]); };
+function edgePts(P, from, to, n) { const out = [], all = []; for (let i = from; i <= to; i++) { const a = i === 1 ? P[0] : P[i - 1].slice(-2); for (let k = 0; k <= 12; k++) all.push(bz(a, P[i], k / 12)); } let L = [0]; for (let i = 1; i < all.length; i++) L.push(L[i - 1] + Math.hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1])); const T = L[L.length - 1]; for (let j = 0; j < n; j++) { const d = T * (j + 0.5) / n, i = L.findIndex(v => v >= d); out.push(all[Math.max(0, i)]); } return out; }
+function wing(g, K, hind, rnd) {
+    const P = hind ? (K.tail ? HINDT : HIND) : FORE, root = P[0], ctr = hind ? [116, 100] : [140, 116]; g.save(); outline(g, P); g.clip();
+    const gr = g.createRadialGradient(root[0], root[1], 8, root[0], root[1], 235); gr.addColorStop(0, K.g[0]); gr.addColorStop(0.5, K.g[1]); gr.addColorStop(1, K.g[2]); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    if (K.org && hind) { const o = edgePts(P, 2, 3, 6); o.forEach(p => { const x = p[0] + (ctr[0] - p[0]) * 0.24, y = p[1] + (ctr[1] - p[1]) * 0.24; g.fillStyle = '#ff9a3d'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#24163f'; g.beginPath(); g.arc(x + 3, y + 3, 5.5, 0, 7); g.fill(); }); }
+    // เซลล์กลางปีก + เส้นปีกกระจายไปขอบ
+    const cell = hind ? [[70, 60], [118, 66], [128, 104], [88, 118]] : [[88, 146], [150, 92], [166, 116], [122, 168]], rim = hind ? edgePts(P, 2, K.tail ? 4 : 4, 7) : edgePts(P, 2, 5, 9).slice(0, 8); g.strokeStyle = K.vn; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = K.vw;
+    g.beginPath(); g.moveTo(...root); g.quadraticCurveTo(...cell[0], ...cell[1]); g.lineTo(...cell[2]); g.quadraticCurveTo(...cell[3], ...root); g.stroke(); rim.forEach((p, i) => { const u = i / (rim.length - 1), a = u < 0.5 ? [cell[1][0] + (cell[2][0] - cell[1][0]) * u * 2, cell[1][1] + (cell[2][1] - cell[1][1]) * u * 2] : [cell[2][0] + (cell[3][0] - cell[2][0]) * (u - 0.5) * 2, cell[2][1] + (cell[3][1] - cell[2][1]) * (u - 0.5) * 2]; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + p[0]) / 2 + (hind ? 5 : 3), (a[1] + p[1]) / 2 - 5, ...p); g.stroke(); });
+    if (K.bars && !hind) { g.strokeStyle = K.ed; [[0.3, 13], [0.46, 12], [0.6, 10], [0.73, 9]].forEach(([u, w]) => { const x = 14 + 200 * u, y = 190 - 180 * u; g.lineWidth = w; g.beginPath(); g.moveTo(x - 8, y - 26); g.quadraticCurveTo(x + 14, y + 10, x + 18, y + (u < 0.4 ? 62 : 34)); g.stroke(); }); }
+    // ขอบปีก
+    g.strokeStyle = K.ed; g.lineWidth = K.ew * 2; g.beginPath(); { const a = 2, b = hind ? P.length - 3 : 3; g.moveTo(...P[a - 1].slice(-2)); for (let i = a; i <= b; i++) g.bezierCurveTo(...P[i]); } g.stroke(); outline(g, P); g.lineWidth = Math.max(4, K.ew * 0.55); g.stroke();
+    if (K.apex && !hind) { g.fillStyle = K.ed; g.beginPath(); g.moveTo(150, 30); g.quadraticCurveTo(176, 84, 246, 116); g.lineTo(256, 0); g.closePath(); g.fill(); g.fillStyle = '#fff3dc'; [[186, 52, 7], [202, 70, 8], [220, 84, 6], [214, 42, 5]].forEach(([x, y, r]) => { g.beginPath(); g.ellipse(x, y, r, r * 0.7, 0.7, 0, 7); g.fill(); }); }
+    if (K.tip && !hind) { const q = g.createRadialGradient(246, 20, 10, 236, 34, 74); q.addColorStop(0, K.tip); q.addColorStop(0.55, K.tip); q.addColorStop(1, 'rgba(74,69,64,0)'); g.fillStyle = q; g.fillRect(140, 0, 116, 120); }
+    if (K.spots) { g.fillStyle = 'rgba(66,60,56,.88)'; (hind ? [[150, 30, 8]] : [[166, 106, 10], [160, 156, 9]]).forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
+    if (K.dot) { g.fillStyle = K.dot; const n = hind ? 9 : 8; edgePts(P, 2, hind ? 3 : 3, n).forEach((p, i) => [0.075, 0.17].forEach((k, r) => { if (r && !K.apex) return; const x = p[0] + (ctr[0] - p[0]) * k, y = p[1] + (ctr[1] - p[1]) * k; g.beginPath(); g.ellipse(x, y, K.bars ? 6.5 : 4 - r * 0.6, K.bars ? 4.5 : 3.4 - r * 0.6, i * 0.35, 0, 7); g.fill(); })); }
+    if (K.blue && hind) { edgePts(P, 2, 3, 6).forEach(p => { const x = p[0] + (ctr[0] - p[0]) * 0.24, y = p[1] + (ctr[1] - p[1]) * 0.24, q = g.createRadialGradient(x, y, 1, x, y, 13); q.addColorStop(0, '#5a9cff'); q.addColorStop(1, 'rgba(40,80,200,0)'); g.fillStyle = q; g.fillRect(x - 14, y - 14, 28, 28); }); g.fillStyle = '#e8452c'; g.beginPath(); g.arc(112, 186, 10, 0, 7); g.fill(); }
+    if (K.fr) { outline(g, P); g.strokeStyle = K.fr; g.lineWidth = 9; g.stroke(); }
+    // ฝุ่นเกล็ดปีก + โคนปีกเข้ม
+    for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(30,10,0,.09)'; g.fillRect(rnd() * 256, rnd() * 256, 1.6 + rnd() * 2, 1.4); } const sh = g.createRadialGradient(root[0], root[1], 2, root[0], root[1], 60); sh.addColorStop(0, 'rgba(40,24,18,.6)'); sh.addColorStop(1, 'rgba(40,24,18,0)'); g.fillStyle = sh; g.fillRect(0, 0, 256, 256); g.restore();
+}
+function atlas(THREE) {
+    let sd = 9; const rnd = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296, c = document.createElement('canvas'); c.width = CW * COLS; c.height = CW * 2; const g = c.getContext('2d');
+    KIND.forEach((K, i) => [0, 1].forEach(h => { g.save(); g.translate(i * CW, h * CW); g.beginPath(); g.rect(0, 0, CW, CW); g.clip(); wing(g, K, h, rnd); g.restore(); })); g.fillStyle = '#fff'; g.fillRect(CW * 5, 0, CW, CW * 2);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function geo(THREE) {   // หันหน้าไป +z · ปีกกางบนระนาบ xz · aW = [ข้าง, ระยะจากโคน 0..1, ปีกหลัง?]
+    const P = [], U = [], C = [], W = [], I = [], add = (g, col, m) => { const b = P.length / 3; if (m) g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal, k = new THREE.Color(col); for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); U.push(5.5 / COLS, 0.5); const s = 0.62 + 0.38 * (n.getY(i) * 0.5 + 0.5) + 0.05 * Math.sin(p.getZ(i) * 260); C.push(k.r * s, k.g * s, k.b * s); W.push(0, 0, 0); } for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); };
+    const N = 7; [-1, 1].forEach(s => [0, 1].forEach(h => { const S = h ? 0.29 : 0.34, ry = h ? 34 : 204, z0 = h ? 0.012 : 0.022, b = P.length / 3; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const u = i / N, v = j / N; P.push(s * (0.002 + u * S), h ? -0.003 : 0.002, z0 + (ry / 256 - v) * S); U.push((0.004 + u * 0.992) / COLS, 1 - (h + 0.004 + v * 0.992) / 2); C.push(1, 1, 1); W.push(s, u, h + 1); } for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = b + j * (N + 1) + i, d = a + N + 1; s > 0 ? I.push(a, d, a + 1, a + 1, d, d + 1) : I.push(a, a + 1, d, a + 1, d + 1, d); } }));
+    const M = (x, y, z, sx, sy, sz) => new THREE.Matrix4().makeScale(sx, sy, sz).setPosition(x, y, z), sp = () => new THREE.SphereGeometry(1, 10, 7); add(sp(), '#4a3a30', M(0, 0.002, 0.03, 0.021, 0.022, 0.042)); add(sp(), '#352820', M(0, -0.006, -0.065, 0.0135, 0.0145, 0.072)); add(sp(), '#3a2d26', M(0, 0.004, 0.082, 0.0155, 0.0155, 0.0155)); [-1, 1].forEach(s => { add(sp(), '#0e0b0a', M(s * 0.011, 0.007, 0.088, 0.008, 0.009, 0.009)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.005, 0.014, 0.092], [0.022, 0.034, 0.13], [0.05, 0.05, 0.172]].map(p => new THREE.Vector3(s * p[0], p[1], p[2]))), 6, 0.0021, 4), '#2a201b'); add(new THREE.SphereGeometry(1, 6, 5), '#2a201b', M(s * 0.051, 0.0505, 0.175, 0.0045, 0.0045, 0.009)); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W, 3)); g.setIndex(I); return g;
+}
+export function makeButterflies(THREE, n, wander) {   // wander() → [x, z] จุดบินเล่น
+    const g = geo(THREE), A = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aF', A);
+    const m = new THREE.MeshBasicMaterial({ map: atlas(THREE), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.4 }); m.customProgramCacheKey = () => 'butterfly';
+    m.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aW, aF; varying vec3 vB;').replace('#include <uv_vertex>', '#include <uv_vertex>\n if (aW.z > .5) vMapUv.x += aF.z / 6.;')
+            .replace('#include <begin_vertex>', `vec3 transformed = position; vB = vec3(0., 1., 0.); if (aW.z > .5) { float hd = aW.z - 1., th = aF.x * (1. - hd * .1) - aF.y * aW.y * aW.y * .42 + hd * .02, r = abs(position.x); transformed.x = aW.x * (.004 + r * cos(th)); transformed.y = position.y + r * sin(th) + .02 * sin(aW.y * 3.1) ; vB = vec3(1., cos(th), aW.x * sin(th)); }`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <color_fragment>', `#include <color_fragment>
+            if (vB.x > .5) { float li = .8 + .22 * abs(vB.y) + .05 * vB.z; if (!gl_FrontFacing) { diffuseColor.rgb *= li; } else { float l = dot(diffuseColor.rgb, vec3(.35, .5, .15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(1.08, .92, .72) + vec3(.03, .02, .01), .42) * (li * .94); } }`);
+    };
+    const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.userData.dyn = 1; const d = new THREE.Object3D(); d.rotation.order = 'YXZ'; const R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const L = Array.from({ length: n }, (_, i) => { const [x, z] = wander(i); return { p: new THREE.Vector3(x, R(1, 2.2), z), v: new THREE.Vector3(R(-1, 1), 0, R(-1, 1)), t: null, st: 'fly', w: 0, n: R(6, 16), ph: R(0, 6), gl: R(0.6, 2), fl: 0.4, fv: 0, hd: R(0, 6), k: i % KIND.length, s: R(0.92, 1.2) * (i % 5 === 4 ? 0.8 : 1), bk: 0, e: 1 }; });
+    function pick(o, F) { const f = F && F.length && Math.random() < 0.6 ? F[Math.random() * F.length | 0] : null; if (f && Math.hypot(f.x - o.p.x, f.z - o.p.z) < 26 && !L.some(q => q !== o && q.f === f)) { o.f = f; o.t = new THREE.Vector3(f.x, f.y, f.z); } else { const [x, z] = wander(); o.f = null; o.t = new THREE.Vector3(cl(x, o.p.x - 9, o.p.x + 9), R(0.9, 2.6), cl(z, o.p.z - 9, o.p.z + 9)); } o.n = R(7, 14); }
+    let fcT = 0, F = []; const q = new THREE.Vector3();
+    function update(t, dt, flowers) {
+        dt = Math.min(dt || 0.016, 0.05); if (t > fcT || t < fcT - 9) { fcT = t + 2; F = flowers ? flowers() : []; }
+        L.forEach((o, i) => {
+            if (o.st === 'sit') {   // เกาะดอกไม้: หุบปีก แล้วค่อยๆ กางสลับหุบ
+                o.w -= dt; const a = 0.82 + 0.62 * Math.sin(t * 1.15 + o.ph) * (0.6 + 0.4 * Math.sin(t * 0.31 + o.ph * 2)); o.fl += (a - o.fl) * Math.min(1, dt * 5); o.fv *= 0.9; o.bk *= 0.9; o.e += (0 - o.e) * Math.min(1, dt * 5); o.p.lerp(o.t, Math.min(1, dt * 8)); if (o.w <= 0 || (o.f && F.length && !F.includes(o.f) && !F.some(f => Math.hypot(f.x - o.f.x, f.z - o.f.z) < 0.05))) { o.st = 'fly'; o.f = null; const [x, z] = wander(); o.t = new THREE.Vector3(cl(x, o.p.x - 7, o.p.x + 7), R(1.5, 2.8), cl(z, o.p.z - 7, o.p.z + 7)); o.n = R(4, 8); o.v.set(R(-.6, .6), 1.6, R(-.6, .6)); o.gl = R(1, 2); }
+            } else {
+                o.n -= dt; if (!o.t || o.n <= 0) pick(o, F); q.copy(o.t).sub(o.p); const D = q.length(), near = o.f && D < 1.1; if (o.f && D < 0.07) { o.st = 'sit'; o.w = R(5, 13); o.v.set(0, 0, 0); } else if (!o.f && D < 0.7) pick(o, F);
+                // กระพือเป็นชุดสลับร่อน ตัวเด้งขึ้นตอนกดปีก เส้นทางส่ายไปมา
+                o.gl -= dt; if (o.gl < -0.45) o.gl = R(0.7, 2.4); const flap = o.gl > 0 || near, w = near ? 40 : 52 + 8 * Math.sin(o.ph + i); if (flap) { o.ph += dt * w; const a = 0.38 + 0.86 * Math.sin(o.ph), k = Math.min(1, dt * 30); o.fv += (Math.cos(o.ph) - o.fv) * k; o.fl += (a - o.fl) * k; } else { o.fl += (0.24 - o.fl) * Math.min(1, dt * 9); o.fv *= 0.85; }
+                const sp = near ? 0.35 + D * 0.75 : 1.55, wob = near ? 0.2 : 1; q.multiplyScalar(sp / (D || 1)); q.x += wob * (Math.sin(t * 2.3 + i * 5) + 0.7 * Math.sin(t * 5.1 + i * 3)) * 0.62; q.z += wob * (Math.cos(t * 2.7 + i * 4) + 0.7 * Math.sin(t * 4.3 + i * 7)) * 0.62; q.y += wob * (flap ? 0.42 + 0.5 * Math.sin(t * 3.7 + i) : -0.75); o.v.lerp(q, Math.min(1, dt * (near ? 5 : 3.2))); o.p.addScaledVector(o.v, dt); if (!near && o.p.y < 0.75) o.v.y += dt * 6; o.p.y = cl(o.p.y, 0.25, 3.4); if (Math.hypot(o.v.x, o.v.z) > 0.12) { let a = Math.atan2(o.v.x, o.v.z) - o.hd; a = Math.atan2(Math.sin(a), Math.cos(a)); const r = a * Math.min(1, dt * 5); o.hd += r; o.bk += (cl(-r / Math.max(dt, .004) * 0.13, -0.55, 0.55) - o.bk) * Math.min(1, dt * 6); } o.e += (1 - o.e) * Math.min(1, dt * 4);
+            }
+            const bob = o.st === 'fly' ? -Math.sin(o.ph - 0.6) * 0.022 : 0; d.position.set(o.p.x, o.p.y + bob, o.p.z); d.rotation.set(-0.12 - 0.22 * o.e + (o.e < 0.5 ? 0.02 : 0), o.hd, o.bk); d.scale.setScalar(o.s); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); A.setXYZ(i, o.fl, o.fv * 1.0, o.k);
+        }); mesh.instanceMatrix.needsUpdate = true; A.needsUpdate = true;
+    }
+    return { mesh, update, L };
+}
