@@ -600,16 +600,10 @@ function buildLounge() {
     // ลานกลาง: พื้นหินขาว + ต้นไม้ใหญ่ + ม้านั่งวงกลม + โคมม่วง
     flat(new THREE.CircleGeometry(8.2, 48), sand, 0, 0, 0.014); flat(new THREE.CircleGeometry(7, 48), toon(0xfff3e4), 0, 0, 0.018);
     const wood = toon(0xe8a869), woodD = toon(0xb97a48), bark = toon(0xa9714a), iron = toon(0x8a6250);
-    const trunk = new THREE.Mesh(softCyl(0.28, 0.5, 5.2, 10), bark); trunk.position.y = 2.6; scene.add(trunk);   // ลำต้นสูง พุ่มอยู่สูง ไม่บังตัวละครด้านหลัง
-    [[0, 4.6, 0, 2.2, 0x7fd069], [1.5, 4.1, 0.4, 1.5, 0x6cc25c], [-1.4, 4.2, -0.3, 1.6, 0x93dc78], [0.2, 5.6, 0, 1.5, 0xa6e68a], [0, 4.2, 1.5, 1.4, 0x76ca62], [0, 4.3, -1.5, 1.4, 0x88d570]].forEach(([x, y, z, r, c]) => { const s = new THREE.Mesh(puff(r * 0.8, 1), softMat({ color: c })); s.position.set(x * 0.85, y + 2.2, z * 0.85); scene.add(s); });
     WORLD.seats = []; WORLD.seatHits = [];   // ที่นั่ง: แตะม้านั่ง = เดินไปนั่ง
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(softBox(1.15, 0.12, 0.45), wood); s.position.set(Math.cos(a) * 1.35, 0.45, Math.sin(a) * 1.35); s.rotation.y = -a + Math.PI / 2; scene.add(s);
-        s.userData.bench = 'r' + i; WORLD.seatHits.push(s); WORLD.seats.push({ b: 'r' + i, x: +(Math.cos(a) * 1.45).toFixed(2), z: +(Math.sin(a) * 1.45).toFixed(2), ry: Math.atan2(Math.cos(a), Math.sin(a)) });
-        const l = new THREE.Mesh(softBox(0.9, 0.4, 0.3), woodD); l.position.set(Math.cos(a) * 1.35, 0.2, Math.sin(a) * 1.35); l.rotation.y = s.rotation.y; scene.add(l); }
-    const lantern = softMat({ color: 0x7b5cd6, emissive: 0x5a3ac0 }), lant = [];
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 2.1 : 2.8, g = new THREE.Group(), st = new THREE.Mesh(softCyl(0.01, 0.01, 0.7, 3), iron); st.position.y = 0.35; g.add(st);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lantern); b.scale.y = 1.25; g.add(b); g.position.set(Math.cos(a) * r, 5.1 + (i % 3) * 0.12, Math.sin(a) * r); g.userData.ph = i; scene.add(g); lant.push(g); }
-    WORLD.update.push(t => lant.forEach(g => g.rotation.z = Math.sin(t * 1.3 + g.userData.ph) * 0.08));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8, s = new THREE.Mesh(softBox(1.7, 0.12, 0.5), wood); s.position.set(Math.cos(a) * 3.15, 0.5, Math.sin(a) * 3.15); s.rotation.y = -a + Math.PI / 2; scene.add(s);
+        s.userData.bench = 'r' + i; WORLD.seatHits.push(s); WORLD.seats.push({ b: 'r' + i, x: +(Math.cos(a) * 3.25).toFixed(2), z: +(Math.sin(a) * 3.25).toFixed(2), ry: Math.atan2(Math.cos(a), Math.sin(a)) });
+        const l = new THREE.Mesh(softBox(1.3, 0.44, 0.3), woodD); l.position.set(Math.cos(a) * 3.15, 0.22, Math.sin(a) * 3.15); l.rotation.y = s.rotation.y; scene.add(l); }
     // ม้านั่งริมลาน (เว้นทางเดิน 4 ทิศ) หันเข้าหาต้นไม้
     const benchAt = (x, z, lx, lz, id) => { const g = new THREE.Group();
         const seat = new THREE.Mesh(softBox(1.9, 0.1, 0.55), wood); seat.position.y = 0.45; g.add(seat);
@@ -639,7 +633,8 @@ function buildLounge() {
     };
     // แปลงจับจอง 30 แปลง วางรอบนอกของสวน (ป้ายชื่อหันเข้าด้านใน เว้นช่องทางเข้า 4 ทิศ)
     WORLD.plots = []; const PL = [], RX = [-24, -18, -12, -6, 6, 12, 18, 24], RZ = [-20, -15, -10, -5, 5, 10, 15];
-    RX.forEach(x => PL.push([x, -26, 0])); RZ.forEach(z => PL.push([25.5, z, -Math.PI / 2])); RX.slice().reverse().forEach(x => PL.push([x, 20, Math.PI])); RZ.slice().reverse().forEach(z => PL.push([-25.5, z, Math.PI / 2]));
+    RX.forEach(x => PL.push([x, -26, 0])); [[31.5, -26, 0], [37.5, -26, 0], [43.5, -26, 0], [49.5, -26, 0], [43.5, 20, Math.PI], [37.5, 20, Math.PI], [31.5, 20, Math.PI]].forEach(q => PL.push(q));   // แปลงฝั่งตะวันออกย้ายไปริมลานที่ขยายใหม่ (รหัสแปลงเดิม)
+    RX.slice().reverse().forEach(x => PL.push([x, 20, Math.PI])); RZ.slice().reverse().forEach(z => PL.push([-25.5, z, Math.PI / 2]));
     PL.forEach(([x, z, ry], i) => bed(x, z, 4.2, 3.1, 'P' + String(i + 1).padStart(2, '0'), ry));
     bed(-18.5, 5.5, 3.4, 4); bed(-18.5, -6.5, 3.4, 4);
     const ballM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), softMat({ color: 0xffffff }), Math.max(1, balls.length)), col = new THREE.Color(); ballM.count = balls.length;
@@ -698,8 +693,8 @@ function buildLounge() {
         const pc = PL[i * 4 % PL.length]; g.userData = { cx: pc[0] * 0.92, cz: pc[1] * 0.92 - (pc[1] > 0 ? 0 : 0.5), r: R(1, 2.5), sp: R(0.4, 0.9), ph: R(0, 6), y: R(1.3, 2.4) }; scene.add(g); flies.push(g); }
     WORLD.update.push(t => flies.forEach(g => { const u = g.userData, a = t * u.sp + u.ph; g.position.set(u.cx + Math.cos(a) * u.r, u.y + Math.sin(t * 2 + u.ph) * 0.25, u.cz + Math.sin(a) * u.r); g.rotation.y = -a;
         g.children.forEach(w => w.rotation.y = w.userData.sd * (0.3 + Math.abs(Math.sin(t * 14 + u.ph)) * 1.1)); }));
-    WORLD.ground = slab; WORLD.bounds = { x0: -23.6, x1: 23.6, z0: -23.6, z1: 18.4 }; buildCity(); renderGarden();
-    WORLD.spawn = () => { const a = Math.random() * Math.PI * 2, r = R(3.2, 7); return [Math.cos(a) * r, Math.sin(a) * r]; };
+    WORLD.ground = slab; WORLD.bounds = { x0: -23.6, x1: 72, z0: -23.6, z1: 18.4 }; buildCity(); renderGarden();
+    WORLD.spawn = () => { const a = Math.random() * Math.PI * 2, r = R(4.3, 7.2); return [Math.cos(a) * r, Math.sin(a) * r]; };
 }
 // ===================== PBD Garden: จองแปลง + ขอบคุณแล้วดอกไม้งอกในแปลงของเพื่อน =====================
 const GF = [{ id: 'sun', icon: '🌻', label: 'ทานตะวัน' }, { id: 'tulip', icon: '🌷', label: 'ทิวลิป' }, { id: 'rose', icon: '🌹', label: 'กุหลาบ' }, { id: 'daisy', icon: '🌼', label: 'เดซี่' }, { id: 'lav', icon: '💜', label: 'ลาเวนเดอร์' }, { id: 'hib', icon: '🌺', label: 'ชบา' }];
@@ -877,8 +872,8 @@ function onThank(k, v) {
 }
 function sparkle() { try { if (!MUSIC.on || !MUSIC.ctx) return; const c = MUSIC.ctx, t = c.currentTime; [0, 4, 7, 12].forEach((k, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784 * Math.pow(2, k / 12); g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.08, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.6); o.connect(g); g.connect(c.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7); }); } catch (e) { } }
 function camFocus(x, z, back, ry = 0) {
-    const tt = back ? new THREE.Vector3(0, camMode === 'p' ? 1.5 : 0.5, -3) : new THREE.Vector3(x, 0.4, z);
-    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 15.5, 28) : new THREE.Vector3(0, 13.5, 22)) : (camMode === 'p' ? new THREE.Vector3(Math.sin(ry) * 9, 16, Math.cos(ry) * 9) : new THREE.Vector3(Math.sin(ry) * 7.5, 13, Math.cos(ry) * 7.5));
+    const tt = back ? new THREE.Vector3(0, camMode === 'p' ? 5 : 4.2, 0) : new THREE.Vector3(x, 0.4, z);
+    const off = back ? (camMode === 'p' ? new THREE.Vector3(0, 12, 33) : new THREE.Vector3(0, 9.8, 27)) : (camMode === 'p' ? new THREE.Vector3(Math.sin(ry) * 9, 16, Math.cos(ry) * 9) : new THREE.Vector3(Math.sin(ry) * 7.5, 13, Math.cos(ry) * 7.5));
     GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; GARDEN.focused = !back; renderActions();
 }
 window.gardenBtn = () => {
@@ -1014,8 +1009,8 @@ function buildSky() {
     [SKY.rainM, SKY.drops].forEach(m => { m.frustumCulled = false; m.visible = false; m.renderOrder = 650; scene.add(m); });
     // แสงไฟถนน: วงแสงบนพื้น + ดวงไฟ
     SKY.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(10.5, 10.5), new THREE.MeshBasicMaterial({ map: glowTex('rgba(255,214,140,1)', 'rgba(255,170,80,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }), 700); SKY.bulb = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: glowTex('rgba(255,240,200,1)', 'rgba(255,190,90,0)'), size: 3.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })); [SKY.pool, SKY.bulb].forEach((m, i) => { m.frustumCulled = false; m.renderOrder = 600 + i; m.visible = false; scene.add(m); });
-    { const L = SKY.lamps; for (let x = -77; x <= 77; x += 11) { if (Math.abs(Math.abs(x) - 29.6) < 5) continue; const i = Math.round(x / 11) & 1; [-30.5, 24.5].forEach(z => L.push(i ? [x, z - 2.55, 0] : [x, z + 2.55, Math.PI])); } for (let z = -74; z <= 70; z += 11) { if (Math.abs(z + 30.5) < 5 || Math.abs(z - 24.5) < 5) continue; const i = Math.round(z / 11) & 1; [-29.6, 29.6].forEach(x => L.push(i ? [x - 2.45, z, Math.PI / 2] : [x + 2.45, z, -Math.PI / 2])); }
-      [[2, 11.5, -Math.PI / 2], [-2, 14.5, Math.PI / 2], [2, -12, -Math.PI / 2], [-2, -20, Math.PI / 2], [11.5, 1.8, Math.PI], [19, -1.8, 0], [-11.5, 1.8, Math.PI], [-19, -1.8, 0], [6.4, 5.6, -2.3], [-6.4, 5.6, 2.3], [6.4, -5.6, -0.8], [-6.4, -5.6, 0.8]].forEach(l => L.push(l)); }
+    { const L = SKY.lamps; for (let x = -77; x <= 77; x += 11) { if (Math.abs(Math.abs(x) - 29.6) < 5) continue; const i = Math.round(x / 11) & 1; [-30.5, 24.5].forEach(z => L.push(i ? [x, z - 2.55, 0] : [x, z + 2.55, Math.PI])); } for (let z = -74; z <= 70; z += 11) { if (Math.abs(z + 30.5) < 5 || Math.abs(z - 24.5) < 5) continue; const i = Math.round(z / 11) & 1; [-29.6, 29.6].forEach(x => { if (x > 0 && z > -30 && z < 24) return; L.push(i ? [x - 2.45, z, Math.PI / 2] : [x + 2.45, z, -Math.PI / 2]); }); }
+      [[2, 13.5, -Math.PI / 2], [-2, 14.5, Math.PI / 2], [2, -12, -Math.PI / 2], [-2, -20, Math.PI / 2], [11.5, 1.8, Math.PI], [19, -1.8, 0], [30, 1.9, Math.PI], [-11.5, 1.8, Math.PI], [-19, -1.8, 0], [6.4, 5.6, -2.3], [-6.4, 5.6, 2.3], [6.4, -5.6, -0.8], [-6.4, -5.6, 0.8]].forEach(l => L.push(l)); }
     WORLD.update.push(skyStep); wxPull(); setInterval(wxPull, 10 * 60e3);
 }
 const GLOW2 = () => glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
@@ -1124,8 +1119,8 @@ function buildCity() {
     CITY.L.forEach(L => { const s = new THREE.Mesh(softBox(56.6, 3, 52.6), [side, side, lawn, side, side, side]); s.position.set(L.gx * 56, -1.52, L.gz * 52 - 3); scene.add(s); });
     const flat = (m, x, z, w, d, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); scene.add(p); };
     const road = (x, z, w, d) => { const h = w > d; flat(kerb, x, z, w + (h ? 0 : 0.5), d + (h ? 0.5 : 0), 0.02); flat(asph, x, z, w, d, 0.035); const L = h ? w : d; for (let i = -L / 2 + 1.5; i < L / 2 - 1; i += 2.6) flat(line, x + (h ? i : 0), z + (h ? 0 : i), h ? 1.3 : 0.14, h ? 0.14 : 1.3, 0.05); };
-    [-30.5, 24.5].forEach(z => road(0, z, 167, 4.4)); [-29.6, 29.6].forEach(x => { road(x, -3, 4.2, 155); [-30.5, 24.5].forEach(z => flat(asph, x, z, 4.2, 4.4, 0.056)); });   // ถนนสายหลักคั่นทุกบล็อก + สี่แยก
-    const zeb = (x, z, h) => { for (let i = -3; i <= 3; i++) flat(line, x + (h ? 0 : i * 0.62), z + (h ? i * 0.62 : 0), h ? 3.6 : 0.34, h ? 0.34 : 3.6, 0.052); }; zeb(0, -30.5); zeb(0, 24.5); zeb(29.6, 0, 1); zeb(-29.6, 0, 1);   // ทางม้าลายเข้าสวน
+    [-30.5, 24.5].forEach(z => road(0, z, 167, 4.4)); road(-29.6, -3, 4.2, 155); road(29.6, -56.8, 4.2, 48); road(29.6, 50.7, 4.2, 48); flat(toon(0xa9e08c), 30.4, -3, 7.4, 50.6, 0.006); flat(toon(0xffe6b8), 28.4, 0, 9.4, 2.2, 0.013); [-29.6, 29.6].forEach(x => { [-30.5, 24.5].forEach(z => flat(asph, x, z, 4.2, 4.4, 0.056)); });   // ถนนสายหลักคั่นทุกบล็อก + สี่แยก
+    const zeb = (x, z, h) => { for (let i = -3; i <= 3; i++) flat(line, x + (h ? 0 : i * 0.62), z + (h ? i * 0.62 : 0), h ? 3.6 : 0.34, h ? 0.34 : 3.6, 0.052); }; zeb(0, -30.5); zeb(0, 24.5); zeb(-29.6, 0, 1);   // ทางม้าลายเข้าสวน
     CITY.L.forEach(L => { if (L.pub) return; flat(dirt, L.cx, L.cz, LX, LZ, 0.008);
         const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; L.cv = cv; L.tx = new THREE.CanvasTexture(cv); L.tx.colorSpace = THREE.SRGBColorSpace; const g = new THREE.Group(), bm = new THREE.MeshBasicMaterial({ map: L.tx, transparent: true });
         const b1 = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.35), bm); b1.position.set(0, 1.75, 0.09); g.add(b1); const b2 = new THREE.Mesh(b1.geometry, bm); b2.position.set(0, 1.75, -0.09); b2.rotation.y = Math.PI; g.add(b2);
@@ -1135,10 +1130,10 @@ function buildCity() {
     const st = new THREE.MeshBasicMaterial({ map: pbdSignTex(), transparent: true }); CITY.signIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(4.2, 0.79), st, 128); CITY.signIM.count = 0; CITY.signIM.frustumCulled = false; CITY.signIM.renderOrder = 595; scene.add(CITY.signIM);
     { const P = []; for (let i = 0; i <= CX; i++) P.push(-LX / 2 + i * CELL, 0, -LZ / 2, -LX / 2 + i * CELL, 0, LZ / 2); for (let i = 0; i <= CZ; i++) P.push(-LX / 2, 0, -LZ / 2 + i * CELL, LX / 2, 0, -LZ / 2 + i * CELL); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); CITY.grid = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); CITY.grid.visible = false; scene.add(CITY.grid); }
     CITY.ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x35d07f, transparent: true, opacity: 0.45, depthWrite: false })); CITY.ghost.rotation.x = -Math.PI / 2; CITY.ghost.visible = false; scene.add(CITY.ghost);
-    buildSky(); buildPlaza(); renderCity();
+    buildSky(); buildPlaza(); buildClock(); renderCity();
     WORLD.update.push((t, dt) => {   // กล้องเดินตามเมื่อออกไปพื้นที่สาขา
-        const a = avatars.get(NET.uid), me = NET.me; if (!a || !me || CITY.build || GARDEN.cam) return; const p = a.position, mv = Math.hypot(me.x - p.x, me.z - p.z) > 0.1, out = Math.abs(p.x) > 21 || p.z < -21 || p.z > 16;
-        if (!mv) return; if (!out && cityReg(me.x, me.z) === 'C' && !CITY.fol) return; CITY.fol = out || cityReg(me.x, me.z) !== 'C'; const k = 1 - Math.exp(-dt * 2.6), tg = controls.target, dx = (p.x - tg.x) * k, dz = (p.z - tg.z) * k; tg.x += dx; tg.z += dz; camera.position.x += dx; camera.position.z += dz; });
+        const a = avatars.get(NET.uid), me = NET.me; if (!a || !me || CITY.build || GARDEN.cam) return; const p = a.position, mv = Math.hypot(me.x - p.x, me.z - p.z) > 0.1, out = p.x < -21 || p.x > 26 || p.z < -21 || p.z > 16;
+        if (!mv) return; if (!out && cityReg(me.x, me.z) === 'C' && me.x < 26 && !CITY.fol) return; CITY.fol = out || cityReg(me.x, me.z) !== 'C' || me.x > 26; const k = 1 - Math.exp(-dt * 2.6), tg = controls.target, dx = (p.x - tg.x) * k, dz = (p.z - tg.z) * k; tg.x += dx; tg.z += dz; camera.position.x += dx; camera.position.z += dz; });
 }
 function lotSign(L, rec) {
     const g = L.cv.getContext('2d'), mine = rec && MGR && rec.br === MGR; g.fillStyle = rec ? '#fffdf7' : '#f6f1e6'; g.fillRect(0, 0, 512, 192); g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -1147,7 +1142,7 @@ function lotSign(L, rec) {
     L.tx.needsUpdate = true;
 }
 function renderCity() {
-    if (!LOUNGE || !CITY.signIM) return; const by = {}, add = (k, x, z, ry = 0, s = 1, c = 0) => (by[k] = by[k] || []).push([x, z, ry, s, c]), d = new THREE.Object3D(), col = new THREE.Color(), shops = [], lamps = SKY.lamps.slice(); CITY.fl = CITY.pf.slice(); CITY.solids = [];
+    if (!LOUNGE || !CITY.signIM) return; const by = {}, add = (k, x, z, ry = 0, s = 1, c = 0) => (by[k] = by[k] || []).push([x, z, ry, s, c]), d = new THREE.Object3D(), col = new THREE.Color(), shops = [], lamps = SKY.lamps.slice(); CITY.fl = CITY.pf.slice(); CITY.solids = [[0, 0, 2.7], [76.6, -3, 0.1]];
     CITY.L.forEach(L => {
         if (L.pub) return; const rec = CITY.lots[L.id], sig = rec ? rec.br + rec.name : '-'; if (CITY.sigs[L.id] !== sig) { CITY.sigs[L.id] = sig; lotSign(L, rec); }
         [[0, 1, 0, LX], [0, -1, 0, LX], [1, 0, Math.PI / 2, LZ], [-1, 0, Math.PI / 2, LZ]].forEach(([ex, ez, ry, len]) => add('edge', L.cx + ex * (LX / 2 - 0.1), L.cz + ez * (LZ / 2 - 0.1), ry, len, rec ? BRC(rec.br) : '#efe8d8'));
@@ -1171,24 +1166,26 @@ function onLotReq(k, v, chg) { if (!v) return; const old = CITY.reqs[k]; CITY.re
     if (NET.me) renderActions(); if ($('citym').classList.contains('on')) openCity(); if ($('lotm').classList.contains('on') && lotOpen) openLot(lotOpen, true); }
 const pendLot = () => Object.entries(CITY.reqs).filter(([, r]) => !r.st && !CITY.lots[r.lot] && lotOf(r.lot)).map(([k, r]) => Object.assign({ k }, r));
 // ---- เดินในเมือง: ออก/เข้าสวนผ่านทางเข้า 4 ทิศ · เดินอ้อมบ้าน/สระ ----
-const cityReg = (x, z) => Math.abs(x) <= 27.1 && z >= -27.7 && z <= 21.7 ? 'C' : 'O';
-const GATE = [[[22, 0], [29.6, 0], 0], [[-22, 0], [-29.6, 0], 0], [[0, -22], [0, -30.5], 1], [[0, 17], [0, 24.5], 1]], CCOR = [[29.6, -30.5], [-29.6, -30.5], [29.6, 24.5], [-29.6, 24.5]];
-const crossC = (x0, z0, x1, z1) => { let a = 0, b = 1; for (const [p, d, lo, hi] of [[x0, x1 - x0, -27.5, 27.5], [z0, z1 - z0, -28.1, 22.1]]) { if (Math.abs(d) < 1e-6) { if (p <= lo || p >= hi) return false; continue; } let t0 = (lo - p) / d, t1 = (hi - p) / d; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); b = Math.min(b, t1); if (a >= b) return false; } return true; };   // เส้นตรงนี้ตัดผ่านแนวแปลงดอกไม้รอบสวนไหม
+const cityReg = (x, z) => x >= -27.1 && z >= -27.7 && z <= 21.7 ? 'C' : 'O';   // C = PBD Garden (รวมลานกิจกรรมด้านตะวันออก)
+const GATE = [[[-22, 0], [-29.6, 0], 0], [[0, -22], [0, -30.5], 1], [[0, 17], [0, 24.5], 1], [[57.7, -21], [57.7, -30.5], 1], [[57.7, 15], [57.7, 24.5], 1]];
+const crossC = (x0, z0, x1, z1) => { let a = 0, b = 1; for (const [p, d, lo, hi] of [[x0, x1 - x0, -27.5, 90], [z0, z1 - z0, -28.1, 22.1]]) { if (Math.abs(d) < 1e-6) { if (p <= lo || p >= hi) return false; continue; } let t0 = (lo - p) / d, t1 = (hi - p) / d; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); b = Math.min(b, t1); if (a >= b) return false; } return true; };
+// จุดเลี้ยว: ปากประตูด้านใน/ด้านนอก + มุมถนน → ระยะสั้นสุดระหว่างทุกจุด (คำนวณครั้งเดียว)
+const NAV = (() => { const N = []; GATE.forEach((g, i) => { N.push([...g[0], 1, i], [...g[1], 0, i]); }); N.push([-29.6, -30.5, 0, -1], [-29.6, 24.5, 0, -1]); const D = N.map((a, i) => N.map((b, j) => i === j ? 0 : (a[2] && b[2]) || (a[3] >= 0 && a[3] === b[3]) || (!a[2] && !b[2] && !crossC(a[0], a[1], b[0], b[1])) ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1e6)); for (let k = 0; k < N.length; k++) for (let i = 0; i < N.length; i++) for (let j = 0; j < N.length; j++) D[i][j] = Math.min(D[i][j], D[i][k] + D[k][j]); return { N, D }; })();
 function citySpot(x, z) {
-    const c = THREE.MathUtils.clamp, k = cityReg(x, z), B = WORLD.bounds; let p = k === 'O' ? [c(x, -83.5, 83.5), c(z, -80.5, 74.5)] : Math.abs(z) < 2 ? [x, z] : Math.abs(x) < 2 ? [x, z] : [c(x, B.x0, B.x1), c(z, B.z0, B.z1)];
-    if (k === 'O' && Math.abs(p[0]) < 27.8 && p[1] > -28.4 && p[1] < 22.4) p = Math.abs(p[0]) > 27.1 ? [Math.sign(p[0]) * 27.9, p[1]] : [p[0], p[1] < 0 ? -28.5 : 22.5];
-    if (k === 'O') for (let n = 0; n < 2; n++) CITY.solids.forEach(([sx, sz, r]) => { const dx = p[0] - sx, dz = p[1] - sz, d = Math.hypot(dx, dz); if (d < r + 0.25) { const q = (r + 0.3) / (d || 1); p = d > 0.01 ? [sx + dx * q, sz + dz * q] : [sx, sz + r + 0.3]; } }); return [+p[0].toFixed(2), +p[1].toFixed(2)];
+    const c = THREE.MathUtils.clamp, k = cityReg(x, z), B = WORLD.bounds; let p = k === 'O' ? [c(x, -83.5, 83.5), c(z, -80.5, 74.5)] : (Math.abs(z) < 2 && x < 0) || Math.abs(x) < 2 || Math.abs(x - 57.7) < 2 ? [Math.min(x, B.x1), z] : [c(x, B.x0, B.x1), c(z, B.z0, B.z1)];
+    if (k === 'O' && p[0] > -27.8 && p[1] > -28.4 && p[1] < 22.4) p = p[0] < -27.1 ? [-27.9, p[1]] : [p[0], p[1] < 0 ? -28.5 : 22.5];
+    for (let n = 0; n < 2; n++) CITY.solids.forEach(([sx, sz, r]) => { const dx = p[0] - sx, dz = p[1] - sz, d = Math.hypot(dx, dz); if (d < r + 0.25) { const q = (r + 0.3) / (d || 1); p = d > 0.01 ? [sx + dx * q, sz + dz * q] : [sx, sz + r + 0.3]; } }); return [+p[0].toFixed(2), +p[1].toFixed(2)];
 }
 function cityStep(p, tx, tz, dt, u) {
-    const a = cityReg(p.x, p.z), b = cityReg(tx, tz), H = Math.hypot, far = H(tx - p.x, tz - p.z); let x = tx, z = tz, ent = false;
-    if (a !== b) { const g = GATE.reduce((m, g) => { const [i, o] = g, c = a === 'C' ? H(p.x - i[0], p.z - i[1]) + H(tx - o[0], tz - o[1]) : H(p.x - o[0], p.z - o[1]) + H(tx - i[0], tz - i[1]); return !m || c < m[0] ? [c, g] : m; }, null)[1], lat = Math.abs(g[2] ? p.x : p.z), al = g[2] ? Math.abs(p.z - g[0][1]) < 0.7 || (g[0][1] < 0 ? p.z < g[0][1] : p.z > g[0][1]) : Math.abs(p.x) > 21.4;
-        if (a === 'C') [x, z] = lat < 1.7 && al ? g[1] : g[0]; else if (lat < 1.7 && (g[2] ? (g[0][1] < 0 ? p.z < 0 : p.z > 0) : g[0][0] * p.x > 0)) { [x, z] = g[0]; ent = true; } else [x, z] = g[1]; }
-    if (a === 'C' && b === 'C') for (const [i, , v] of GATE) { const out = v ? (i[1] < 0 ? p.z < -23.8 : p.z > 18.43) : (i[0] > 0 ? p.x > 23.8 : p.x < -23.8); if (out && (v ? Math.abs(tx) : Math.abs(tz)) > 2.05) [x, z] = i; }   // เพิ่งเข้าประตู: เดินพ้นแนวแปลงดอกไม้ก่อน
-    if (a === 'O' && !ent && cityReg(x, z) === 'O' && crossC(p.x, p.z, x, z)) { const w = CCOR.reduce((m, c) => { const d = H(p.x - c[0], p.z - c[1]); if (d < 0.4 || crossC(p.x, p.z, c[0], c[1])) return m; const q = d + H(x - c[0], z - c[1]) + (crossC(c[0], c[1], x, z) ? 30 : 0); return !m || q < m[0] ? [q, c] : m; }, null); if (w) [x, z] = w[1]; }
-    if (a === 'O' && !ent && Math.abs(p.x) < 27.5 && p.z > -28.1 && p.z < 22.1 && cityReg(x, z) === 'O') { const e = [[Math.abs(Math.abs(p.x) - 27.5), Math.sign(p.x) * 29.6, p.z], [Math.abs(p.z + 28.1), p.x, -30.5], [Math.abs(p.z - 22.1), p.x, 24.5]].sort((m, n) => m[0] - n[0])[0]; x = e[1]; z = e[2]; }   // ชิดขอบสวน: ก้าวออกไปที่ถนนก่อน
-      // อ้อมสวนไปตามถนน
+    const a = cityReg(p.x, p.z), b = cityReg(tx, tz), H = Math.hypot, far = H(tx - p.x, tz - p.z); let x = tx, z = tz, ent = false; const lane = g => Math.abs(g[2] ? p.x - g[0][0] : p.z) < 1.7;
+    if (a !== b || (a === 'O' && crossC(p.x, p.z, tx, tz))) {
+        const { N, D } = NAV; let best = 1e9, go = -1; const S = [], E = []; N.forEach((n, i) => { const d = H(p.x - n[0], p.z - n[1]), g = GATE[n[3]]; let ok; if (a === 'C') ok = n[2] ? !(lane(g) && d < 0.6) : g && lane(g) && (g[2] ? (g[1][1] < 0 ? p.z < g[0][1] + 0.6 : p.z > g[0][1] - 0.6) : p.x < g[0][0] + 0.6); else ok = n[2] ? lane(g) && (g[2] ? (g[1][1] < 0 ? p.z < -20 && p.z > -31.5 : p.z > 14 && p.z < 25.5) : p.x > -30.6 && p.x < 0) : d > 0.5 && !crossC(p.x, p.z, n[0], n[1]); if (ok) S.push([i, d]);
+            if (b === 'C' ? n[2] : !n[2] && !crossC(n[0], n[1], tx, tz)) E.push([i, H(tx - n[0], tz - n[1])]); });
+        S.forEach(([i, d]) => E.forEach(([j, e]) => { const c = d + D[i][j] + e; if (c < best - 1e-6) { best = c; go = i; } })); if (go >= 0) { x = N[go][0]; z = N[go][1]; ent = !!N[go][2]; } }
+    if (a === 'C' && b === 'C') for (const g of GATE) { const [i, o, v] = g; if (lane(g) && (v ? (o[1] < 0 ? p.z < -23.8 : p.z > 18.43) : p.x < -23.8) && (v ? Math.abs(tx - i[0]) : Math.abs(tz)) > 2.05) [x, z] = i; }   // เพิ่งเข้าประตู: เดินพ้นแนวแปลงดอกไม้ก่อน
+    if (a === 'O' && !ent && p.x > -27.5 && p.z > -28.1 && p.z < 22.1 && cityReg(x, z) === 'O') { const e = [[Math.abs(p.x + 27.5), -29.6, p.z], [Math.abs(p.z + 28.1), p.x, -30.5], [Math.abs(p.z - 22.1), p.x, 24.5]].sort((m, n) => m[0] - n[0])[0]; x = e[1]; z = e[2]; }   // ชิดขอบสวน: ก้าวออกไปที่ถนนก่อน
     const dx = x - p.x, dz = z - p.z, d = H(dx, dz) || 1, st = Math.min(d, dt * THREE.MathUtils.clamp(far * 0.5, 2.4, 8)); let ux = dx / d, uz = dz / d; u.wk = (u.wk || 0) + dt; if (u.wk > 32) { p.x = tx; p.z = tz; return [ux, uz]; }   // กันเดินวนไม่ถึง
-    if (a === 'O' && u.wk < 40) for (const [sx, sz, r] of CITY.solids) { const rx = p.x - sx, rz = p.z - sz; if (rx > 5 || rx < -5 || rz > 5 || rz < -5) continue; const q = H(rx, rz) || 1, al = -(rx * ux + rz * uz); if (al > 0 && al < d && q < r + 0.7 && Math.abs(rx * uz - rz * ux) < r) { const s = -rz * ux + rx * uz >= 0 ? 1 : -1, o = (r + 0.2 - q) * 1.5; ux = -rz / q * s + rx / q * o; uz = rx / q * s + rz / q * o; const l = H(ux, uz) || 1; ux /= l; uz /= l; break; } }
+    if (u.wk < 40) for (const [sx, sz, r] of CITY.solids) { const rx = p.x - sx, rz = p.z - sz; if (rx > 5 || rx < -5 || rz > 5 || rz < -5) continue; const q = H(rx, rz) || 1, al = -(rx * ux + rz * uz); if (al > 0 && al < d && q < r + 0.7 && Math.abs(rx * uz - rz * ux) < r) { const s = -rz * ux + rx * uz >= 0 ? 1 : -1, o = (r + 0.2 - q) * 1.5; ux = -rz / q * s + rx / q * o; uz = rx / q * s + rz / q * o; const l = H(ux, uz) || 1; ux /= l; uz /= l; break; } }
     p.x += ux * st; p.z += uz * st; return [ux, uz];
 }
 // ---- หน้าต่าง: แผนที่เมือง / แปลงสาขา ----
@@ -1196,12 +1193,12 @@ let lotOpen = '';
 function camLot(L, top) { const m = camMode === 'p', tt = new THREE.Vector3(L.cx, 0.3, L.cz + (top ? 4 : 0)), off = top ? (m ? new THREE.Vector3(0, 46, 14) : new THREE.Vector3(0, 40, 18)) : m ? new THREE.Vector3(0, 38, 46) : new THREE.Vector3(0, 27, 42); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); }
 window.openCity = () => {
     const pr = CITY_ADM ? pendLot() : [], my = MGR ? lotsOfBr(MGR) : [];
-    let h = `<h2>🏙️ เมือง PBD</h2><p class="sub">${MGR ? (my.length ? `สาขา ${esc(MGR)} มีพื้นที่ ${my.map(l => l.id).join(', ')} · ต้องการเพิ่ม แตะบล็อกว่างที่ติดกันเพื่อขอขยายเขต` : `เลือกบล็อกว่าง 1 บล็อก ให้สาขา ${esc(MGR)} แล้วเริ่มสร้างได้เลย`) : BOSS ? 'แตะบล็อกว่างเพื่อเลือกให้สาขา หรือแตะบล็อกที่มีเจ้าของเพื่อสร้าง/แก้ไข' : 'แตะพื้นที่เพื่อไปเยี่ยมชม · เลือกและสร้างได้เฉพาะแอดมิน ผู้บริหาร และผู้จัดการสาขา'}</p><div class="cmap"><button class="cgd" onclick="goGarden()">🌷<br>PBD Garden</button>`;
-    CITY.L.forEach(L => { if (L.pub) { h += `<button onclick="openLot('E')" style="grid-area:${L.gz + 2}/${L.gx + 2};background:#2b2d36;border-style:solid">📺<br><b style="font-size:13px">ลานกิจกรรม</b></button>`; return; } const r = CITY.lots[L.id]; h += `<button onclick="openLot('${L.id}')" style="grid-area:${L.gz + 2}/${L.gx + 2};${r ? `background:${BRC(r.br)};border-style:solid` : ''}"${r && r.br === MGR ? ' class="me"' : ''}>${r ? `<b>${esc(r.br)}</b><br>` : ''}<small>${r ? itemsOf(r).filter(o => BK[o.k].c === 'house').length + ' อาคาร' : 'ว่าง · ' + L.id}</small></button>`; }); h += '</div>';
+    let h = `<h2>🏙️ เมือง PBD</h2><p class="sub">${MGR ? (my.length ? `สาขา ${esc(MGR)} มีพื้นที่ ${my.map(l => l.id).join(', ')} · ต้องการเพิ่ม แตะบล็อกว่างที่ติดกันเพื่อขอขยายเขต` : `เลือกบล็อกว่าง 1 บล็อก ให้สาขา ${esc(MGR)} แล้วเริ่มสร้างได้เลย`) : BOSS ? 'แตะบล็อกว่างเพื่อเลือกให้สาขา หรือแตะบล็อกที่มีเจ้าของเพื่อสร้าง/แก้ไข' : 'แตะพื้นที่เพื่อไปเยี่ยมชม · เลือกและสร้างได้เฉพาะแอดมิน ผู้บริหาร และผู้จัดการสาขา'}</p><div class="cmap"><button class="cgd" style="border-right:0;border-radius:9px 0 0 9px" onclick="closeModal('citym');goGarden()">🕰️<br>PBD Garden</button>`;
+    CITY.L.forEach(L => { if (L.pub) { h += `<button onclick="openLot('E')" style="grid-area:${L.gz + 2}/${L.gx + 2};background:#3f8f4c;border-style:solid;border-left:0;border-radius:0 9px 9px 0;margin-left:-9px">📺<br><b style="font-size:13px">จอ LED</b></button>`; return; } const r = CITY.lots[L.id]; h += `<button onclick="openLot('${L.id}')" style="grid-area:${L.gz + 2}/${L.gx + 2};${r ? `background:${BRC(r.br)};border-style:solid` : ''}"${r && r.br === MGR ? ' class="me"' : ''}>${r ? `<b>${esc(r.br)}</b><br>` : ''}<small>${r ? itemsOf(r).filter(o => BK[o.k].c === 'house').length + ' อาคาร' : 'ว่าง · ' + L.id}</small></button>`; }); h += '</div>';
     if (pr.length) h += '<div class="lbl">คำขอขยายเขต</div>' + pr.map(r => `<div class="tkl" style="margin:0 0 6px"><div style="display:flex;align-items:center;gap:6px"><span style="flex:1">🏗️ <b>สาขา ${esc(r.br)}</b> (${esc(r.name || '')}) ขอเพิ่ม <b>${esc(r.lot)}</b></span><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',1)">✓ อนุมัติ</button><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',0)">✕</button></div></div>`).join('');
     h += `<div style="display:flex;gap:8px;margin-top:10px"><button class="opt" style="flex:1" onclick="viewCity()">🛰️ ดูทั้งเมือง</button><button class="opt" style="flex:1" onclick="closeModal('citym')">ปิด</button></div>`; $('cityBody').innerHTML = h; $('citym').classList.add('on');
 };
-window.viewCity = () => { closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(0, 0.5, -3); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(m ? new THREE.Vector3(0, 125, 105) : new THREE.Vector3(0, 98, 112)), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); };
+window.viewCity = () => { closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(0, 0.5, 0); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(m ? new THREE.Vector3(0, 125, 105) : new THREE.Vector3(0, 98, 112)), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); };
 window.goGarden = () => { closeModal('citym'); const p = GARDEN.focused || CITY.fol; const s = WORLD.spawn(); NET.set({ x: +s[0].toFixed(2), z: +s[1].toFixed(2), sit: null }); camFocus(0, 0, true); };
 window.openLot = (id, keep) => {
     const L = lotOf(id); if (!L) return; lotOpen = id; closeFriendMenu(); if (L.pub) { if (!keep) { closeModal('citym'); viewLed(); } $('lotBody').innerHTML = `<h2>📺 ลานกิจกรรมกลาง · E</h2><p class="sub">พื้นที่ส่วนกลางของทุกสาขา มีเวทีและจอ LED ขนาดใหญ่</p><div style="display:grid;gap:8px">${CITY_ADM ? '<button class="go" onclick="closeModal(\'lotm\');openLed()">🖼️ ใส่รูป / วิดีโอขึ้นจอ</button>' : ''}<div style="display:flex;gap:8px"><button class="opt" style="flex:1" onclick="goPlaza()">🚶 เดินไป</button><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button><button class="opt" style="flex:1" onclick="closeModal('lotm')">ปิด</button></div></div>`; $('lotm').classList.add('on'); return; } const rec = CITY.lots[id], my = MGR ? lotsOfBr(MGR) : [], adj = my.some(m => lotNear(m, L)), pend = pendLot().filter(r => r.lot === id), n = rec ? itemsOf(rec) : []; if (!keep) { closeModal('citym'); camLot(L); }
@@ -1268,9 +1265,9 @@ function buildPlaza() {
     WORLD.seats = WORLD.seats || []; [60, 63.4, 66.8].forEach((x, r) => [-10.5, -6, 6, 10.5].forEach((dz, c) => { const id = 'e' + r + c, z = LEDZ + dz; A(softBox(0.55, 0.1, 3.6), '#e8a869', x, 0.47, z); A(softBox(0.09, 0.5, 3.6), '#e8a869', x - 0.28, 0.82, z); [-1.5, 1.5].forEach(o => A(box(0.5, 0.45, 0.1), '#8a6250', x, 0.22, z + o)); const hit = new THREE.Mesh(box(0.8, 1.1, 3.7), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(x, 0.6, z); hit.userData.bench = id; scene.add(hit); WORLD.seatHits.push(hit); [-1.2, 0, 1.2].forEach(o => WORLD.seats.push({ b: id, x: +(x + 0.04).toFixed(2), z: +(z + o).toFixed(2), ry: Math.PI / 2 })); }));
     [-1, 1].forEach(s => { A(box(0.9, 5, 0.9), '#e02420', x0 + 0.8, 2.5, L.cz + s * 5.2); A(box(1.2, 0.3, 1.2), '#1e1d21', x0 + 0.8, 5.1, L.cz + s * 5.2); }); A(box(0.5, 1.5, 11.3), '#ffffff', x0 + 0.8, 5.9, L.cz); A(box(0.56, 0.14, 11.5), '#e02420', x0 + 0.8, 6.7, L.cz);
     { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#e02420'; g.font = '800 84px Kanit, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PBD ลานกิจกรรมกลาง', 512, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: t, transparent: true }); [-1, 1].forEach(s => { const o = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 1.35), m); o.position.set(x0 + 0.8 + s * 0.27, 5.9, L.cz); o.rotation.y = s * Math.PI / 2; o.renderOrder = 595; scene.add(o); }); }
-    for (let i = 0; i < 9; i++) [-1, 1].forEach(s => { const x = x0 + 3 + i * 5.2, z = L.cz + s * (LZ / 2 - 1.8); if (x > 73) return; A(softBox(2, 0.55, 2), '#c9a27c', x, 0.27, z); if (i % 2) { A(cyl(0.13, 0.2, 1.7, 9), '#9a6745', x, 1.3, z); [[0, 2.9, 0, 0.95, '#6ab855'], [0.5, 2.55, 0.2, 0.62, '#7fca66'], [-0.5, 2.55, -0.2, 0.64, '#5fae4c'], [0, 3.5, 0, 0.55, '#8fd673']].forEach(([a, b, c, r, k]) => A(sph, k, x + a, b, z + c, 0, r)); } else { A(box(1.8, 0.1, 1.8), '#7a5038', x, 0.55, z); for (let j = 0; j < 6; j++) CITY.pf.push({ id: floraId(GF[(i + j) % 6].id, gHash('e' + i + s + j)), x: x + (j % 3 - 1) * 0.55, z: z + (j < 3 ? -0.4 : 0.4), y: 0.58, far: j > 2, ry: j, s: 0.8, born: 0 }); } });
+    for (let i = 0; i < 9; i++) [-1, 1].forEach(s => { const x = x0 + 3 + i * 5.2, z = L.cz + s * (LZ / 2 - 1.8); if (x > 73 || x < 52.5 || Math.abs(x - 57.7) < 2.6) return; A(softBox(2, 0.55, 2), '#c9a27c', x, 0.27, z); if (i % 2) { A(cyl(0.13, 0.2, 1.7, 9), '#9a6745', x, 1.3, z); [[0, 2.9, 0, 0.95, '#6ab855'], [0.5, 2.55, 0.2, 0.62, '#7fca66'], [-0.5, 2.55, -0.2, 0.64, '#5fae4c'], [0, 3.5, 0, 0.55, '#8fd673']].forEach(([a, b, c, r, k]) => A(sph, k, x + a, b, z + c, 0, r)); } else { A(box(1.8, 0.1, 1.8), '#7a5038', x, 0.55, z); for (let j = 0; j < 6; j++) CITY.pf.push({ id: floraId(GF[(i + j) % 6].id, gHash('e' + i + s + j)), x: x + (j % 3 - 1) * 0.55, z: z + (j < 3 ? -0.4 : 0.4), y: 0.58, far: j > 2, ry: j, s: 0.8, born: 0 }); } });
     const m = new THREE.Mesh(bake(P), softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide })); scene.add(m);
-    [[52, -1], [58, 1], [64, -1], [70, 1], [40, 1], [40, -1]].forEach(([x, s]) => SKY.lamps.push([x, L.cz + s * 16.5, s > 0 ? Math.PI : 0]));
+    [[52, -1], [61, 1], [64, -1], [70, 1], [40, 1], [40, -1]].forEach(([x, s]) => SKY.lamps.push([x, L.cz + s * 16.5, s > 0 ? Math.PI : 0]));
     // จอ
     const cv = LED.cv = document.createElement('canvas'); cv.width = 1024; cv.height = 576; LED.tx = new THREE.CanvasTexture(cv); LED.tx.colorSpace = THREE.SRGBColorSpace; LED.tx.generateMipmaps = true; LED.tx.minFilter = THREE.LinearMipmapLinearFilter; LED.tx.anisotropy = 4;
     LED.mesh = new THREE.Mesh(new THREE.PlaneGeometry(LEDW, LEDH), new THREE.MeshBasicMaterial({ map: LED.tx, transparent: true, fog: false })); LED.mesh.position.set(LEDX, LEDY, LEDZ); LED.mesh.rotation.y = -Math.PI / 2; LED.mesh.renderOrder = 596; scene.add(LED.mesh);
@@ -1295,7 +1292,7 @@ function ledStep(t, dt) {
 }
 // YouTube: วางจอเล่นจริงทับตำแหน่งจอ LED ตามมุมกล้อง (เล่นเมื่อเข้ามาในลาน)
 function ledYt(id) {
-    const c = camera.position, W = 1280, H = 720, show = c.x > 28.5 && c.x < LEDX - 4 && Math.abs(c.z - LEDZ) < 34 && !document.querySelector('.modal.on') && !document.body.classList.contains('building'); if (!show) { if (LED.yt) LED.yt.style.display = 'none'; return; }
+    const c = camera.position, W = 1280, H = 720, show = c.x > 16 && c.x < LEDX - 4 && Math.abs(c.z - LEDZ) < 34 && !document.querySelector('.modal.on') && !document.body.classList.contains('building'); if (!show) { if (LED.yt) LED.yt.style.display = 'none'; return; }
     const v = new THREE.Vector3(), w = innerWidth, h = innerHeight, Q = []; for (const [y, z] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) { v.set(LEDX, LEDY + y * LEDH / 2, LEDZ + z * LEDW / 2).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.5) { if (LED.yt) LED.yt.style.display = 'none'; return; } v.applyMatrix4(camera.projectionMatrix); Q.push([(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]); }
     if (!LED.yt) { const f = LED.yt = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'จอ LED'; f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&modestbranding=1'; f.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0;transform-origin:0 0;pointer-events:none;z-index:1;background:#000'; document.body.appendChild(f); }
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = Q, dx1 = x1 - x3, dx2 = x2 - x3, dy1 = y1 - y3, dy2 = y2 - y3, sx = x0 - x1 + x3 - x2, sy = y0 - y1 + y3 - y2, dt = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / dt, q = (dx1 * sy - sx * dy1) / dt, a = x1 - x0 + g * x1, b = x2 - x0 + q * x2, d = y1 - y0 + g * y1, e = y2 - y0 + q * y2;
@@ -1318,6 +1315,32 @@ window.ledAdd = async () => {
 };
 window.ledNow = async k => { if (!CITY_ADM) return; try { await NET.ledNow(k); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
 let ldAsk = ''; window.ledDel = async k => { if (!CITY_ADM) return; if (ldAsk !== k) { ldAsk = k; setTimeout(() => ldAsk = '', 4000); toast('แตะ 🗑️ อีกครั้งเพื่อเอาออกจากจอ'); return; } ldAsk = ''; try { if (LED.now === k) await NET.ledNow('img'); await NET.ledRemove(k); toast('เอาออกแล้ว'); } catch (e) { toast('ทำไม่สำเร็จ: ' + errT(e)); } };
+// ===================== หอนาฬิกา PBD กลางสวน: บอกเวลาจริง 4 ด้าน =====================
+function buildClock() {
+    const P = [], A = (...a) => P.push(a), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), sph = new THREE.SphereGeometry(1, 14, 10), W = '#fbf4e8', R = '#d8302a', K = '#24242b', G = '#f0c14b', S = '#d9cbb4';
+    A(cyl(2.35, 2.5, 0.3, 40), S, 0, 0.15, 0); A(cyl(2.05, 2.15, 0.3, 40), '#e9dfcd', 0, 0.42, 0); A(softBox(2.9, 1.5, 2.9), S, 0, 1.25, 0); A(box(3.05, 0.2, 3.05), R, 0, 2.05, 0); A(softBox(2.35, 6.2, 2.35), W, 0, 5.1, 0);
+    [-1, 1].forEach(a => [-1, 1].forEach(b => { A(box(0.34, 6.1, 0.34), '#f0e4cf', a * 1.12, 5.1, b * 1.12); A(cyl(0.07, 0.07, 1.6, 8), G, a * 1.35, 11.7, b * 1.35); A(sph, G, a * 1.35, 12.6, b * 1.35, 0, 0.13); })); A(box(2.9, 0.26, 2.9), R, 0, 8.2, 0); A(softBox(3.2, 3.3, 3.2), W, 0, 9.95, 0); A(box(3.5, 0.28, 3.5), R, 0, 11.68, 0); A(box(3.2, 0.12, 3.2), G, 0, 11.88, 0);
+    for (let i = 0; i < 4; i++) { const r = i * Math.PI / 2, s = Math.sin(r), c = Math.cos(r); A(cyl(1.42, 1.42, 0.1, 40), G, s * 1.6, 10.05, c * 1.6, r, 1, 1, 1, Math.PI / 2); [3.7, 5.6].forEach(y => { A(box(0.72, 1.25, 0.08), '#e6d6ba', s * 1.18, y, c * 1.18, r); A(box(0.54, 1.08, 0.1), '#9fd8f2', s * 1.18, y, c * 1.18, r); A(box(0.05, 1.08, 0.12), W, s * 1.18, y, c * 1.18, r); }); A(box(0.9, 1.35, 0.1), i ? '#e6d6ba' : '#8b4a2b', s * 1.46, 1.1, c * 1.46, r); }
+    const cone = new THREE.ConeGeometry(2.45, 2.7, 4); A(cone, '#b3231f', 0, 13.3, 0, Math.PI / 4); A(new THREE.ConeGeometry(2.6, 0.4, 4), K, 0, 12.1, 0, Math.PI / 4); A(cyl(0.06, 0.1, 1.5, 8), G, 0, 15.2, 0); A(sph, G, 0, 14.75, 0, 0, 0.24); A(sph, G, 0, 15.95, 0, 0, 0.15);
+    scene.add(new THREE.Mesh(bake(P), softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide })));
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 80; const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map: tx, transparent: true, fog: false }), m2 = new THREE.MeshBasicMaterial({ map: t2, transparent: true, fog: false }), f = new THREE.CircleGeometry(1.32, 48), f2 = new THREE.PlaneGeometry(1.7, 0.53);
+    for (let i = 0; i < 4; i++) { const r = i * Math.PI / 2, s = Math.sin(r), c = Math.cos(r), a = new THREE.Mesh(f, m), b = new THREE.Mesh(f2, m2); a.position.set(s * 1.67, 10.05, c * 1.67); b.position.set(s * 1.21, 7.35, c * 1.21); a.rotation.y = b.rotation.y = r; a.renderOrder = b.renderOrder = 597; scene.add(a, b); }
+    let last = -1, lh = -1; const g = cv.getContext('2d'), q = c2.getContext('2d'); const draw = () => {
+        const d = new Date(NET.now() + 7 * 3600e3), H = d.getUTCHours(), M = d.getUTCMinutes(), S = d.getUTCSeconds(); if (S === last) return; last = S; const hand = (a, l, w, c, b = 30) => { g.save(); g.rotate(a); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, b); g.lineTo(0, -l); g.stroke(); g.restore(); };
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 512, 512); g.translate(256, 256); g.fillStyle = '#fffdf6'; g.beginPath(); g.arc(0, 0, 256, 0, 7); g.fill(); g.strokeStyle = K; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 246, 0, 7); g.stroke();
+        for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillStyle = i % 5 ? '#8a8790' : K; g.fillRect(i % 5 ? -2 : -6, -232, i % 5 ? 4 : 12, i % 5 ? 14 : 28); g.restore(); } g.fillStyle = K; g.font = '700 52px Kanit, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) g.fillText(i, Math.sin(i * Math.PI / 6) * 172, -Math.cos(i * Math.PI / 6) * 172 + 4); g.fillStyle = R; g.font = '800 44px Kanit, sans-serif'; g.fillText('PBD', 0, 78);
+        hand((H % 12 + M / 60) * Math.PI / 6, 112, 20, K); hand((M + S / 60) * Math.PI / 30, 176, 13, K); hand(S * Math.PI / 30, 190, 5, R, 46); g.fillStyle = R; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); tx.needsUpdate = true;
+        q.fillStyle = '#17181d'; q.fillRect(0, 0, 256, 80); q.fillStyle = '#ff5348'; q.font = '700 62px Kanit, monospace'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(H).padStart(2, '0') + (S % 2 ? ' ' : ':') + String(M).padStart(2, '0'), 128, 44); t2.needsUpdate = true;
+        if (lh >= 0 && lh !== H) { toast('🕰️ เวลา ' + String(H).padStart(2, '0') + ':00 น.'); sparkle(); } lh = H; };
+    draw(); WORLD.update.push(draw); SKY.lamps.push([3.6, 3.6, -2.36], [-3.6, 3.6, 2.36], [3.6, -3.6, -0.79], [-3.6, -3.6, 0.79]);
+}
+const myBr = () => MGR || String((ME && ME.br) || (Q.get('demo') && Q.get('br')) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+window.goHome = () => {   // กลับบ้าน = บล็อกของสาขาตัวเอง · ยังไม่มีบล็อก = หอนาฬิกากลางสวน
+    if (!NET.me) return; const L = lotsOfBr(myBr() || '-')[0]; closeFriendMenu(); if (!L) { goGarden(); toast(myBr() ? '🏠 สาขา ' + myBr() + ' ยังไม่มีบล็อก · พากลับหอนาฬิกากลางสวน' : '🏠 กลับหอนาฬิกากลางสวน'); return; }
+    const [x, z] = walkSpot(L.sx + (L.gz ? 4.5 : L.gx * 1.2), L.sz + (L.gz ? L.gz * 1.2 : 4.5)); NET.set({ x, z, sit: null }); camLot(L); toast('🏠 กลับบ้าน สาขา ' + L_br(L));
+};
+const L_br = L => (CITY.lots[L.id] || {}).br || '';
 function gardenDemo(names) {
     cityDemo();
     const now = NET.now(), own = k => k.map((x, i) => x + ':d' + i);
@@ -2687,7 +2710,7 @@ function onStats(s) { ktTotal = s.krathong || 0; if (XMAS) { smTotal = s.snowman
 let myWianDoneAt = 0;
 function renderActions() {
     if (XMAS) { $('actions').innerHTML = `<button class="act" onclick="openSm()">⛄ ปั้น</button><button class="act" onclick="openOrn()">🎄 แขวน</button><button class="act" onclick="goSlide()" aria-label="เล่นสไลเดอร์น้ำแข็ง">🛝 สไลด์</button><button class="act snow" onclick="throwBall()" aria-label="ปาหิมะใส่เพื่อนที่อยู่ใกล้ที่สุด">❄️ ปาหิมะ</button><button class="act alt" onclick="toggleSanta()" aria-label="หมวกซานต้า">${NET.me && NET.me.santa ? '🎅✓' : '🎅'}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
-    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act" style="background:linear-gradient(135deg,#a7f3d0,#34d399);box-shadow:none" onclick="openCity()">🏙️ เมือง${CITY_ADM && pendLot().length ? ' (' + pendLot().length + ')' : ''}</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="gardenBtn()">${GARDEN.focused ? '↩ ลานกลาง' : '🌷 แปลงดอกไม้' + ((n => n ? ' (' + n + ')' : '')(myPlot() ? pendingReqs(myPlot().id).length : 0))}</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
+    if (LOUNGE) { $('actions').innerHTML = `<button class="act" onclick="waveAll()">👋 ทักทาย</button><button class="act" style="background:linear-gradient(135deg,#a7f3d0,#34d399);box-shadow:none" onclick="openCity()">🏙️ เมือง${CITY_ADM && pendLot().length ? ' (' + pendLot().length + ')' : ''}</button><button class="act alt" onclick="goHome()">🏠 กลับบ้าน</button><button class="act alt" onclick="dance()" aria-label="เต้น">💃</button><button class="act alt" onclick="gardenBtn()">${GARDEN.focused ? '↩ ลานกลาง' : '🌷 แปลงดอกไม้' + ((n => n ? ' (' + n + ')' : '')(myPlot() ? pendingReqs(myPlot().id).length : 0))}</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`; return; }
     if (TYPE === 'loy') $('actions').innerHTML = NET.me && NET.me.hold
         ? `<button class="act" id="floatBtn" onclick="floatKrathong()">🪷 ลอยกระทง</button><button class="act alt" onclick="openKt()" aria-label="เปลี่ยนกระทง"><i class="fa-solid fa-pen"></i></button><button class="act alt" onclick="dropKrathong()" aria-label="วางกระทงลง"><i class="fa-solid fa-xmark"></i></button>`
         : `<button class="act" onclick="openKt()">🪷 เลือกกระทง</button><button class="act alt" onclick="openPick()" aria-label="เปลี่ยนตัวละคร"><i class="fa-solid fa-shirt"></i></button>`;
@@ -2955,7 +2978,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (LOUNGE && WORLD.plotHits) { const hp = ray.intersectObjects(WORLD.plotHits, false)[0]; if (hp && hp.object.userData.plot) { openPlot(hp.object.userData.plot); return; } }   // แตะแปลง/ป้าย = เปิดหน้าต่างแปลง
     if (!WALK) return;
     const hit = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.18), hit)) return;
-    if (LOUNGE) { const r = Math.hypot(hit.x, hit.z); if (r < 2.5) { const k = 2.5 / (r || 1); hit.x = (r ? hit.x : 1) * k; hit.z *= k; } }   // ไม่เดินทะลุน้ำพุ
+    if (LOUNGE) { const r = Math.hypot(hit.x, hit.z); if (r < 3) { const k = 3 / (r || 1); hit.x = (r ? hit.x : 1) * k; hit.z *= k; } }   // ไม่เดินทะลุน้ำพุ
     if (XMAS) { const ht = ray.intersectObjects(WORLD.xtHit, false)[0]; if (ht && ht.distance < camera.position.distanceTo(hit)) { const T0 = WORLD.tree, n = Math.hypot(ht.point.x - T0.x, ht.point.z - T0.z) || 1; hit.x = T0.x + (ht.point.x - T0.x) / n * XR0; hit.z = T0.z + (ht.point.z - T0.z) / n * XR0; } }   // แตะที่ต้น = เดินไปโคนต้นฝั่งที่เห็น
     const [wx, wz] = walkSpot(hit.x, hit.z); NET.set({ x: wx, z: wz, sit: null });
     marker.position.set(wx, 0.2, wz); marker.userData.t = 1;
@@ -3028,7 +3051,7 @@ function frameCamera() {
         if (TYPE === 'loy') { if (portrait) { camera.fov = 62; camera.position.set(0, 7.2, 21.5); controls.target.set(0, 2.6, 0); } else { camera.fov = 48; camera.position.set(0, 6.5, 17.5); controls.target.set(0, 1.6, -2); } }
         else if (XMAS) { if (portrait) { camera.fov = 62; camera.position.set(0, 14.5, 30); } else { camera.fov = 48; camera.position.set(0, 14, 28); }
             controls.target.set(0, 6.2, -15); controls.enablePan = false; controls.minDistance = 11; }   // หมุนรอบต้นคริสต์มาส (ต้นอยู่กลางเสมอ จึงปิดการเลื่อนจุดหมุน)   // ถอยกล้องให้เห็นยอดต้นคริสต์มาสยักษ์
-        else if (LOUNGE) { if (portrait) { camera.fov = 60; camera.position.set(0, 17, 25); controls.target.set(0, 1.5, -3); } else { camera.fov = 46; camera.position.set(0, 14, 19); controls.target.set(0, 0.5, -3); } }
+        else if (LOUNGE) { if (portrait) { camera.fov = 60; camera.position.set(0, 17, 33); controls.target.set(0, 5, 0); } else { camera.fov = 46; camera.position.set(0, 14, 27); controls.target.set(0, 4.2, 0); } }
         else { if (portrait) { camera.fov = 62; camera.position.set(0, 8, 24); controls.target.set(0, 4.8, 0); } else { camera.fov = 48; camera.position.set(0, 9, 23); controls.target.set(0, 4.8, 0); } }
         controls.maxDistance = LOUNGE ? 190 : portrait ? (XMAS ? 66 : 60) : XMAS ? 58 : 50;
     }
@@ -3043,13 +3066,13 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='e1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
+window.__B='f1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
     const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || CITY.build) { lastAz = az; return; }
     let d = az - lastAz; lastAz = az; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1e-5) return;
-    const x = t.x, z = t.z + 3, c = Math.cos(d), s = Math.sin(d), nx = x * c + z * s, nz = z * c - x * s; t.x = nx; t.z = nz - 3; camera.position.x += nx - x; camera.position.z += nz - z;
+    const x = t.x, z = t.z, c = Math.cos(d), s = Math.sin(d), nx = x * c + z * s, nz = z * c - x * s; t.x = nx; t.z = nz; camera.position.x += nx - x; camera.position.z += nz - z;
 }
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
