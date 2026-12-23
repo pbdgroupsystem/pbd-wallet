@@ -1301,9 +1301,61 @@ function onGift(id, g) {
         if (g.to === NET.uid) { $('goFrom').textContent = '🎁 ของขวัญจาก ' + (g.name || 'เพื่อน'); $('goMsg').textContent = g.msg || 'Merry Christmas! 🎄'; $('giftOpen').classList.add('on'); try { navigator.vibrate && navigator.vibrate([80, 40, 80]); } catch (e) { } }
     });
 }
+// ---- โดนปาหิมะ: ก้อนหิมะลอยมาแปะจอ แตกกระจาย ติดกระจก แล้วค่อยๆ ไหลลง (เห็นเฉพาะคนที่โดน) ----
+const SPL = { list: [], cv: null, g: null, on: 0 }, SPL_FLY = 800, SPL_LIFE = 7600;
+function splatSprite(R) {   // วาดก้อนหิมะแตกครั้งเดียวเก็บเป็นภาพ
+    const c = document.createElement('canvas'), n = Math.ceil(R * 5); c.width = c.height = n; const g = c.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a), bl = [[0, 0, R * 0.74]];
+    for (let i = 0; i < 11; i++) { const a = rnd(0, 6.283), l = R * rnd(0.3, 0.62); bl.push([Math.cos(a) * l, Math.sin(a) * l, R * rnd(0.26, 0.42)]); }
+    const K = 15, a0 = rnd(0, 6.28); for (let i = 0; i < K; i++) { const a = a0 + (i + rnd(-0.48, 0.48)) / K * 6.283, len = R * (Math.random() < 0.7 ? rnd(0.85, 1.08) : rnd(1.12, 1.42)), w0 = R * rnd(0.17, 0.3), ca = Math.cos(a), sa = Math.sin(a);   // แฉกเรียวออกจากกลาง
+        for (let q = 0; q <= 24; q++) { const f = q / 24, l = R * 0.6 + (len - R * 0.6) * f; bl.push([ca * l, sa * l, w0 * (1 - Math.sqrt(f) * 0.66)]); } bl.push([ca * len, sa * len, w0 * rnd(0.4, 0.66)]); }
+    for (let i = 0; i < 24; i++) { const a = rnd(0, 6.283), l = R * rnd(1.45, 2.3); bl.push([Math.cos(a) * l, Math.sin(a) * l, R * rnd(0.02, 0.085)]); }
+    const blob = (col, ox, oy, k, d) => { g.fillStyle = col; bl.forEach(([x, y, r]) => { const q = Math.max(0.5, r * k - d); g.beginPath(); g.arc(n / 2 + x + ox, n / 2 + y + oy, q, 0, 7); g.fill(); }); };
+    g.save(); g.shadowColor = 'rgba(70,80,140,.35)'; g.shadowBlur = R * 0.16; g.shadowOffsetY = R * 0.06; blob('#b9cdf0', 0, 0, 1, 0); g.restore();
+    blob('#dfe9fb', -R * 0.018, -R * 0.03, 0.97, R * 0.012); blob('#ffffff', -R * 0.035, -R * 0.06, 0.9, R * 0.03);
+    g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 150; i++) { const a = rnd(0, 6.283), l = R * Math.sqrt(Math.random()) * 1.05; g.fillStyle = Math.random() < 0.6 ? 'rgba(168,192,235,.28)' : 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(n / 2 + Math.cos(a) * l, n / 2 + Math.sin(a) * l, R * rnd(0.012, 0.05), 0, 7); g.fill(); }
+    return c;
+}
+function snowOnScreen(fromUid) {
+    if (!SPL.cv) { const c = SPL.cv = document.createElement('canvas'); c.id = 'snowfx'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:12;display:none'; document.body.appendChild(c); SPL.g = c.getContext('2d'); }
+    const w = innerWidth, h = innerHeight, pw = w < 820 ? w : w - 350, R = Math.max(74, Math.min(150, Math.min(pw, h) * 0.21)), rnd = (a, b) => a + Math.random() * (b - a);
+    let sx = pw * 0.5, sy = h * 0.4; const a = avatars.get(fromUid); if (a) { const v = a.position.clone(); v.y += 1.4; v.project(camera); if (v.z < 1 && Math.abs(v.x) < 1.6 && Math.abs(v.y) < 1.6) { sx = (v.x + 1) / 2 * w; sy = (1 - v.y) / 2 * h; } }
+    const x = pw * rnd(0.24, 0.76), y = h * rnd(0.22, 0.44), drips = [];
+    for (let i = 0; i < 7; i++) { const q = (i - 3) / 3; drips.push({ x: q * R * 0.78 + rnd(-6, 6), y: R * (0.72 - q * q * 0.4), w: R * rnd(0.09, 0.2), v: h * rnd(0.05, 0.13), d: rnd(500, 1900) }); }
+    SPL.list.push({ t0: performance.now(), sx, sy, x, y, R, img: splatSprite(R), drips, dust: Array.from({ length: 22 }, () => { const q = rnd(0, 6.283), s = R * rnd(2.2, 6.5); return [Math.cos(q) * s, Math.sin(q) * s, R * rnd(0.03, 0.09)]; }), hit: 0 });
+    while (SPL.list.length > 4) SPL.list.shift();
+    if (!SPL.on) { SPL.on = 1; SPL.cv.style.display = ''; requestAnimationFrame(drawSplats); }
+}
+function splatHit() {   // เสียงแปะ + สั่น
+    try { navigator.vibrate && navigator.vibrate(70); } catch (e) { }
+    try { const c = MUSIC.ctx; if (!c || !MUSIC.on) return; const n = c.sampleRate * 0.22 | 0, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+        const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); f.type = 'lowpass'; f.frequency.value = 900; v.gain.value = 0.5; s.buffer = b; s.connect(f); f.connect(v); v.connect(c.destination); s.start(); } catch (e) { }
+}
+function drawSplats() {
+    const g = SPL.g, cv = SPL.cv, w = innerWidth, h = innerHeight, D = Math.min(devicePixelRatio || 1, 2), now = performance.now();
+    if (cv.width !== Math.round(w * D) || cv.height !== Math.round(h * D)) { cv.width = Math.round(w * D); cv.height = Math.round(h * D); }
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, w, h); SPL.list = SPL.list.filter(s => now - s.t0 < SPL_FLY + SPL_LIFE);
+    SPL.list.forEach(s => {
+        const e = now - s.t0;
+        if (e < SPL_FLY) {   // ลอยเข้าหาจอ: เล็ก → ใหญ่ขึ้นเรื่อยๆ
+            const k = e / SPL_FLY, q = k * k * k, r = 4 + (s.R * 0.72 - 4) * q, x = s.sx + (s.x - s.sx) * (k * 0.35 + q * 0.65), y = s.sy + (s.y - s.sy) * (k * 0.35 + q * 0.65) - Math.sin(k * Math.PI) * h * 0.12;
+            const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#f3f7ff'); gr.addColorStop(1, '#bccff0'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return; }
+        if (!s.hit) { s.hit = 1; splatHit(); }
+        const t = e - SPL_FLY, L = t / SPL_LIFE, fade = L < 0.62 ? 1 : Math.max(0, 1 - (L - 0.62) / 0.38), ts = Math.max(0, t - 900) / 1000, slide = Math.min(h * 0.6, h * 0.012 * ts + h * 0.0085 * ts * ts), pop = t < 170 ? 0.55 + 0.55 * (t / 170) : t < 300 ? 1.1 - 0.1 * ((t - 170) / 130) : 1;
+        if (t < 520) { const k = t / 520; g.fillStyle = `rgba(255,255,255,${(1 - k) * 0.95})`; s.dust.forEach(([vx, vy, r]) => { const o = 0.25 + (1 - (1 - k) * (1 - k)) * 0.6; g.beginPath(); g.arc(s.x + vx * o, s.y + vy * o + k * k * 60, r, 0, 7); g.fill(); }); }   // เกล็ดกระเด็น
+        const sm = g.createLinearGradient(0, s.y - s.R * 0.4, 0, s.y + slide); sm.addColorStop(0, 'rgba(235,243,255,0)'); sm.addColorStop(0.7, `rgba(235,243,255,${0.26 * fade})`); sm.addColorStop(1, 'rgba(235,243,255,0)');   // คราบเปียกที่ไหลผ่าน
+        if (slide > 4) { g.fillStyle = sm; g.beginPath(); g.moveTo(s.x - s.R * 0.45, s.y - s.R * 0.4); g.lineTo(s.x + s.R * 0.45, s.y - s.R * 0.4); g.lineTo(s.x + s.R * 0.66, s.y + slide); g.lineTo(s.x - s.R * 0.66, s.y + slide); g.fill(); }
+        s.drips.forEach(d => { const td = (t - d.d) / 1000; if (td <= 0) return; const x = s.x + d.x, y0 = s.y + d.y + slide * 0.9, y1 = y0 + d.v * td * (0.55 + td * 0.1), wd = d.w * (1 - L * 0.45);   // หยดไหลเป็นทาง
+            const gr = g.createLinearGradient(0, y0 - 20, 0, y1); gr.addColorStop(0, `rgba(255,255,255,${0.9 * fade})`); gr.addColorStop(0.7, `rgba(240,246,255,${0.72 * fade})`); gr.addColorStop(1, `rgba(214,228,250,${0.95 * fade})`); g.fillStyle = gr;
+            g.beginPath(); g.moveTo(x - wd * 1.5, y0 - 14); g.quadraticCurveTo(x - wd * 0.55, y0 + 12, x - wd * 0.5, y1); g.arc(x, y1, wd * 0.5, Math.PI, 0, true); g.quadraticCurveTo(x + wd * 0.55, y0 + 12, x + wd * 1.5, y0 - 14); g.fill();
+            g.fillStyle = `rgba(226,237,254,${fade})`; g.beginPath(); g.ellipse(x, y1, wd * 0.72, wd * 0.95, 0, 0, 7); g.fill(); g.fillStyle = `rgba(255,255,255,${fade})`; g.beginPath(); g.arc(x - wd * 0.2, y1 - wd * 0.25, wd * 0.28, 0, 7); g.fill(); });
+        const st = 1 + Math.min(0.32, slide / h * 1.5), mel = 1 - Math.max(0, L - 0.35) * 0.42; g.save(); g.globalAlpha = fade; g.translate(s.x, s.y + slide); g.scale(pop * mel * (1 - (st - 1) * 0.25), pop * mel * st); g.drawImage(s.img, -s.img.width / 2, -s.img.height / 2); g.restore();
+    });
+    if (SPL.list.length) requestAnimationFrame(drawSplats); else { SPL.on = 0; cv.style.display = 'none'; g.clearRect(0, 0, w, h); }
+}
 function onBall(id, b) {
     if (!b || seenEv[id]) return; seenEv[id] = 1; if (NET.now() - (b.t || 0) > 8000) return;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), toon(0xffffff));
+    if (b.to === NET.uid) snowOnScreen(b.uid);   // คนที่โดน: หิมะแปะจอ
     fly(b.uid, b.to, ball, 800, 1.2, () => { splash(b.to); showBubble(b.to, 'โดนปาหิมะ! ❄️'); if (b.to === NET.uid) toast('❄️ ' + (b.name || 'เพื่อน') + ' ปาหิมะใส่คุณ!'); });
 }
 const seenEv = {};
