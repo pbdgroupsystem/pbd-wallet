@@ -1132,7 +1132,7 @@ function buildCity() {
     CITY.ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x35d07f, transparent: true, opacity: 0.45, depthWrite: false })); CITY.ghost.rotation.x = -Math.PI / 2; CITY.ghost.visible = false; scene.add(CITY.ghost);
     buildSky(); buildPlaza(); buildClock(); renderCity();
     WORLD.update.push((t, dt) => {   // กล้องเดินตามเมื่อออกไปพื้นที่สาขา
-        const a = avatars.get(NET.uid), me = NET.me; if (!a || !me || CITY.build || GARDEN.cam) return; const p = a.position, mv = Math.hypot(me.x - p.x, me.z - p.z) > 0.1, out = p.x < -21 || p.x > 26 || p.z < -21 || p.z > 16;
+        const a = avatars.get(NET.uid), me = NET.me; if (!a || !me || CITY.build || GARDEN.cam || CITY.hold === me.x + ',' + me.z) return; CITY.hold = ''; const p = a.position, mv = Math.hypot(me.x - p.x, me.z - p.z) > 0.1, out = p.x < -21 || p.x > 26 || p.z < -21 || p.z > 16;
         if (!mv) return; if (!out && cityReg(me.x, me.z) === 'C' && me.x < 26 && !CITY.fol) return; CITY.fol = out || cityReg(me.x, me.z) !== 'C' || me.x > 26; const k = 1 - Math.exp(-dt * 2.6), tg = controls.target, dx = (p.x - tg.x) * k, dz = (p.z - tg.z) * k; tg.x += dx; tg.z += dz; camera.position.x += dx; camera.position.z += dz; });
 }
 function lotSign(L, rec) {
@@ -1190,7 +1190,7 @@ function cityStep(p, tx, tz, dt, u) {
 }
 // ---- หน้าต่าง: แผนที่เมือง / แปลงสาขา ----
 let lotOpen = '';
-function camLot(L, top) { const m = camMode === 'p', tt = new THREE.Vector3(L.cx, 0.3, L.cz + (top ? 4 : 0)), off = top ? (m ? new THREE.Vector3(0, 46, 14) : new THREE.Vector3(0, 40, 18)) : m ? new THREE.Vector3(0, 38, 46) : new THREE.Vector3(0, 27, 42); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); }
+function camLot(L, top) { const m = camMode === 'p', tt = new THREE.Vector3(L.cx, 0.3, L.cz + (top ? 4 : 0)), off = top ? (m ? new THREE.Vector3(0, 46, 14) : new THREE.Vector3(0, 40, 18)) : m ? new THREE.Vector3(0, 38, 46) : new THREE.Vector3(0, 27, 42); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(off), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); }
 window.openCity = () => {
     const pr = CITY_ADM ? pendLot() : [], my = MGR ? lotsOfBr(MGR) : [];
     let h = `<h2>🏙️ เมือง PBD</h2><p class="sub">${MGR ? (my.length ? `สาขา ${esc(MGR)} มีพื้นที่ ${my.map(l => l.id).join(', ')} · ต้องการเพิ่ม แตะบล็อกว่างที่ติดกันเพื่อขอขยายเขต` : `เลือกบล็อกว่าง 1 บล็อก ให้สาขา ${esc(MGR)} แล้วเริ่มสร้างได้เลย`) : BOSS ? 'แตะบล็อกว่างเพื่อเลือกให้สาขา หรือแตะบล็อกที่มีเจ้าของเพื่อสร้าง/แก้ไข' : 'แตะพื้นที่เพื่อไปเยี่ยมชม · เลือกและสร้างได้เฉพาะแอดมิน ผู้บริหาร และผู้จัดการสาขา'}</p><div class="cmap"><button class="cgd" style="border-right:0;border-radius:9px 0 0 9px" onclick="closeModal('citym');goGarden()">🕰️<br>PBD Garden</button>`;
@@ -1198,7 +1198,7 @@ window.openCity = () => {
     if (pr.length) h += '<div class="lbl">คำขอขยายเขต</div>' + pr.map(r => `<div class="tkl" style="margin:0 0 6px"><div style="display:flex;align-items:center;gap:6px"><span style="flex:1">🏗️ <b>สาขา ${esc(r.br)}</b> (${esc(r.name || '')}) ขอเพิ่ม <b>${esc(r.lot)}</b></span><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',1)">✓ อนุมัติ</button><button class="opt" style="padding:6px 10px" onclick="lotAnswer('${esc(r.k)}',0)">✕</button></div></div>`).join('');
     h += `<div style="display:flex;gap:8px;margin-top:10px"><button class="opt" style="flex:1" onclick="viewCity()">🛰️ ดูทั้งเมือง</button><button class="opt" style="flex:1" onclick="closeModal('citym')">ปิด</button></div>`; $('cityBody').innerHTML = h; $('citym').classList.add('on');
 };
-window.viewCity = () => { closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(0, 0.5, 0); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(m ? new THREE.Vector3(0, 125, 105) : new THREE.Vector3(0, 98, 112)), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); };
+window.viewCity = () => { closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(0, 0.5, 0); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(m ? new THREE.Vector3(0, 125, 105) : new THREE.Vector3(0, 98, 112)), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goGarden = () => { closeModal('citym'); const p = GARDEN.focused || CITY.fol; const s = WORLD.spawn(); NET.set({ x: +s[0].toFixed(2), z: +s[1].toFixed(2), sit: null }); camFocus(0, 0, true); };
 window.openLot = (id, keep) => {
     const L = lotOf(id); if (!L) return; lotOpen = id; closeFriendMenu(); if (L.pub) { if (!keep) { closeModal('citym'); viewLed(); } $('lotBody').innerHTML = `<h2>📺 ลานกิจกรรมกลาง · E</h2><p class="sub">พื้นที่ส่วนกลางของทุกสาขา มีเวทีและจอ LED ขนาดใหญ่</p><div style="display:grid;gap:8px">${CITY_ADM ? '<button class="go" onclick="closeModal(\'lotm\');openLed()">🖼️ ใส่รูป / วิดีโอขึ้นจอ</button>' : ''}<div style="display:flex;gap:8px"><button class="opt" style="flex:1" onclick="goPlaza()">🚶 เดินไป</button><button class="opt" style="flex:1" onclick="viewLed()">👀 ดูจอ</button><button class="opt" style="flex:1" onclick="closeModal('lotm')">ปิด</button></div></div>`; $('lotm').classList.add('on'); return; } const rec = CITY.lots[id], my = MGR ? lotsOfBr(MGR) : [], adj = my.some(m => lotNear(m, L)), pend = pendLot().filter(r => r.lot === id), n = rec ? itemsOf(rec) : []; if (!keep) { closeModal('citym'); camLot(L); }
@@ -1299,7 +1299,7 @@ function ledYt(id) {
     LED.yt.style.display = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')';
 }
 function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if ($('ledm').classList.contains('on')) openLed(); }
-window.viewLed = () => { closeModal('lotm'); closeModal('ledm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 8.5, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(39, 11, LEDZ), t0: performance.now() }; CITY.fol = false; GARDEN.focused = true; renderActions(); };
+window.viewLed = () => { closeModal('lotm'); closeModal('ledm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 8.5, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(39, 11, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
 window.goPlaza = () => { closeModal('lotm'); if (NET.me) { const [x, z] = walkSpot(50 + Math.random() * 6, LEDZ + (Math.random() - 0.5) * 12); NET.set({ x, z, sit: null }); } toast('🚶 กำลังเดินไปลานกิจกรรมกลาง'); };
 window.openLed = () => {
     if (!CITY_ADM) { viewLed(); return; } const L = ledList(), V = L.filter(i => i.t !== 'img'), I = L.filter(i => i.t === 'img'), row = (i, l) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${l}<button class="opt" style="padding:6px 10px;margin-left:auto" onclick="ledDel('${esc(i.k)}')">🗑️</button></div>`;
@@ -1333,7 +1333,7 @@ function buildClock() {
         hand((H % 12 + M / 60) * Math.PI / 6, 112, 20, K); hand((M + S / 60) * Math.PI / 30, 176, 13, K); hand(S * Math.PI / 30, 190, 5, R, 46); g.fillStyle = R; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); tx.needsUpdate = true;
         q.fillStyle = '#17181d'; q.fillRect(0, 0, 256, 80); q.fillStyle = '#ff5348'; q.font = '700 62px Kanit, monospace'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(H).padStart(2, '0') + (S % 2 ? ' ' : ':') + String(M).padStart(2, '0'), 128, 44); t2.needsUpdate = true;
         if (lh >= 0 && lh !== H) { toast('🕰️ เวลา ' + String(H).padStart(2, '0') + ':00 น.'); sparkle(); } lh = H; };
-    draw(); WORLD.update.push(draw); SKY.lamps.push([3.6, 3.6, -2.36], [-3.6, 3.6, 2.36], [3.6, -3.6, -0.79], [-3.6, -3.6, 0.79]);
+    draw(); WORLD.update.push(draw);
 }
 const myBr = () => MGR || String((ME && ME.br) || (Q.get('demo') && Q.get('br')) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 window.goHome = () => {   // กลับบ้าน = บล็อกของสาขาตัวเอง · ยังไม่มีบล็อก = หอนาฬิกากลางสวน
@@ -3066,7 +3066,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='f1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
+window.__B='f2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, CITY, citySpot, cityStep, cellW, lotOf, SKY, LED, onLed, onLots, cityGeo };
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
