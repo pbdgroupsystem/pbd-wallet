@@ -327,6 +327,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ===================== ตั้งค่าห้อง =====================
 // เปิดจาก Wallet: event-room.html?room=<id เทศกาล>&type=loy|wian|lounge&title=...  · ทดลอง: ?type=loy&demo=1
@@ -362,10 +363,10 @@ const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.toneMapping = THREE.NoToneMapping;   // สีพาสเทลตรงตามที่ตั้ง (แสงเงาคิดเองใน softMat)
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.4, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 7; controls.maxDistance = 32;
 controls.maxPolarAngle = Math.PI * 0.49; controls.minPolarAngle = 0.02;   // หมุนรอบได้อิสระ 360° ก้ม-เงยได้เกือบสุด (ไม่ลอดใต้พื้น)
@@ -378,9 +379,67 @@ function glowTex(c1 = 'rgba(255,220,140,1)', c2 = 'rgba(255,160,40,0)') {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const GLOW = glowTex();
-const glowSprite = (s = 0.6, tex = GLOW) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.set(s, s, s); return m; };
-const toon = c => new THREE.MeshToonMaterial({ color: c });
-const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o));
+const glowSprite = (s = 0.6, tex = GLOW) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: NIGHT ? 0xb8b0b0 : 0xa8a0a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.set(s, s, s); return m; };
+// ===================== โลกชิบิ 3D (23 ธ.ค. 2026): ของทุกชิ้นขอบมน ผิวนุ่มเงาแบบฟิกเกอร์ ชุดเดียวกับตัวละคร =====================
+const NIGHT = TYPE === 'loy' || TYPE === 'wian';
+const MOOD = NIGHT ? { sh: 'vec3(0.62, 0.55, 0.84)', lit: TYPE === 'wian' ? 'vec3(0.95, 0.87, 0.92)' : 'vec3(1.0, 0.95, 0.96)', rim: 'vec3(0.62, 0.5, 1.0)' } : XMAS ? { sh: 'vec3(0.86, 0.7, 0.88)', lit: 'vec3(1.02, 1.0, 1.01)', rim: 'vec3(1.0, 0.75, 0.95)' } : { sh: 'vec3(0.74, 0.74, 0.9)', lit: 'vec3(1.04, 1.02, 0.98)', rim: 'vec3(0.85, 0.95, 1.0)' };
+function softMat(o) {   // วัสดุเดียวทั้งฉาก: ไล่เงานุ่ม + ประกายเงา + ขอบเรือง (ไม่ใช้ไฟในฉาก เบาเครื่อง)
+    const { emissive = 0, emissiveIntensity = 1, roughness, metalness = 0, ...rest } = o, m = new THREE.MeshBasicMaterial(rest), E = new THREE.Color(emissive).multiplyScalar(emissiveIntensity * 0.45), gloss = metalness > 0 ? 0.42 : 0.13;
+    m.onBeforeCompile = sh => {
+        sh.uniforms.uE = { value: E }; sh.uniforms.uG = { value: gloss };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP;').replace('#include <project_vertex>', `#include <project_vertex>
+            mat4 mm = modelMatrix;
+            #ifdef USE_INSTANCING
+                mm = mm * instanceMatrix;
+            #endif
+            vec3 s2 = vec3(dot(mm[0].xyz, mm[0].xyz), dot(mm[1].xyz, mm[1].xyz), dot(mm[2].xyz, mm[2].xyz)); vWN = mat3(mm) * (normal / max(s2, vec3(1e-6))); vWP = (mm * vec4(position, 1.0)).xyz;`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP; uniform vec3 uE; uniform float uG;').replace('#include <opaque_fragment>', `
+            vec3 n = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(cameraPosition - vWP), k = normalize(vec3(-0.42, 0.78, 0.55));
+            float flatTop = smoothstep(0.985, 0.999, n.y);
+            outgoingLight = outgoingLight * mix(${MOOD.sh}, ${MOOD.lit}, smoothstep(0.18, 0.78, dot(n, k) * 0.5 + 0.5))
+                + (1.0 - flatTop) * (pow(max(dot(n, normalize(k + v)), 0.0), 26.0) * uG * vec3(1.0, 0.98, 0.94) + pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ${MOOD.rim} * (0.35 + outgoingLight)) + uE;
+            #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'soft'; return m;
+}
+const toon = c => softMat({ color: c });
+const std = (c, o = {}) => softMat(Object.assign({ color: c }, o));
+// รูปทรงขอบมน (ชิ้นเล็กมากใช้แบบธรรมดา)
+function softBox(w, h, d) { const m = Math.min(w, h, d), r = Math.min(m * 0.42, 0.7); return m < 0.055 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, m < 0.13 ? 1 : 2, Math.min(r, Math.max(w, h, d) > 20 ? 0.6 : 0.24 + m * 0.06)); }
+function softCyl(rt = 1, rb = 1, h = 1, seg = 16, hs, open, ts, tl) {
+    if (open || tl !== undefined || Math.min(rt, rb) < 0.045) return new THREE.CylinderGeometry(rt, rb, h, Math.max(seg, 8), hs, open, ts, tl);
+    const b = Math.min(rt * 0.45, rb * 0.45, h * 0.3, 0.14), P = [[0, -h / 2]]; for (let i = 0; i <= 4; i++) { const a = -Math.PI / 2 + i / 4 * Math.PI / 2; P.push([rb - b + Math.cos(a) * b, -h / 2 + b + Math.sin(a) * b]); }
+    for (let i = 0; i <= 4; i++) { const a = i / 4 * Math.PI / 2; P.push([rt - b + Math.cos(a) * b, h / 2 - b + Math.sin(a) * b]); } P.push([0, h / 2]);
+    return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), Math.max(Math.round(seg * 1.4), rb > 0.3 ? 26 : 14));
+}
+function softCone(r = 1, h = 1, seg = 16, hs, open) {   // ทรงเยลลี่: ปลายมน ท้องป่อง ชายโค้ง · seg 4 = หลังคาสี่เหลี่ยมมุมมน
+    if (r < 0.12) return new THREE.ConeGeometry(r, h, Math.max(seg, 8), hs, open);
+    const sq = seg === 4, b = Math.min(r * 0.16, h * 0.3), P = [[0, -h / 2]]; for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 0.55; P.push([r - b + Math.cos(a) * b, -h / 2 + b + Math.sin(a) * b]); }
+    const y0 = -h / 2 + b * 1.2; for (let i = 1; i <= 10; i++) { const t = 1 - i / 10; P.push([r * Math.pow(t, 0.72), h / 2 - (h / 2 - y0) * t]); } P[P.length - 1][0] = 0;
+    const g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), sq ? 40 : Math.max(seg, r > 1 ? 32 : 18));
+    if (sq) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), l = Math.hypot(x, z); if (l < 1e-4) continue; const c = (x + z) / l * 0.7071, d = (x - z) / l * 0.7071, f = 0.841 / Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(d), 4), 0.25); p.setX(i, x * f); p.setZ(i, z * f); } g.computeVertexNormals(); }
+    return g;
+}
+function puff(r = 1, detail = 0) {   // พุ่มไม้/เมฆฟูๆ · detail 0 = ก้อนหินมน
+    const g = new THREE.SphereGeometry(r, r < 0.12 ? 10 : 26, r < 0.12 ? 7 : 18); if (r < 0.12) return g; const p = g.attributes.position, v = new THREE.Vector3(), k = detail ? 0.055 : 0.07;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).divideScalar(r); const f = 1 + k * (detail ? Math.sin(v.x * 5.2 + 1) * Math.sin(v.y * 5.6 + 2) * Math.sin(v.z * 5.2 + 0.5) * 2.2 : Math.sin(v.x * 2.1 + 1) + Math.cos(v.z * 2.6)); p.setXYZ(i, v.x * r * f, v.y * r * f, v.z * r * f); }
+    g.computeVertexNormals(); return g;
+}
+const PUFFG = puff(1, 1);
+function starGeo(r) {   // ดาวห้าแฉกอวบมน
+    const sh = new THREE.Shape(), n = 10; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r * 0.52 : r * 0.92, x = Math.cos(a) * q, y = Math.sin(a) * q; if (!i) sh.moveTo(x, y); else sh.lineTo(x, y); }
+    const g = new THREE.ExtrudeGeometry(sh, { depth: r * 0.18, bevelEnabled: true, bevelThickness: r * 0.22, bevelSize: r * 0.2, bevelSegments: 5 }); g.translate(0, 0, -r * 0.09); return g;
+}
+function meadow(n, at, y) {   // ดอกไม้จิ๋วกระจายบนหญ้า
+    const pg = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 9, 6), softMat({ color: 0xffffff }), n * 4), d = new THREE.Object3D(), c = new THREE.Color(), pal = [0xffffff, 0xffb7d2, 0xffe08a, 0xc9b6ff];
+    for (let i = 0; i < n; i++) { const [x, z] = at(), s = 0.7 + Math.random() * 0.7, col = pal[i % 4]; for (let k = 0; k < 4; k++) { const a = k / 3 * Math.PI * 2; d.position.set(x + (k < 3 ? Math.cos(a) * 0.09 * s : 0), y + (k < 3 ? 0.05 : 0.09) * s, z + (k < 3 ? Math.sin(a) * 0.09 * s : 0)); d.scale.set(s, s * 0.7, s); if (k === 3) d.scale.multiplyScalar(0.62); d.updateMatrix(); pg.setMatrixAt(i * 4 + k, d.matrix); pg.setColorAt(i * 4 + k, c.setHex(k === 3 ? 0xffc93c : col)); } }
+    scene.add(pg);
+}
+function cloud(x, y, z, s, col = 0xffffff, sp = 0.25) {   // ก้อนเมฆฟู ลอยช้าๆ
+    const g = new THREE.Group(), m = softMat({ color: col, fog: false });
+    [[0, 0, 0, 1.5], [1.5, -0.2, 0.2, 1.1], [-1.5, -0.25, 0.1, 1.15], [0.7, 0.75, -0.1, 1.05], [-0.7, 0.6, 0.1, 0.95], [2.5, -0.5, 0, 0.7], [-2.5, -0.5, 0.1, 0.72]].forEach(([a, b, c, r]) => { const q = new THREE.Mesh(PUFFG, m); q.position.set(a, b, c); q.scale.set(r, r * 0.82, r); g.add(q); });
+    g.scale.setScalar(s); g.position.set(x, y, z); scene.add(g); WORLD.update.push(t => { g.position.x = x + Math.sin(t * 0.05 * sp * 4 + z) * 3 * s; g.position.y = y + Math.sin(t * 0.5 + x) * 0.18 * s; }); return g;
+}
 
 function skyDome(top, mid, bottom) {
     const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d');
@@ -400,19 +459,23 @@ const WORLD = { ground: null, bounds: null, update: [] };
 let water = null;
 
 function buildLoy() {
-    scene.fog = new THREE.Fog(0x0b1530, 30, 120);
-    skyDome('#050a1f', '#14204a', '#2a2350'); stars(700);
+    scene.fog = new THREE.Fog(0x6f63b8, 40, 150);
+    skyDome('#2a2a6e', '#6656b4', '#f7a8c4'); stars(420);
+    [[-34, 30, -95, 4.2], [30, 36, -100, 5], [62, 24, -90, 3.6], [-70, 22, -80, 3.8], [4, 25, -104, 2.8]].forEach(([x, y, z, k]) => cloud(x, y, z, k, 0xb9a5e6));
     scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x3a2e48, 1.25));
     const moonL = new THREE.DirectionalLight(0xcdd8ff, 0.9); moonL.position.set(-20, 30, -30); scene.add(moonL);
     const fill = new THREE.DirectionalLight(0xffd9a8, 1.1); fill.position.set(4, 9, 22); scene.add(fill);   // แสงไฟอุ่นจากฝั่ง ให้ตัวละครสว่างน่ารัก
     // พระจันทร์เต็มดวง (อยู่ในมุมกล้องเริ่มต้น)
     const moon = new THREE.Mesh(new THREE.SphereGeometry(4.2, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff6d5, fog: false }));
     moon.position.set(-14, 16, -100); scene.add(moon);
-    const mg = glowSprite(30, glowTex('rgba(255,245,210,0.9)', 'rgba(255,240,200,0)')); mg.position.copy(moon.position); mg.material.fog = false; scene.add(mg);
+    const mg = glowSprite(24, glowTex('rgba(255,235,190,0.6)', 'rgba(255,240,200,0)')); mg.position.copy(moon.position); mg.material.fog = false; scene.add(mg);
+    { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.strokeStyle = '#a9774f'; g.lineWidth = 9; g.lineCap = 'round';   // พระจันทร์หน้ายิ้มหลับตา
+        [-1, 1].forEach(q => { g.beginPath(); g.arc(128 + q * 46, 112, 20, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); g.fillStyle = 'rgba(255,140,150,.55)'; g.beginPath(); g.ellipse(128 + q * 76, 146, 20, 12, 0, 0, 7); g.fill(); }); g.beginPath(); g.arc(128, 140, 13, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const f = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); f.position.z = 4.25; moon.add(f); }
     WORLD.moon = moon; WORLD.moonGlow = mg;
     // แม่น้ำ (z < 1.5) — คลื่นด้วยการขยับจุด
     const wg = new THREE.PlaneGeometry(200, 120, 80, 40); wg.rotateX(-Math.PI / 2); wg.translate(0, 0, -58.5);
-    water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x3a6fc4, emissive: 0x102a5c, roughness: 0.35, metalness: 0.1, flatShading: true }));
+    water = new THREE.Mesh(wg, softMat({ color: 0x6f8fee, emissive: 0x1a1f66, roughness: 0.35, metalness: 0.1 }));
     scene.add(water); const base = wg.attributes.position.array.slice();
     WORLD.update.push(t => { const a = wg.attributes.position.array; for (let i = 0; i < a.length; i += 3) a[i + 1] = Math.sin(base[i] * 0.35 + t * 1.1) * 0.06 + Math.cos(base[i + 2] * 0.5 + t * 0.8) * 0.06; wg.attributes.position.needsUpdate = true; });
     // แสงจันทร์บนน้ำ
@@ -430,15 +493,15 @@ function buildLoy() {
         mv.set(-0.42, 0.74, 0.5).unproject(camera); cam0.copy(camera.position); mv.sub(cam0).normalize();
         if (mv.y < 0.06) mv.y = 0.06;   // ไม่ให้ต่ำกว่าขอบฟ้า
         mt.copy(cam0).addScaledVector(mv.normalize(), 115);
-        moon.position.lerp(mt, moon.userData.init ? 0.12 : 1); moon.userData.init = 1; mg.position.copy(moon.position);
+        moon.position.lerp(mt, moon.userData.init ? 0.12 : 1); moon.userData.init = 1; moon.lookAt(cam0); mg.position.copy(moon.position);
         const dx = moon.position.x - cam0.x, dz = moon.position.z - cam0.z, dl = Math.hypot(dx, dz) || 1;
         path.position.set(cam0.x + dx / dl * 52, 0.22, Math.min(-8, cam0.z + dz / dl * 52)); path.rotation.z = Math.atan2(-dx / dl, -dz / dl);
     });
     // ขอบฟ้า: แนวเนินเขา/ต้นไม้ฝั่งไกล + พระเจดีย์ลิบๆ + แถบแสงเรืองที่ขอบฟ้า
-    const hillM = new THREE.MeshBasicMaterial({ color: 0x121838, fog: false }), far = -108;
+    const hillM = new THREE.MeshBasicMaterial({ color: 0x5a4fa3, fog: false }), far = -108;
     for (let i = 0; i < 26; i++) { const r = THREE.MathUtils.randFloat(6, 13), hl = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hillM); hl.scale.y = THREE.MathUtils.randFloat(0.22, 0.42); hl.position.set(-110 + i * 9 + THREE.MathUtils.randFloat(-3, 3), 0, far + THREE.MathUtils.randFloat(-4, 4)); scene.add(hl); }
-    for (let i = 0; i < 40; i++) { const tr = new THREE.Mesh(new THREE.ConeGeometry(THREE.MathUtils.randFloat(0.9, 1.6), THREE.MathUtils.randFloat(3, 5.5), 6), hillM); tr.position.set(THREE.MathUtils.randFloat(-100, 100), 1.8, far + 6 + THREE.MathUtils.randFloat(-2, 2)); scene.add(tr); }
-    const farChedi = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [2.6, 0], [2.6, 1.2], [2.0, 1.4], [2.3, 3.2], [1.6, 5], [0.7, 6], [0.45, 7.5], [0.12, 10], [0, 11]].map(([x, y]) => new THREE.Vector2(x, y)), 20), new THREE.MeshBasicMaterial({ color: 0x1b1f45, fog: false }));
+    for (let i = 0; i < 40; i++) { const tr = new THREE.Mesh(softCone(THREE.MathUtils.randFloat(0.9, 1.6), THREE.MathUtils.randFloat(3, 5.5), 6), hillM); tr.position.set(THREE.MathUtils.randFloat(-100, 100), 1.8, far + 6 + THREE.MathUtils.randFloat(-2, 2)); scene.add(tr); }
+    const farChedi = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [2.6, 0], [2.6, 1.2], [2.0, 1.4], [2.3, 3.2], [1.6, 5], [0.7, 6], [0.45, 7.5], [0.12, 10], [0, 11]].map(([x, y]) => new THREE.Vector2(x, y)), 20), new THREE.MeshBasicMaterial({ color: 0x7363b8, fog: false }));
     farChedi.position.set(22, 2.5, far - 2); scene.add(farChedi);
     [[22, 13.6], [17, 4], [27, 4], [-30, 3], [-45, 3.5], [48, 3]].forEach(([x, y]) => { const l = glowSprite(1.2, glowTex('rgba(255,200,110,1)', 'rgba(255,150,60,0)')); l.material.fog = false; l.position.set(x, y, far + 1); scene.add(l); });
     const hcv = document.createElement('canvas'); hcv.width = 4; hcv.height = 64; const hg = hcv.getContext('2d'), hgr = hg.createLinearGradient(0, 0, 0, 64);
@@ -452,16 +515,17 @@ function buildLoy() {
         const sp = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xfff1c9, size: 0.11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(sp); spk.push(sp); }
     WORLD.update.push(t => spk.forEach((sp, k) => sp.material.opacity = 0.25 + 0.6 * Math.max(0, Math.sin(t * 2.2 + k * 2.1))));
     // ฝั่งแม่น้ำ (หญ้า + ท่าน้ำไม้)
-    const bank = new THREE.Mesh(new THREE.BoxGeometry(60, 1, 14), toon(0x3f8a4a)); bank.position.set(0, -0.32, 8.5); scene.add(bank);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(60, 0.5, 0.6), toon(0x8a6a4a)); edge.position.set(0, -0.05, 1.7); scene.add(edge);
-    for (let x = -12; x <= 12; x += 1.1) { const plank = new THREE.Mesh(new THREE.BoxGeometry(1, 0.12, 2.2), toon(x % 2 ? 0xa47b55 : 0x936c48)); plank.position.set(x, 0.12, 2.6); scene.add(plank); }
+    const bank = new THREE.Mesh(softBox(60, 1, 14), toon(0x7fd08c)); bank.position.set(0, -0.32, 8.5); scene.add(bank);
+    const edge = new THREE.Mesh(softBox(60, 0.5, 0.6), toon(0xc48f64)); edge.position.set(0, -0.05, 1.7); scene.add(edge);
+    for (let x = -12; x <= 12; x += 1.1) { const plank = new THREE.Mesh(softBox(1, 0.12, 2.2), toon(Math.round(x / 1.1) % 2 ? 0xe2ad7c : 0xd49a68)); plank.position.set(x, 0.17, 2.6); scene.add(plank); }
     WORLD.ground = bank; WORLD.bounds = { x0: -11, x1: 11, z0: 2.2, z1: 9 }; WORLD.spawn = () => [THREE.MathUtils.randFloat(-7, 7), THREE.MathUtils.randFloat(3.5, 7.5)];
     // ต้นไม้ + โคมไฟริมน้ำ
-    for (let i = 0; i < 14; i++) { const x = (i % 2 ? -1 : 1) * THREE.MathUtils.randFloat(13, 26), z = THREE.MathUtils.randFloat(3, 14); tree(x, z, 0x1f4d2b); }
+    for (let i = 0; i < 14; i++) { const x = (i % 2 ? -1 : 1) * THREE.MathUtils.randFloat(13, 26), z = THREE.MathUtils.randFloat(3, 14); tree(x, z, [0x62c48c, 0x4fb3a0, 0x86d68a][i % 3]); }
     for (let x = -12; x <= 12; x += 4) lamp(x, 1.9);
+    meadow(150, () => [THREE.MathUtils.randFloat(-26, 26), THREE.MathUtils.randFloat(4.2, 15)], 0.18);
     // สายไฟประดับ
     const bulbs = []; for (let x = -14; x <= 14; x += 0.7) { const y = 4.2 - Math.cos((x % 4) / 4 * Math.PI * 2) * 0.3; const b = glowSprite(0.45, glowTex(['rgba(255,214,120,1)', 'rgba(255,140,190,1)', 'rgba(140,220,255,1)'][Math.abs(Math.round(x / 0.7)) % 3], 'rgba(0,0,0,0)')); b.position.set(x, y, 0.6); scene.add(b); bulbs.push(b); }
-    [-14.5, 14.5].forEach(x => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.4, 6), toon(0x3b2a1e)); pole.position.set(x, 2.2, 0.6); scene.add(pole); });   // เสาสายไฟริมท่าน้ำ (อยู่หลังตัวละคร)
+    [-14.5, 14.5].forEach(x => { const pole = new THREE.Mesh(softCyl(0.07, 0.09, 4.4, 6), toon(0x9a6a48)); pole.position.set(x, 2.2, 0.6); scene.add(pole); });   // เสาสายไฟริมท่าน้ำ (อยู่หลังตัวละคร)
     WORLD.update.push(t => bulbs.forEach((b, i) => b.material.opacity = 0.65 + Math.sin(t * 2 + i) * 0.35));
     // โคมลอยขึ้นฟ้า
     const lanterns = []; for (let i = 0; i < 26; i++) { const l = glowSprite(THREE.MathUtils.randFloat(0.7, 1.4), glowTex('rgba(255,190,90,1)', 'rgba(255,120,40,0)')); l.userData = { x: THREE.MathUtils.randFloat(-50, 50), z: THREE.MathUtils.randFloat(-90, -20), y0: Math.random() * 60, sp: THREE.MathUtils.randFloat(0.5, 1.1) }; scene.add(l); lanterns.push(l); }
@@ -472,24 +536,24 @@ function buildLoy() {
     boats();
 }
 function boats() {
-    const wood = toon(0x7a4a2a), woodD = toon(0x5a341c), straw = toon(0xe8c77a);
+    const wood = toon(0xd08a58), woodD = toon(0xa86a42), straw = toon(0xf6d88c);
     const mk = (i) => {
         const g = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 0.78), wood); hull.position.y = 0.12; g.add(hull);
-        [-1, 1].forEach(s => { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.39, 0.9, 4, 1), wood); tip.rotation.z = -s * Math.PI / 2; tip.rotation.x = Math.PI / 4; tip.scale.set(1, 1, 0.82); tip.position.set(s * 1.72, 0.17, 0); g.add(tip);
-            const up = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.5, 6), woodD); up.position.set(s * 2.05, 0.38, 0); up.rotation.z = s * 0.5; g.add(up); });
-        const rim = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.82), woodD); rim.position.y = 0.3; g.add(rim);
+        const hull = new THREE.Mesh(softBox(2.6, 0.32, 0.78), wood); hull.position.y = 0.12; g.add(hull);
+        [-1, 1].forEach(s => { const tip = new THREE.Mesh(softCone(0.39, 0.9, 4, 1), wood); tip.rotation.z = -s * Math.PI / 2; tip.rotation.x = Math.PI / 4; tip.scale.set(1, 1, 0.82); tip.position.set(s * 1.72, 0.17, 0); g.add(tip);
+            const up = new THREE.Mesh(softCyl(0.05, 0.07, 0.5, 6), woodD); up.position.set(s * 2.05, 0.38, 0); up.rotation.z = s * 0.5; g.add(up); });
+        const rim = new THREE.Mesh(softBox(2.6, 0.06, 0.82), woodD); rim.position.y = 0.3; g.add(rim);
         // คนพาย (ตัวจิบิ + หมวกงอบ)
         const ch = makeChar({ name: '', sex: i % 2 ? 'f' : 'm', color: COLORS[(i * 3 + 1) % COLORS.length], lk: (i % 2 ? 'uni.bob' : 'uni.crop') + '.0.0.1' }); ch.userData.tag.visible = false;
         ch.scale.setScalar(0.72); ch.position.set(0.35, 0.05, 0); ch.rotation.y = Math.PI / 2; g.add(ch);
         ch.userData.legs.forEach(l => l.rotation.x = -1.35);
-        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.32, 18), straw); hat.position.y = 2.03; ch.userData.body.add(hat);
-        const paddle = new THREE.Group(); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), woodD); shaft.position.y = -0.4; paddle.add(shaft);
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.45, 0.04), woodD); blade.position.y = -1.2; paddle.add(blade);
+        const hat = new THREE.Mesh(softCone(0.75, 0.32, 18), straw); hat.position.y = 2.03; ch.userData.body.add(hat);
+        const paddle = new THREE.Group(); const shaft = new THREE.Mesh(softCyl(0.03, 0.03, 1.6, 6), woodD); shaft.position.y = -0.4; paddle.add(shaft);
+        const blade = new THREE.Mesh(softBox(0.22, 0.45, 0.04), woodD); blade.position.y = -1.2; paddle.add(blade);
         paddle.position.set(0.35, 0.95, 0.42); g.add(paddle);
         const lan = glowSprite(1.3, glowTex('rgba(255,200,110,1)', 'rgba(255,140,50,0)')); lan.position.set(-1.6, 0.75, 0); g.add(lan);
-        const lp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.16), std(0xffe2a0, { emissive: 0xffb347, emissiveIntensity: 1.2 })); lp.position.copy(lan.position); g.add(lp);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 4), woodD); pole.position.set(-1.6, 0.45, 0); g.add(pole);
+        const lp = new THREE.Mesh(softBox(0.16, 0.2, 0.16), std(0xffe2a0, { emissive: 0xffb347, emissiveIntensity: 1.2 })); lp.position.copy(lan.position); g.add(lp);
+        const pole = new THREE.Mesh(softCyl(0.02, 0.02, 0.5, 4), woodD); pole.position.set(-1.6, 0.45, 0); g.add(pole);
         scene.add(g);
         return { g, ch, paddle, z: [-5.5, -13, -22][i], sp: [1.1, 0.8, 0.65][i] * (i % 2 ? -1 : 1), x0: THREE.MathUtils.randFloat(-30, 30), ph: Math.random() * 6 };
     };
@@ -506,51 +570,52 @@ function boats() {
 // ===================== ห้องพูดคุย (ลานกลางสวนตอนบ่าย: น้ำพุ ม้านั่ง ต้นไม้ ลูกโป่ง ป้าย PBD) =====================
 // ===================== ห้องพูดคุย = PBD Garden: สวนบนเกาะลอยฟ้า (แปลงผักดอกไม้ ลานต้นไม้ใหญ่ บ่อน้ำ รังผึ้ง) บนพื้นกระดาษขาว =====================
 function buildLounge() {
-    scene.background = new THREE.Color(0xffffff); scene.fog = new THREE.Fog(0xffffff, 70, 150);
+    skyDome('#7cc8ff', '#c4e9ff', '#fff1f6'); scene.fog = new THREE.Fog(0xdcf1ff, 90, 220);
+    [[-40, 10, -46, 3.2], [36, 14, -58, 4], [6, 20, -78, 4.4], [-66, 3, -14, 3.8], [62, 2, -10, 3.6], [-34, -9, 30, 3.6], [36, -10, 32, 3.8], [-12, -12, 42, 3], [-34, -10, -40, 4], [34, -11, -38, 4.2], [0, -13, -46, 4]].forEach(([x, y, z, k]) => cloud(x, y, z, k));   // เกาะลอยอยู่เหนือก้อนเมฆ
     scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c7a2, 1.45));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.05); sun.position.set(-12, 24, 14); scene.add(sun);
     const R = THREE.MathUtils.randFloat, dummy = new THREE.Object3D();
     const flat = (geo, mat, x, z, y = 0.01, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.rotation.z = ry; m.position.set(x, y, z); scene.add(m); return m; };
     // เกาะ: แผ่นหญ้าหนา ขอบสีเทาอมฟ้า
-    const lawn = toon(0xb3d78f), side = toon(0xd3d9e0);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(56, 3, 52), [side, side, lawn, side, side, side]); slab.position.set(0, -1.5, -3); scene.add(slab);
-    for (let i = 0; i < 14; i++) flat(new THREE.CircleGeometry(R(2, 5), 20), toon(i % 2 ? 0xa9cf84 : 0xbcdd9a), R(-20, 20), R(-21, 16), 0.004);
+    const lawn = toon(0xa9e08c), side = toon(0xd9a878);
+    const slab = new THREE.Mesh(softBox(56, 3, 52), [side, side, lawn, side, side, side]); slab.position.set(0, -1.5, -3); scene.add(slab);
+    for (let i = 0; i < 14; i++) flat(new THREE.CircleGeometry(R(2, 5), 20), toon(i % 2 ? 0x9cd880 : 0xb8e99c), R(-20, 20), R(-21, 16), 0.004);
     // ทางเดินทราย
-    const sand = toon(0xf1e1b4), strip = (x, z, w, d) => flat(new THREE.PlaneGeometry(w, d), sand, x, z, 0.012);
+    const sand = toon(0xffe6b8), strip = (x, z, w, d) => flat(new THREE.PlaneGeometry(w, d), sand, x, z, 0.012);
     strip(0, 12.3, 2.4, 18.4); strip(-17.5, 0, 21, 2.2); strip(17.5, 0, 21, 2.2); strip(0, -18.3, 2.4, 19.6);   // ทางเข้า 4 ทิศ ถึงขอบเกาะ
     strip(0, -23.3, 47.2, 1.4); strip(0, 17.7, 47.2, 1.4); strip(-22.9, -2.8, 1.4, 41.4); strip(22.9, -2.8, 1.4, 41.4);   // ทางเดินวงรอบ หน้าแปลงดอกไม้
     // ลานกลาง: พื้นหินขาว + ต้นไม้ใหญ่ + ม้านั่งวงกลม + โคมม่วง
-    flat(new THREE.CircleGeometry(8.2, 48), sand, 0, 0, 0.014); flat(new THREE.CircleGeometry(7, 48), toon(0xe8e6e1), 0, 0, 0.018);
-    const wood = toon(0xc08a4f), woodD = toon(0x8a5a2e), bark = toon(0x7a5232), iron = toon(0x3d3a36);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 5.2, 10), bark); trunk.position.y = 2.6; scene.add(trunk);   // ลำต้นสูง พุ่มอยู่สูง ไม่บังตัวละครด้านหลัง
-    [[0, 4.6, 0, 2.2, 0x6fae4f], [1.5, 4.1, 0.4, 1.5, 0x5f9e45], [-1.4, 4.2, -0.3, 1.6, 0x7cbc5c], [0.2, 5.6, 0, 1.5, 0x86c665], [0, 4.2, 1.5, 1.4, 0x6aa84c], [0, 4.3, -1.5, 1.4, 0x76b456]].forEach(([x, y, z, r, c]) => { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.8, 1), new THREE.MeshToonMaterial({ color: c, flatShading: true })); s.position.set(x * 0.85, y + 2.2, z * 0.85); scene.add(s); });
+    flat(new THREE.CircleGeometry(8.2, 48), sand, 0, 0, 0.014); flat(new THREE.CircleGeometry(7, 48), toon(0xfff3e4), 0, 0, 0.018);
+    const wood = toon(0xe8a869), woodD = toon(0xb97a48), bark = toon(0xa9714a), iron = toon(0x8a6250);
+    const trunk = new THREE.Mesh(softCyl(0.28, 0.5, 5.2, 10), bark); trunk.position.y = 2.6; scene.add(trunk);   // ลำต้นสูง พุ่มอยู่สูง ไม่บังตัวละครด้านหลัง
+    [[0, 4.6, 0, 2.2, 0x7fd069], [1.5, 4.1, 0.4, 1.5, 0x6cc25c], [-1.4, 4.2, -0.3, 1.6, 0x93dc78], [0.2, 5.6, 0, 1.5, 0xa6e68a], [0, 4.2, 1.5, 1.4, 0x76ca62], [0, 4.3, -1.5, 1.4, 0x88d570]].forEach(([x, y, z, r, c]) => { const s = new THREE.Mesh(puff(r * 0.8, 1), softMat({ color: c })); s.position.set(x * 0.85, y + 2.2, z * 0.85); scene.add(s); });
     WORLD.seats = []; WORLD.seatHits = [];   // ที่นั่ง: แตะม้านั่ง = เดินไปนั่ง
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.45), wood); s.position.set(Math.cos(a) * 1.35, 0.45, Math.sin(a) * 1.35); s.rotation.y = -a + Math.PI / 2; scene.add(s);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(softBox(1.15, 0.12, 0.45), wood); s.position.set(Math.cos(a) * 1.35, 0.45, Math.sin(a) * 1.35); s.rotation.y = -a + Math.PI / 2; scene.add(s);
         s.userData.bench = 'r' + i; WORLD.seatHits.push(s); WORLD.seats.push({ b: 'r' + i, x: +(Math.cos(a) * 1.45).toFixed(2), z: +(Math.sin(a) * 1.45).toFixed(2), ry: Math.atan2(Math.cos(a), Math.sin(a)) });
-        const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.3), woodD); l.position.set(Math.cos(a) * 1.35, 0.2, Math.sin(a) * 1.35); l.rotation.y = s.rotation.y; scene.add(l); }
-    const lantern = new THREE.MeshToonMaterial({ color: 0x7b5cd6, emissive: 0x2a1a66 }), lant = [];
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 2.1 : 2.8, g = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 3), iron); st.position.y = 0.35; g.add(st);
+        const l = new THREE.Mesh(softBox(0.9, 0.4, 0.3), woodD); l.position.set(Math.cos(a) * 1.35, 0.2, Math.sin(a) * 1.35); l.rotation.y = s.rotation.y; scene.add(l); }
+    const lantern = softMat({ color: 0x7b5cd6, emissive: 0x5a3ac0 }), lant = [];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 2.1 : 2.8, g = new THREE.Group(), st = new THREE.Mesh(softCyl(0.01, 0.01, 0.7, 3), iron); st.position.y = 0.35; g.add(st);
         const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lantern); b.scale.y = 1.25; g.add(b); g.position.set(Math.cos(a) * r, 5.1 + (i % 3) * 0.12, Math.sin(a) * r); g.userData.ph = i; scene.add(g); lant.push(g); }
     WORLD.update.push(t => lant.forEach(g => g.rotation.z = Math.sin(t * 1.3 + g.userData.ph) * 0.08));
     // ม้านั่งริมลาน (เว้นทางเดิน 4 ทิศ) หันเข้าหาต้นไม้
     const benchAt = (x, z, lx, lz, id) => { const g = new THREE.Group();
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.55), wood); seat.position.y = 0.45; g.add(seat);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.09), wood); back.position.set(0, 0.78, -0.25); g.add(back);
-        [-0.8, 0.8].forEach(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.45, 0.5), iron); l.position.set(x, 0.22, 0); g.add(l); });
+        const seat = new THREE.Mesh(softBox(1.9, 0.1, 0.55), wood); seat.position.y = 0.45; g.add(seat);
+        const back = new THREE.Mesh(softBox(1.9, 0.5, 0.09), wood); back.position.set(0, 0.78, -0.25); g.add(back);
+        [-0.8, 0.8].forEach(x => { const l = new THREE.Mesh(softBox(0.09, 0.45, 0.5), iron); l.position.set(x, 0.22, 0); g.add(l); });
         g.position.set(x, 0, z); g.lookAt(lx, 0, lz); scene.add(g); g.updateMatrixWorld(true);
         [seat, back].forEach(m => { m.userData.bench = id; WORLD.seatHits.push(m); });
         [-0.64, 0.64].forEach(ox => { const v = new THREE.Vector3(ox, 0, 0.04).applyMatrix4(g.matrixWorld); WORLD.seats.push({ b: id, x: +v.x.toFixed(2), z: +v.z.toFixed(2), ry: Math.atan2(lx - x, lz - z) }); }); };
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; benchAt(Math.cos(a) * 5.6, Math.sin(a) * 5.6, 0, 0, 'b' + i); }
     [[-9, -17], [9, -17], [16, -12]].forEach(([x, z], i) => benchAt(x, z, x * 1.6, z * 1.6, 'g' + i));   // ม้านั่งชมแปลงดอกไม้ (หันออกหาแปลงรอบนอก)
-    const mail = new THREE.Group(), mb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 14), toon(0xd8332a)); mb.position.y = 0.45; mail.add(mb);
+    const mail = new THREE.Group(), mb = new THREE.Mesh(softCyl(0.28, 0.28, 0.9, 14), toon(0xd8332a)); mb.position.y = 0.45; mail.add(mb);
     const mt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xd8332a)); mt.position.y = 0.9; mail.add(mt); mail.position.set(-3.1, 0, 4.9); scene.add(mail);
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
+    const pot = new THREE.Mesh(softCyl(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
     // แปลงปลูก: ขอบไม้ ดินเข้ม ต้นไม้ดอกหลากสี (ทุกต้นวาดรวมเป็นชุดเดียว เบาเครื่อง)
-    const soil = toon(0x5c3b27), stems = [], balls = [], discs = [], PAL = [0xe8453c, 0xf28c28, 0xf7c531, 0xf06aa8, 0x8a5cd6, 0x4b8be8, 0xffffff, 0xff7a59, 0xd63f8c];
+    const soil = toon(0x96664a), stems = [], balls = [], discs = [], PAL = [0xe8453c, 0xf28c28, 0xf7c531, 0xf06aa8, 0x8a5cd6, 0x4b8be8, 0xffffff, 0xff7a59, 0xd63f8c];
     const bed = (cx, cz, w, d, id, ry = 0) => {
         const bg = new THREE.Group(); bg.position.set(cx, 0, cz); bg.rotation.y = ry; scene.add(bg);
-        [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.42, bd), wood); b.position.set(x, 0.21, z); bg.add(b); });
-        const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.36, d), soil); s.position.set(0, 0.18, 0); bg.add(s); bg.updateMatrixWorld(true);
+        [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(softBox(bw, 0.42, bd), wood); b.position.set(x, 0.21, z); bg.add(b); });
+        const s = new THREE.Mesh(softBox(w, 0.36, d), soil); s.position.set(0, 0.18, 0); bg.add(s); bg.updateMatrixWorld(true);
         if (id) { s.userData.plot = id; WORLD.plots.push(makePlot(id, cx, cz, ry, w, d, s)); return; }   // แปลงจับจองได้: ดอกไม้มาจากข้อมูลจริง
         for (let i = 0; i < 15; i++) {
             const x = cx + R(-w / 2 + 0.35, w / 2 - 0.35), z = cz + R(-d / 2 + 0.35, d / 2 - 0.35), k = Math.random();
@@ -567,51 +632,51 @@ function buildLounge() {
     RX.forEach(x => PL.push([x, -26, 0])); RZ.forEach(z => PL.push([25.5, z, -Math.PI / 2])); RX.slice().reverse().forEach(x => PL.push([x, 20, Math.PI])); RZ.slice().reverse().forEach(z => PL.push([-25.5, z, Math.PI / 2]));
     PL.forEach(([x, z, ry], i) => bed(x, z, 4.2, 3.1, 'P' + String(i + 1).padStart(2, '0'), ry));
     bed(-18.5, 5.5, 3.4, 4); bed(-18.5, -6.5, 3.4, 4);
-    const stemM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), toon(0x3f8a34), stems.length);
+    const stemM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), toon(0x5cb85a), stems.length);
     stems.forEach(([x, h, z], i) => { dummy.position.set(x, 0.36 + h / 2, z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); stemM.setMatrixAt(i, dummy.matrix); }); scene.add(stemM);
-    const ballM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshToonMaterial({ color: 0xffffff }), balls.length), col = new THREE.Color();
+    const ballM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), softMat({ color: 0xffffff }), balls.length), col = new THREE.Color();
     balls.forEach(([x, y, z, sx, sy, sz, c], i) => { dummy.position.set(x, y, z); dummy.scale.set(sx, sy, sz); dummy.rotation.set(0, Math.random() * 6, 0); dummy.updateMatrix(); ballM.setMatrixAt(i, dummy.matrix); ballM.setColorAt(i, col.setHex(c)); }); scene.add(ballM);
-    const discM = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14), new THREE.MeshToonMaterial({ color: 0xffffff }), discs.length * 2);
+    const discM = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14), softMat({ color: 0xffffff }), discs.length * 2);
     discs.forEach(([x, y, z, c1, c2], i) => { dummy.rotation.set(0.5, Math.random() * 6, 0); dummy.position.set(x, y, z); dummy.scale.set(0.34, 0.05, 0.34); dummy.updateMatrix(); discM.setMatrixAt(i * 2, dummy.matrix); discM.setColorAt(i * 2, col.setHex(c1));
         dummy.scale.set(0.16, 0.08, 0.16); dummy.updateMatrix(); discM.setMatrixAt(i * 2 + 1, dummy.matrix); discM.setColorAt(i * 2 + 1, col.setHex(c2)); }); scene.add(discM);
     // หญ้าเป็นกระจุก
-    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.4, 4), toon(0x6c9c47), 420); let n = 0;
+    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.4, 4), toon(0x7fce66), 420); let n = 0;
     while (n < 420) { const x = R(-21.6, 21.6), z = R(-22.2, 16.6); if (Math.abs(x) < 8.5 && Math.abs(z) < 8.5) continue; if (Math.abs(x) < 1.6 || Math.abs(z) < 1.4) continue;
         for (let j = 0; j < 3 && n < 420; j++, n++) { dummy.position.set(x + R(-0.15, 0.15), 0.2, z + R(-0.15, 0.15)); dummy.rotation.set(R(-0.3, 0.3), 0, R(-0.3, 0.3)); dummy.scale.set(1, R(0.6, 1.3), 1); dummy.updateMatrix(); tufts.setMatrixAt(n, dummy.matrix); } }
     scene.add(tufts);
     // บ่อน้ำ + หินขอบ + ใบบัว + เป็ด
-    const pondM = new THREE.MeshToonMaterial({ color: 0x8ccdf0 }); [[13, 10.5, 3.2], [15.2, 12.3, 2.3], [11.2, 12.6, 2.1]].forEach(([x, z, r]) => flat(new THREE.CircleGeometry(r, 28), pondM, x, z, 0.02));
+    const pondM = softMat({ color: 0x8fdcff }); [[13, 10.5, 3.2], [15.2, 12.3, 2.3], [11.2, 12.6, 2.1]].forEach(([x, z, r]) => flat(new THREE.CircleGeometry(r, 28), pondM, x, z, 0.02));
     const stoneM = toon(0xe9eaec);
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(R(0.22, 0.34), 8, 6), stoneM); s.scale.y = 0.6; s.position.set(13.4 + Math.cos(a) * 4.1 * (1 + 0.12 * Math.sin(a * 3)), 0.1, 11.4 + Math.sin(a) * 3.3 * (1 + 0.12 * Math.cos(a * 2))); scene.add(s); }
     [[12, 10, 0.5], [14.5, 11.8, 0.42], [12.8, 12.6, 0.38], [15.6, 10.4, 0.45]].forEach(([x, z, r]) => flat(new THREE.CircleGeometry(r, 14, 0.3, Math.PI * 1.85), toon(0x5aa05a), x, z, 0.03));
     const duck = new THREE.Group(), dB = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), toon(0xffffff)); dB.scale.set(1.3, 0.8, 1); duck.add(dB);
     const dH = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), toon(0x2f6b3a)); dH.position.set(0.3, 0.24, 0); duck.add(dH);
-    const dK = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), toon(0xf2a024)); dK.rotation.z = -Math.PI / 2; dK.position.set(0.48, 0.22, 0); duck.add(dK); scene.add(duck);
+    const dK = new THREE.Mesh(softCone(0.05, 0.14, 6), toon(0xf2a024)); dK.rotation.z = -Math.PI / 2; dK.position.set(0.48, 0.22, 0); duck.add(dK); scene.add(duck);
     WORLD.update.push(t => { const a = t * 0.25; duck.position.set(13.3 + Math.cos(a) * 1.4, 0.12, 11.2 + Math.sin(a) * 1.0); duck.rotation.y = -a - Math.PI / 2; });
     // รังผึ้ง + ผึ้ง
-    [[19.5, -3, 2], [20.8, -1.6, 3], [19.2, -0.4, 2]].forEach(([x, z, lv]) => { for (let j = 0; j < lv; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.75), toon(j % 2 ? 0xffffff : 0xf2c43c)); b.position.set(x, 0.2 + j * 0.4, z); scene.add(b); }
-        const lid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.85), toon(0x3d3a36)); lid.position.set(x, lv * 0.4 + 0.05, z); scene.add(lid); });
+    [[19.5, -3, 2], [20.8, -1.6, 3], [19.2, -0.4, 2]].forEach(([x, z, lv]) => { for (let j = 0; j < lv; j++) { const b = new THREE.Mesh(softBox(0.9, 0.4, 0.75), toon(j % 2 ? 0xffffff : 0xf2c43c)); b.position.set(x, 0.2 + j * 0.4, z); scene.add(b); }
+        const lid = new THREE.Mesh(softBox(1.0, 0.1, 0.85), toon(0xc98a5a)); lid.position.set(x, lv * 0.4 + 0.05, z); scene.add(lid); });
     // ต้นไม้หลายแบบรอบเกาะ + หินกลม + พุ่มไม้
-    const roundTree = (x, z, s, c1, c2) => { const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.6, 7), bark); tr.position.y = 0.8; g.add(tr);
-        [[0, 2.1, 0, 1.15, c1], [0.6, 1.85, 0.2, 0.8, c2], [-0.55, 1.9, -0.15, 0.85, c2], [0, 2.75, 0, 0.8, c1]].forEach(([a, b, d, r, c]) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshToonMaterial({ color: c, flatShading: true })); m.position.set(a, b, d); g.add(m); });
+    const roundTree = (x, z, s, c1, c2) => { const g = new THREE.Group(), tr = new THREE.Mesh(softCyl(0.18, 0.26, 1.6, 7), bark); tr.position.y = 0.8; g.add(tr);
+        [[0, 2.1, 0, 1.15, c1], [0.6, 1.85, 0.2, 0.8, c2], [-0.55, 1.9, -0.15, 0.85, c2], [0, 2.75, 0, 0.8, c1]].forEach(([a, b, d, r, c]) => { const m = new THREE.Mesh(puff(r, 1), softMat({ color: c })); m.position.set(a, b, d); g.add(m); });
         g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
-    const pine = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 6), bark); tr.position.y = 0.4; g.add(tr);
-        [[1.3, 1.2, 1.1], [1.0, 1.1, 1.9], [0.7, 1.0, 2.6]].forEach(([r, h, y]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), new THREE.MeshToonMaterial({ color: 0x7dbb57, flatShading: true })); c.position.y = y; g.add(c); });
+    const pine = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(softCyl(0.15, 0.2, 0.8, 6), bark); tr.position.y = 0.4; g.add(tr);
+        [[1.3, 1.2, 1.1], [1.0, 1.1, 1.9], [0.7, 1.0, 2.6]].forEach(([r, h, y]) => { const c = new THREE.Mesh(softCone(r, h, 8), softMat({ color: 0x6fcf97 })); c.position.y = y; g.add(c); });
         g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
-    const poplar = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), bark); tr.position.y = 0.6; g.add(tr);
-        const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshToonMaterial({ color: 0x9ccf73, flatShading: true })); c.scale.set(0.8, 1.9, 0.8); c.position.y = 2.6; g.add(c); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
-    [[-19, -10], [-19.5, 9.5], [-11, 15], [19.5, 7.5], [19.5, -16], [-5, 14.8], [-15, -19.5], [14, -19.5], [4.5, -13]].forEach(([x, z], i) => roundTree(x, z, Math.abs(z) > 14 || Math.abs(x) > 18 ? R(1.1, 1.3) : R(1.4, 1.9), 0x6fae4f, 0x86c665));
+    const poplar = (x, z, s) => { const g = new THREE.Group(), tr = new THREE.Mesh(softCyl(0.14, 0.2, 1.2, 6), bark); tr.position.y = 0.6; g.add(tr);
+        const c = new THREE.Mesh(puff(1, 1), softMat({ color: 0xb4e67e })); c.scale.set(0.8, 1.9, 0.8); c.position.y = 2.6; g.add(c); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); };
+    [[-19, -10], [-19.5, 9.5], [-11, 15], [19.5, 7.5], [19.5, -16], [-5, 14.8], [-15, -19.5], [14, -19.5], [4.5, -13]].forEach(([x, z], i) => roundTree(x, z, Math.abs(z) > 14 || Math.abs(x) > 18 ? R(1.1, 1.3) : R(1.4, 1.9), [0x7fd069, 0x8fdc9a, 0xa4dc6a][i % 3], [0x9fe488, 0xb2eec0, 0xc4ec8e][i % 3]));
     [[-12, -4.5], [5, -20], [-4.5, -19.5]].forEach(([x, z]) => pine(x, z, R(1.2, 1.6)));
     [[17, -8.5], [-12.5, -12.5], [20, 13.5]].forEach(([x, z]) => poplar(x, z, R(1.2, 1.5)));
-    roundTree(7.5, 15.5, 1.5, 0xf4a9c8, 0xf7c0d6);   // ต้นซากุระชมพู
-    [[20.5, -20.5], [-20.5, -15.5], [-11, 12], [11.5, -13], [-20.5, 15.5], [5.5, -9.6], [-5.5, -9.6]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(R(0.5, 0.9), 0), new THREE.MeshToonMaterial({ color: 0xe6e7ea, flatShading: true })); r.scale.y = 0.7; r.position.set(x, 0.25, z); scene.add(r); });
+    roundTree(7.5, 15.5, 1.5, 0xffafd2, 0xffcbe1);   // ต้นซากุระชมพู
+    [[20.5, -20.5], [-20.5, -15.5], [-11, 12], [11.5, -13], [-20.5, 15.5], [5.5, -9.6], [-5.5, -9.6]].forEach(([x, z]) => { const r = new THREE.Mesh(puff(R(0.5, 0.9), 0), softMat({ color: 0xe6e7ea })); r.scale.y = 0.7; r.position.set(x, 0.25, z); scene.add(r); });
     for (let i = 0; i < 16; i++) { const x = R(-21, 21), z = R(-21.5, 16); if ((Math.abs(x) < 9 && Math.abs(z) < 9) || Math.abs(x) < 1.6 || Math.abs(z) < 1.4) continue;
-        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(R(0.4, 0.7), 1), new THREE.MeshToonMaterial({ color: 0x5f9e45, flatShading: true })); b.scale.y = 0.8; b.position.set(x, 0.3, z); scene.add(b); }
+        const b = new THREE.Mesh(puff(R(0.4, 0.7), 1), softMat({ color: 0x86d873 })); b.scale.y = 0.8; b.position.set(x, 0.3, z); scene.add(b); }
     // บ้านหลังเล็ก (มุมซ้ายหน้า)
-    const house = new THREE.Group(), hw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2, 2.6), toon(0xf6f3ea)); hw.position.y = 1; house.add(hw);
+    const house = new THREE.Group(), hw = new THREE.Mesh(softBox(3.2, 2, 2.6), toon(0xfff6ea)); hw.position.y = 1; house.add(hw);
     const sh = new THREE.Shape(); sh.moveTo(-2, 0); sh.lineTo(2, 0); sh.lineTo(0, 1.4); sh.closePath();
-    const rg = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false }); rg.translate(0, 0, -1.5); const roof = new THREE.Mesh(rg, toon(0xd2553a)); roof.position.y = 2; house.add(roof);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.05), toon(0x8a5a2e)); door.position.set(0, 0.6, 1.31); house.add(door);
+    const rg = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.16, bevelSegments: 4 }); rg.translate(0, 0, -1.5); const roof = new THREE.Mesh(rg, toon(0xff8a70)); roof.position.y = 2; house.add(roof);
+    const door = new THREE.Mesh(softBox(0.7, 1.2, 0.05), toon(0xc98a58)); door.position.set(0, 0.6, 1.31); house.add(door);
     house.position.set(-17, 0, 14.5); house.rotation.y = 0.5; scene.add(house);
     // ป้าย PBD Garden (แผ่นกระดาษขาว ตัวหนังสือดำ แบบหน้าเว็บ PBD Garden)
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 220; const g2 = cv.getContext('2d');
@@ -619,8 +684,8 @@ function buildLounge() {
     g2.fillStyle = '#5d5a54'; g2.font = '400 38px Kanit, sans-serif'; g2.fillText('ห้องพูดคุยของพวกเรา 🌷', 38, 168);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Group(), board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.58), new THREE.MeshBasicMaterial({ map: tx })); board.position.set(0, 2.5, 0.07); sign.add(board);
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(4.75, 1.72, 0.1), toon(0xd9623b)); bk.position.y = 2.5; sign.add(bk);
-    [-1.9, 1.9].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), woodD); p.position.set(x, 1.3, -0.08); sign.add(p); });
+    const bk = new THREE.Mesh(softBox(4.75, 1.72, 0.1), toon(0xff8f6b)); bk.position.y = 2.5; sign.add(bk);
+    [-1.9, 1.9].forEach(x => { const p = new THREE.Mesh(softBox(0.14, 2.6, 0.14), woodD); p.position.set(x, 1.3, -0.08); sign.add(p); });
     sign.position.set(-8.5, 0, -10.6); sign.rotation.y = 0.25; scene.add(sign);
     // ผีเสื้อบินวนแปลงดอกไม้
     const flies = []; for (let i = 0; i < 8; i++) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: [0xffffff, 0xffd84d, 0xff9ec7, 0x9ec9ff][i % 4], side: THREE.DoubleSide });
@@ -650,8 +715,8 @@ const plotW = (P, lx, lz) => { const c = Math.cos(P.ry), sn = Math.sin(P.ry); re
 function makePlot(id, cx, cz, ry, w, d, soilMesh) {
     const cv = document.createElement('canvas'); cv.width = 320; cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group(), board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.64), new THREE.MeshBasicMaterial({ map: tx })); board.position.set(0, 0.95, 0.05); g.add(board);
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.74, 0.07), toon(0x8a5a2e)); bk.position.y = 0.95; g.add(bk);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.7, 0.09), toon(0x8a5a2e)); post.position.set(0, 0.35, -0.02); g.add(post);
+    const bk = new THREE.Mesh(softBox(1.7, 0.74, 0.07), toon(0xc98a58)); bk.position.y = 0.95; g.add(bk);
+    const post = new THREE.Mesh(softBox(0.09, 0.7, 0.09), toon(0xc98a58)); post.position.set(0, 0.35, -0.02); g.add(post);
     const b2 = new THREE.Mesh(board.geometry, board.material); b2.position.set(0, 0.95, -0.05); b2.rotation.y = Math.PI; g.add(b2);   // ป้ายสองหน้า
     const P = { id, cx, cz, ry, w, d, cv, tx, sig: null }, sp = plotW(P, -w / 2 + 0.95, d / 2 + 0.34);
     g.position.set(sp[0], 0, sp[1]); g.rotation.set(-0.12, ry, 0, 'YXZ'); scene.add(g);
@@ -697,7 +762,7 @@ const gGrid = n => n <= 24 ? [6, 4] : n <= 40 ? [8, 5] : [10, 6];
 function renderGarden() {
     if (!LOUNGE || !WORLD.plots) return;
     if (!GARDEN.im) {
-        const mk = (geo, cap) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff }), cap); m.count = 0; m.frustumCulled = false; m.setColorAt(0, gCol.setHex(0xffffff)); scene.add(m); return m; };
+        const mk = (geo, cap) => { const m = new THREE.InstancedMesh(geo, softMat({ color: 0xffffff }), cap); m.count = 0; m.frustumCulled = false; m.setColorAt(0, gCol.setHex(0xffffff)); scene.add(m); return m; };
         GARDEN.im = { stem: mk(new THREE.CylinderGeometry(0.03, 0.04, 1, 5), G_CAP.stem), ball: mk(new THREE.IcosahedronGeometry(1, 1), G_CAP.ball), disc: mk(new THREE.CylinderGeometry(1, 1, 1, 14), G_CAP.disc) };
         WORLD.update.push(() => {
             if (GARDEN.growing.length) { const now = performance.now(); GARDEN.growing = GARDEN.growing.filter(G => { const g = growF(now - G.born); G.parts.forEach(pt => gSetPart(pt, g)); return now - G.born < 1450; }); Object.values(GARDEN.im).forEach(m => m.instanceMatrix.needsUpdate = true); }
@@ -866,12 +931,13 @@ function petalTex() {   // กลีบซากุระ (มีรอยเว
 const SAKURA = {};
 // ต้นคริสต์มาสยักษ์ (21 ธ.ค. 2026): ใหญ่ XT_S เท่าของเดิม ตั้งถอยไปหลังลาน · แขวนของ = ตัวละครปีนขึ้นไปแขวนถึงจุดบนต้น (ทุกเครื่องเห็น)
 const XT_S = 2.8, ORN_S = 1.5, XT_Y = 6.4 * XT_S, XT_BASE = 2.6 * XT_S;
-const xtSurfR = y => Math.max(0.6, (XT_Y - y) * 0.42);   // รัศมีผิวต้นที่ความสูง y
+const XT_T = [[2.6, 2.4, 1.6], [2.1, 2.2, 2.9], [1.6, 2.0, 4.1], [1.05, 1.7, 5.2]];
+const xtSurfR = y => XT_T.reduce((m, [r, h, c]) => { const d = c + h / 2 - y / XT_S, t = d / (h - 1.2 * Math.min(r * 0.16, h * 0.3)); return d > 0 && d < h * 0.99 ? Math.max(m, r * XT_S * Math.pow(Math.min(1, t), 0.72)) : m; }, 0.6);   // รัศมีผิวต้นที่ความสูง y
 function sakuraTree(x, z, s, lite) {   // ต้นซากุระ (ใช้รูปทรง/วัสดุร่วมกันทุกต้น · ต้นไกล lite = ชิ้นน้อยลง → ลื่นบนมือถือ)
     if (!SAKURA.trunk) {
-        SAKURA.trunk = new THREE.CylinderGeometry(0.2, 0.32, 2.2, 7); SAKURA.branch = new THREE.CylinderGeometry(0.08, 0.14, 1.5, 6);
-        SAKURA.bloom = new THREE.IcosahedronGeometry(1, 1); SAKURA.wood = toon(0x4a2c2a);
-        SAKURA.pinks = [0xf9a8d4, 0xfbcfe8, 0xf472b6, 0xffe4f0].map(c => toon(c));
+        SAKURA.trunk = softCyl(0.2, 0.32, 2.2, 7); SAKURA.branch = softCyl(0.08, 0.14, 1.5, 6);
+        SAKURA.bloom = PUFFG; SAKURA.wood = toon(0xa5715c);
+        SAKURA.pinks = [0xffb3d5, 0xffd3e6, 0xff98c6, 0xffe9f3].map(c => toon(c));
     }
     const g = new THREE.Group(), tr = new THREE.Mesh(SAKURA.trunk, SAKURA.wood); tr.position.y = 1.1; g.add(tr);
     if (!lite) [[-0.55, 2.3, 0.7], [0.6, 2.4, -0.6], [0.1, 2.6, 0.15]].forEach(([bx, by, rz]) => { const b = new THREE.Mesh(SAKURA.branch, SAKURA.wood); b.position.set(bx * 0.6, by, 0); b.rotation.z = rz; g.add(b); });
@@ -881,39 +947,40 @@ function sakuraTree(x, z, s, lite) {   // ต้นซากุระ (ใช้
     g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = (h % 628) / 100; scene.add(g); return g;
 }
 function buildXmas() {
-    scene.fog = new THREE.Fog(0xd88bb5, 45, 160);
-    skyDome('#2a0f3d', '#8c3f7f', '#f5b0cf'); stars(260, 45);
+    scene.fog = new THREE.Fog(0xf9c3dc, 50, 170);
+    skyDome('#7d63c9', '#f29ccb', '#ffe6ef');
+    [[-46, 26, -70, 4], [44, 30, -80, 4.6], [70, 18, -30, 3.6], [-72, 16, -20, 3.8], [10, 40, -100, 5]].forEach(([x, y, z, k]) => cloud(x, y, z, k, 0xffe3f0)); stars(260, 45);
     const moon = glowSprite(26, glowTex('rgba(255,240,248,1)', 'rgba(255,190,220,0)')); moon.material.fog = false; moon.position.set(-45, 52, -125); scene.add(moon);
     scene.add(new THREE.HemisphereLight(0xffe4f1, 0xb07a9a, 1.1));
     const moonL = new THREE.DirectionalLight(0xffd6e8, 0.85); moonL.position.set(-12, 24, 10); scene.add(moonL);
-    const snowM = toon(0xfdf2f8);
+    const snowM = toon(0xfff6fb);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 48), snowM); ground.rotation.x = -Math.PI / 2; scene.add(ground);
     for (let i = 0; i < 60; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(THREE.MathUtils.randFloat(0.5, 1.6), 10, 6), snowM); b.scale.y = 0.28; const a = Math.random() * Math.PI * 2, r = THREE.MathUtils.randFloat(13, 40); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(b); }
     // ต้นคริสต์มาสยักษ์ (ทรงสน สีชมพู) + ลูกบอล + ดาว + ไฟวนรอบต้น + กล่องของขวัญ
     const S = XT_S, T0 = new THREE.Vector3(0, 0, -15), xt = new THREE.Group(); xt.position.copy(T0); scene.add(xt);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * S, 0.45 * S, 1.2 * S, 10), toon(0x6b4226)); trunk.position.y = 0.6 * S; xt.add(trunk);
-    const TIER = [0xe0559a, 0xf06aa8, 0xf78fbf, 0xfbb3d4];   // ชมพูเข้มด้านล่าง → ชมพูอ่อนด้านบน
-    [[2.6, 2.4, 1.6], [2.1, 2.2, 2.9], [1.6, 2.0, 4.1], [1.05, 1.7, 5.2]].forEach(([r, h, y], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r * S, h * S, 18), toon(TIER[i])); c.position.y = y * S; xt.add(c);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * S * 0.98, h * S * 0.18, 18, 1, true), toon(0xffffff)); cap.position.y = (y - h * 0.38) * S; xt.add(cap); });
+    const trunk = new THREE.Mesh(softCyl(0.35 * S, 0.45 * S, 1.2 * S, 10), toon(0xb07a55)); trunk.position.y = 0.6 * S; xt.add(trunk);
+    const TIER = [0xf47fb6, 0xf995c4, 0xfdafd3, 0xffcbe2];   // ชมพูเข้มด้านล่าง → ชมพูอ่อนด้านบน
+    [[2.6, 2.4, 1.6], [2.1, 2.2, 2.9], [1.6, 2.0, 4.1], [1.05, 1.7, 5.2]].forEach(([r, h, y], i) => { const c = new THREE.Mesh(softCone(r * S, h * S, 18), toon(TIER[i])); c.position.y = y * S; xt.add(c);
+        const cap = new THREE.Mesh(softCone(r * S * 0.98, h * S * 0.18, 18, 1, true), toon(0xffffff)); cap.position.y = (y - h * 0.38) * S; xt.add(cap); });
     const balls = [0xef4444, 0xfbbf24, 0x3b82f6, 0xffffff, 0xa855f7, 0x22d3ee], ballG = new THREE.SphereGeometry(0.3, 12, 8), ballM = balls.map(c => std(c, { roughness: 0.25, metalness: 0.4, emissive: c, emissiveIntensity: 0.25 }));
     for (let i = 0; i < 90; i++) { const y = THREE.MathUtils.randFloat(1.2, 5.6) * S, r = xtSurfR(y) + 0.15, a = Math.random() * Math.PI * 2;
         const b = new THREE.Mesh(ballG, ballM[i % balls.length]); b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); xt.add(b); }
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * S, 0), std(0xffd54a, { emissive: 0xffc107, emissiveIntensity: 1 })); star.position.y = 6.45 * S; xt.add(star);
+    const star = new THREE.Mesh(starGeo(0.52 * S), std(0xffd54a, { emissive: 0xffc107, emissiveIntensity: 1 })); star.position.y = 6.45 * S; xt.add(star);
     const sg = glowSprite(3.2 * S, glowTex('rgba(255,236,150,1)', 'rgba(255,200,60,0)')); sg.position.y = 6.45 * S; xt.add(sg);
     const LT = ['rgba(255,214,120,1)', 'rgba(255,255,255,1)', 'rgba(140,220,255,1)', 'rgba(255,190,230,1)'].map(c => glowTex(c, 'rgba(0,0,0,0)'));
     const tl = []; for (let i = 0; i < 150; i++) { const f = i / 150, y = (1.1 + f * 4.8) * S, r = xtSurfR(y) + 0.2, a = f * Math.PI * 11;
         const l = glowSprite(0.75, LT[i % 4]); l.position.set(Math.cos(a) * r, y, Math.sin(a) * r); xt.add(l); tl.push(l); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, g = new THREE.Group(), w = THREE.MathUtils.randFloat(0.7, 1.15), col = balls[(i + 2) % balls.length];
-        const bx = new THREE.Mesh(new THREE.BoxGeometry(w, w * 0.8, w), toon(col)); bx.position.y = w * 0.4; g.add(bx);
-        const rb = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, w * 0.82, w * 0.16), toon(0xec4899)); rb.position.y = w * 0.4; g.add(rb);
-        g.position.set(T0.x + Math.cos(a) * (XT_BASE - 0.2), 0, T0.z + Math.sin(a) * (XT_BASE - 0.2)); g.rotation.y = a; scene.add(g); }
+        const bx = new THREE.Mesh(softBox(w, w * 0.8, w), toon(col)); bx.position.y = w * 0.4; g.add(bx);
+        const rb = new THREE.Mesh(softBox(w * 1.02, w * 0.82, w * 0.16), toon(0xec4899)); rb.position.y = w * 0.4; g.add(rb);
+        g.position.set(T0.x + Math.cos(a) * (XT_BASE + 0.75), 0, T0.z + Math.sin(a) * (XT_BASE + 0.75)); g.rotation.y = a; scene.add(g); }
     WORLD.update.push(t => { tl.forEach((l, i) => l.material.opacity = 0.55 + Math.sin(t * 3 + i * 0.7) * 0.45); star.rotation.y = t * 0.8; sg.material.opacity = 0.75 + Math.sin(t * 2) * 0.25; });
     // บ้านไฟอุ่นๆ (สีพาสเทล) + ต้นซากุระรอบลาน + โคมไฟ
-    const house = (x, z, ry, col) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 2.6), toon(col)); b.position.y = 1.1; g.add(b);
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.6, 4), snowM); roof.position.y = 3; roof.rotation.y = Math.PI / 4; roof.scale.set(1.05, 1, 0.85); g.add(roof);
+    const house = (x, z, ry, col) => { const g = new THREE.Group(); const b = new THREE.Mesh(softBox(3.2, 2.2, 2.6), toon(col)); b.position.y = 1.1; g.add(b);
+        const roof = new THREE.Mesh(softCone(2.6, 1.6, 4), snowM); roof.position.y = 3; roof.rotation.y = Math.PI / 4; roof.scale.set(1.05, 1, 0.85); g.add(roof);
         [-0.8, 0.8].forEach(wx => { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xffd27a })); w.position.set(wx, 1.3, 1.31); g.add(w); const gw = glowSprite(1.4); gw.position.set(wx, 1.3, 1.5); g.add(gw); });
         g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); };
-    house(-12, -12, 0.5, 0xc0607a); house(12, -13, -0.5, 0x7a6bb4); house(-17, -2, 1.1, 0xb46a9a); house(17, -3, -1.1, 0x5a9a8a);
+    house(-12, -12, 0.5, 0xffa3b5); house(12, -13, -0.5, 0xb6a6f2); house(-17, -2, 1.1, 0xffc39a); house(17, -3, -1.1, 0x96dccb);
     [[-14, -22, 1.3], [14, -23, 1.3], [-10, -30, 1.4], [10, -31, 1.4], [-21, -11, 1.2], [21, -11, 1.2], [-15, 8, 1.1], [15, 8, 1.1]].forEach(([x, z, s]) => sakuraTree(x, z, s));   // ต้นใหญ่ใกล้ลาน
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + Math.random() * 0.2, r = THREE.MathUtils.randFloat(26, 40); sakuraTree(Math.cos(a) * r, Math.sin(a) * r, THREE.MathUtils.randFloat(1.0, 1.5), true); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, lz = Math.sin(a) * 11.5 - 1; if (lz < 5 && Math.hypot(Math.cos(a) * 11.5 - T0.x, lz - T0.z) > XT_BASE + 1) lamp(Math.cos(a) * 11.5, lz); }   // ไม่วางโคมฝั่งกล้อง/ใต้ต้นใหญ่
@@ -950,36 +1017,36 @@ function buildXmas() {
 
 // ===================== ซานตาครอส + กวางลากเลื่อน (บินวนรอบลาน) · สไลเดอร์น้ำแข็ง (21 ธ.ค. 2026) =====================
 function makeSleigh() {
-    const g = new THREE.Group(), red = toon(0xc81e3a), gold = std(0xf6c445, { metalness: 0.6, roughness: 0.3, emissive: 0x6b4a00, emissiveIntensity: 0.4 }), white = toon(0xffffff), skin = toon(0xf1c27d), fur = toon(0x8a5a3a), dark = toon(0x3b2416);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 2.2), red); body.position.y = 0.75; g.add(body);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 0.3), red); back.position.set(0, 1.35, -0.95); g.add(back);
-    const curl = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.4, 14, 1, false, 0, Math.PI), red); curl.rotation.z = Math.PI / 2; curl.position.set(0, 0.95, 1.1); g.add(curl);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 2.24), gold); trim.position.y = 1.1; g.add(trim);
-    [-0.6, 0.6].forEach(x => { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), gold); r.position.set(x, 0.08, 0.1); g.add(r);
+    const g = new THREE.Group(), red = toon(0xf0566a), gold = std(0xffcb45, { metalness: 0.6, roughness: 0.3, emissive: 0x6b4a00, emissiveIntensity: 0.4 }), white = toon(0xffffff), skin = toon(0xf1c27d), fur = toon(0xc98e62), dark = toon(0x7a5040);
+    const body = new THREE.Mesh(softBox(1.4, 0.7, 2.2), red); body.position.y = 0.75; g.add(body);
+    const back = new THREE.Mesh(softBox(1.4, 1.0, 0.3), red); back.position.set(0, 1.35, -0.95); g.add(back);
+    const curl = new THREE.Mesh(softCyl(0.38, 0.38, 1.4, 14, 1, false, 0, Math.PI), red); curl.rotation.z = Math.PI / 2; curl.position.set(0, 0.95, 1.1); g.add(curl);
+    const trim = new THREE.Mesh(softBox(1.44, 0.08, 2.24), gold); trim.position.y = 1.1; g.add(trim);
+    [-0.6, 0.6].forEach(x => { const r = new THREE.Mesh(softBox(0.08, 0.08, 2.6), gold); r.position.set(x, 0.08, 0.1); g.add(r);
         const c = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 12, Math.PI), gold); c.rotation.y = Math.PI / 2; c.position.set(x, 0.38, 1.4); g.add(c);
-        [-0.8, 0.6].forEach(z => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), gold); p.position.set(x, 0.3, z); g.add(p); }); });
+        [-0.8, 0.6].forEach(z => { const p = new THREE.Mesh(softBox(0.06, 0.45, 0.06), gold); p.position.set(x, 0.3, z); g.add(p); }); });
     // ซานต้า + ถุงของขวัญ
     const sb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), red); sb.position.set(0, 1.5, -0.35); sb.scale.y = 1.1; g.add(sb);
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.07, 6, 16), toon(0x1f1f1f)); belt.rotation.x = Math.PI / 2; belt.position.set(0, 1.42, -0.35); g.add(belt);
     const hd = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), skin); hd.position.set(0, 2.2, -0.35); g.add(hd);
     const beard = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), white); beard.scale.set(1, 1.15, 0.7); beard.position.set(0, 2.02, -0.17); g.add(beard);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.65, 14), red); hat.position.set(0, 2.6, -0.42); hat.rotation.x = -0.35; g.add(hat);
+    const hat = new THREE.Mesh(softCone(0.3, 0.65, 14), red); hat.position.set(0, 2.6, -0.42); hat.rotation.x = -0.35; g.add(hat);
     const brim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.07, 6, 16), white); brim.rotation.x = Math.PI / 2; brim.position.set(0, 2.36, -0.35); g.add(brim);
     const pom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), white); pom.position.set(0, 2.88, -0.62); g.add(pom);
-    const arm = new THREE.Group(); arm.position.set(0.5, 1.85, -0.3); const am = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.6, 8), red); am.position.y = 0.3; arm.add(am);
+    const arm = new THREE.Group(); arm.position.set(0.5, 1.85, -0.3); const am = new THREE.Mesh(softCyl(0.1, 0.12, 0.6, 8), red); am.position.y = 0.3; arm.add(am);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), white); hand.position.y = 0.62; arm.add(hand); g.add(arm);
     const sack = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), toon(0x9a6b3a)); sack.scale.set(1, 1.1, 0.9); sack.position.set(-0.25, 1.55, -1.45); g.add(sack);
     // กวางเรนเดียร์ 4 ตัว (ตัวหน้าซ้ายจมูกแดง)
     const legs = [], reinPts = [];
     const deer = (x, z, nose) => { const d = new THREE.Group();
-        const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.1, 10), fur); bd.rotation.x = Math.PI / 2; bd.position.y = 1.0; d.add(bd);
-        const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.55, 8), fur); nk.position.set(0, 1.35, 0.5); nk.rotation.x = 0.6; d.add(nk);
+        const bd = new THREE.Mesh(softCyl(0.28, 0.3, 1.1, 10), fur); bd.rotation.x = Math.PI / 2; bd.position.y = 1.0; d.add(bd);
+        const nk = new THREE.Mesh(softCyl(0.13, 0.17, 0.55, 8), fur); nk.position.set(0, 1.35, 0.5); nk.rotation.x = 0.6; d.add(nk);
         const h = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fur); h.scale.set(1, 1, 1.3); h.position.set(0, 1.62, 0.72); d.add(h);
         const n = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), nose ? std(0xff2020, { emissive: 0xff0000, emissiveIntensity: 1.2 }) : dark); n.position.set(0, 1.58, 0.98); d.add(n);
         if (nose) { const gl = glowSprite(0.9, glowTex('rgba(255,60,60,1)', 'rgba(255,0,0,0)')); gl.position.copy(n.position); d.add(gl); }
-        [-1, 1].forEach(s => { const an = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.45, 5), dark); an.position.set(0.1 * s, 1.92, 0.62); an.rotation.z = -0.5 * s; d.add(an);
-            const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 5), dark); tw.position.set(0.2 * s, 2.0, 0.66); tw.rotation.set(0.5, 0, -1.1 * s); d.add(tw); });
-        [[-0.17, 0.4], [0.17, 0.4], [-0.17, -0.4], [0.17, -0.4]].forEach(([lx, lz], i) => { const p = new THREE.Group(); p.position.set(lx, 0.88, lz); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.8, 6), fur); l.position.y = -0.4; p.add(l); d.add(p); legs.push({ p, ph: i % 2 ? 0 : Math.PI }); });
+        [-1, 1].forEach(s => { const an = new THREE.Mesh(softCyl(0.025, 0.035, 0.45, 5), dark); an.position.set(0.1 * s, 1.92, 0.62); an.rotation.z = -0.5 * s; d.add(an);
+            const tw = new THREE.Mesh(softCyl(0.02, 0.025, 0.22, 5), dark); tw.position.set(0.2 * s, 2.0, 0.66); tw.rotation.set(0.5, 0, -1.1 * s); d.add(tw); });
+        [[-0.17, 0.4], [0.17, 0.4], [-0.17, -0.4], [0.17, -0.4]].forEach(([lx, lz], i) => { const p = new THREE.Group(); p.position.set(lx, 0.88, lz); const l = new THREE.Mesh(softCyl(0.05, 0.06, 0.8, 6), fur); l.position.y = -0.4; p.add(l); d.add(p); legs.push({ p, ph: i % 2 ? 0 : Math.PI }); });
         const tl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), white); tl.position.set(0, 1.08, -0.58); d.add(tl);
         d.position.set(x, 0, z); g.add(d); reinPts.push(new THREE.Vector3(x, 1.3, z + 0.3)); };
     deer(-0.5, 3.0, false); deer(0.5, 3.0, false); deer(-0.5, 4.8, true); deer(0.5, 4.8, false);
@@ -1005,20 +1072,20 @@ function buildSanta() {
 const SLIDE_MS = 5000;
 function buildIceSlide() {
     const TX = -7.5, TZ = -5.2, H = 3.95, g = new THREE.Group(); scene.add(g);
-    const ice = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55, emissive: 0x6fb8ff, emissiveIntensity: 0.18, side: THREE.DoubleSide, depthWrite: false });
+    const ice = softMat({ color: 0xbfe9ff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55, emissive: 0x6fb8ff, emissiveIntensity: 0.18, side: THREE.DoubleSide, depthWrite: false });
     const iceS = toon(0xdff4ff), post = toon(0x9fd8f5), roofM = toon(0xf9a8d4);
-    [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]].forEach(([dx, dz]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, H + 1.3, 0.22), post); p.position.set(TX + dx, (H + 1.3) / 2, TZ + dz); g.add(p); });
-    const pl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.7), iceS); pl.position.set(TX, H - 0.11, TZ); g.add(pl);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.0, 4), roofM); roof.position.set(TX, H + 1.8, TZ); roof.rotation.y = Math.PI / 4; g.add(roof);
-    [[0, -0.8, 1.6, 0.06], [0, 0.8, 1.6, 0.06]].forEach(([dx, dz, w]) => { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.08), post); r.position.set(TX + dx, H + 0.55, TZ + dz); g.add(r); });
+    [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]].forEach(([dx, dz]) => { const p = new THREE.Mesh(softBox(0.22, H + 1.3, 0.22), post); p.position.set(TX + dx, (H + 1.3) / 2, TZ + dz); g.add(p); });
+    const pl = new THREE.Mesh(softBox(1.7, 0.22, 1.7), iceS); pl.position.set(TX, H - 0.11, TZ); g.add(pl);
+    const roof = new THREE.Mesh(softCone(1.45, 1.0, 4), roofM); roof.position.set(TX, H + 1.8, TZ); roof.rotation.y = Math.PI / 4; g.add(roof);
+    [[0, -0.8, 1.6, 0.06], [0, 0.8, 1.6, 0.06]].forEach(([dx, dz, w]) => { const r = new THREE.Mesh(softBox(w, 0.08, 0.08), post); r.position.set(TX + dx, H + 0.55, TZ + dz); g.add(r); });
     const LX = TX - 0.95;   // บันไดฝั่งซ้ายของหอ
-    [-0.35, 0.35].forEach(dz => { const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, H + 0.6, 0.1), post); r.position.set(LX, (H + 0.6) / 2, TZ + dz); g.add(r); });
-    for (let y = 0.4; y < H; y += 0.45) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.7), iceS); r.position.set(LX, y, TZ); g.add(r); }
+    [-0.35, 0.35].forEach(dz => { const r = new THREE.Mesh(softBox(0.1, H + 0.6, 0.1), post); r.position.set(LX, (H + 0.6) / 2, TZ + dz); g.add(r); });
+    for (let y = 0.4; y < H; y += 0.45) { const r = new THREE.Mesh(softBox(0.08, 0.07, 0.7), iceS); r.position.set(LX, y, TZ); g.add(r); }
     const P = [[-7.0, H + 0.5, -4.6], [-6.0, 3.6, -2.8], [-4.4, 2.55, -1.8], [-3.3, 1.6, 0.1], [-4.1, 0.95, 1.9], [-5.4, 0.6, 3.1], [-6.6, 0.5, 4.0]].map(p => new THREE.Vector3(...p));
     const curve = new THREE.CatmullRomCurve3(P);
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 90, 0.62, 14, false), ice); tube.userData.noTap = 1; g.add(tube);   // แตะท่อ = เดินตามปกติ (แตะหอ/บันได/ป้าย = ไปเล่น)
     const rim = new THREE.Mesh(new THREE.TubeGeometry(curve, 90, 0.07, 6, false), iceS); rim.position.y = 0.42; rim.userData.noTap = 1; g.add(rim);
-    P.slice(1, -1).forEach(p => { const h = p.y - 0.6; if (h < 0.3) return; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, h, 6), post); s.position.set(p.x, h / 2, p.z); g.add(s); });
+    P.slice(1, -1).forEach(p => { const h = p.y - 0.6; if (h < 0.3) return; const s = new THREE.Mesh(softCyl(0.1, 0.13, h, 6), post); s.position.set(p.x, h / 2, p.z); g.add(s); });
     const sign = label('สไลเดอร์น้ำแข็ง', false); sign.position.set(TX, H + 2.7, TZ); sign.scale.multiplyScalar(1.6); g.add(sign);
     WORLD.slide = { H, curve, foot: { x: LX - 0.35, z: TZ }, top: { x: LX + 0.35, z: TZ }, start: P[0], end: { x: -7.2, z: 4.9 }, g };
 }
@@ -1056,16 +1123,16 @@ function makeSnowman(o) {
     const parts = [[0.62, 0.6], [0.45, 1.5], [0.33, 2.2]].map(([r, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 16), snowM); b.position.y = y; g.add(b); return b; });
     const head = parts[2], acc = new THREE.Group(); g.add(acc);
     [-1, 1].forEach(sx => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), coal); e.position.set(sx * 0.11, 2.28, 0.29); acc.add(e); });
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.34, 10), toon(0xf97316)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.2, 0.45); acc.add(nose);
+    const nose = new THREE.Mesh(softCone(0.06, 0.34, 10), toon(0xf97316)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.2, 0.45); acc.add(nose);
     for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.32, m = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 4), coal); m.position.set(Math.sin(a) * 0.2, 2.07 + Math.cos(a) * -0.07 + Math.abs(i - 2) * 0.02, 0.28 + Math.cos(a) * 0.02); acc.add(m); }
     [1.62, 1.4, 1.18].forEach(y => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), coal); b.position.set(0, y, 0.44 - (1.62 - y) * 0.06); acc.add(b); });
-    [-1, 1].forEach(sx => { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.95, 5), toon(0x6b4226)); arm.position.set(sx * 0.75, 1.65, 0); arm.rotation.z = sx * -1.0; acc.add(arm); });
+    [-1, 1].forEach(sx => { const arm = new THREE.Mesh(softCyl(0.025, 0.035, 0.95, 5), toon(0x6b4226)); arm.position.set(sx * 0.75, 1.65, 0); arm.rotation.z = sx * -1.0; acc.add(arm); });
     const sc = toon(new THREE.Color(o.scarf || SM_SCARF[0]));
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.08, 8, 18), sc); ring.rotation.x = Math.PI / 2; ring.position.y = 1.9; acc.add(ring);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 0.06), sc); tail.position.set(0.2, 1.7, 0.36); tail.rotation.z = 0.25; acc.add(tail);
-    if (o.hat === 'santa') { const h = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 16), toon(0xdc2626)); h.position.set(0, 2.72, 0); h.rotation.z = 0.25; acc.add(h); const br = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.07, 8, 18), snowM); br.rotation.x = Math.PI / 2; br.position.y = 2.48; acc.add(br); const pm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), snowM); pm.position.set(-0.13, 2.98, 0); acc.add(pm); }
+    const tail = new THREE.Mesh(softBox(0.14, 0.45, 0.06), sc); tail.position.set(0.2, 1.7, 0.36); tail.rotation.z = 0.25; acc.add(tail);
+    if (o.hat === 'santa') { const h = new THREE.Mesh(softCone(0.3, 0.6, 16), toon(0xdc2626)); h.position.set(0, 2.72, 0); h.rotation.z = 0.25; acc.add(h); const br = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.07, 8, 18), snowM); br.rotation.x = Math.PI / 2; br.position.y = 2.48; acc.add(br); const pm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), snowM); pm.position.set(-0.13, 2.98, 0); acc.add(pm); }
     else if (o.hat === 'beanie') { const h = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), sc); h.position.y = 2.42; acc.add(h); const pm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), snowM); pm.position.y = 2.76; acc.add(pm); }
-    else { const k = toon(0x161616); const br = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 20), k); br.position.y = 2.47; acc.add(br); const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 20), k); cr.position.y = 2.74; acc.add(cr); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.09, 20), toon(0xdc2626)); band.position.y = 2.55; acc.add(band); }
+    else { const k = toon(0x161616); const br = new THREE.Mesh(softCyl(0.42, 0.42, 0.04, 20), k); br.position.y = 2.47; acc.add(br); const cr = new THREE.Mesh(softCyl(0.25, 0.25, 0.5, 20), k); cr.position.y = 2.74; acc.add(cr); const band = new THREE.Mesh(softCyl(0.255, 0.255, 0.09, 20), toon(0xdc2626)); band.position.y = 2.55; acc.add(band); }
     const lab = label((o.name || '') + (o.wish ? ' · ' + o.wish : ''), o.uid === NET.uid); lab.position.y = 3.35; lab.scale.multiplyScalar(0.95); g.add(lab);
     g.userData = { parts, acc, lab };
     return g;
@@ -1116,10 +1183,10 @@ function ornSpot(id) {   // จุดบนผิวต้น (คำนวณ�
 }
 function makeOrnament(kind, color) {
     const c = new THREE.Color(color || '#ef4444'), g = new THREE.Group(), shiny = col => std(col, { roughness: 0.2, metalness: 0.5, emissive: col, emissiveIntensity: 0.35 });
-    if (kind === 'star') { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), std(0xffd54a, { emissive: 0xffc107, emissiveIntensity: 0.9 })); g.add(m); }
-    else if (kind === 'bell') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.17, 0.24, 14, 1, true), std(0xf6c445, { metalness: 0.6, roughness: 0.3, emissive: 0x7a5200, emissiveIntensity: 0.5, side: THREE.DoubleSide })); g.add(b); const cl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), shiny(c)); cl.position.y = -0.13; g.add(cl); }
-    else if (kind === 'cane') { const red = toon(0xdc2626), wh = toon(0xffffff); for (let i = 0; i < 6; i++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 8), i % 2 ? wh : red); seg.position.y = -0.15 + i * 0.06; g.add(seg); } const hook = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.035, 8, 12, Math.PI), red); hook.position.set(0.07, 0.03, 0); g.add(hook); }
-    else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), shiny(c)); g.add(b); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), std(0xd4af37, { metalness: 0.8 })); cap.position.y = 0.18; g.add(cap); }
+    if (kind === 'star') { const m = new THREE.Mesh(starGeo(0.24), std(0xffd54a, { emissive: 0xffc107, emissiveIntensity: 0.9 })); g.add(m); }
+    else if (kind === 'bell') { const b = new THREE.Mesh(softCyl(0.06, 0.17, 0.24, 14, 1, true), std(0xffcb45, { metalness: 0.6, roughness: 0.3, emissive: 0x7a5200, emissiveIntensity: 0.5, side: THREE.DoubleSide })); g.add(b); const cl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), shiny(c)); cl.position.y = -0.13; g.add(cl); }
+    else if (kind === 'cane') { const red = toon(0xdc2626), wh = toon(0xffffff); for (let i = 0; i < 6; i++) { const seg = new THREE.Mesh(softCyl(0.035, 0.035, 0.06, 8), i % 2 ? wh : red); seg.position.y = -0.15 + i * 0.06; g.add(seg); } const hook = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.035, 8, 12, Math.PI), red); hook.position.set(0.07, 0.03, 0); g.add(hook); }
+    else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), shiny(c)); g.add(b); const cap = new THREE.Mesh(softCyl(0.04, 0.04, 0.05, 8), std(0xd4af37, { metalness: 0.8 })); cap.position.y = 0.18; g.add(cap); }
     const gl = glowSprite(0.7, glowTex('rgba(255,240,200,0.8)', 'rgba(255,240,200,0)')); g.add(gl); g.userData.gl = gl;
     return g;
 }
@@ -1186,7 +1253,7 @@ function updFlights() {
         if (k >= 1) { scene.remove(f.mesh); flights.splice(i, 1); if (f.onHit) f.onHit(); }
     }
 }
-function giftBox(color) { const g = new THREE.Group(), c = toon(new THREE.Color(color)); const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.42), c); g.add(b); const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.08), toon(0xffffff)); g.add(r1); const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.44), toon(0xffffff)); g.add(r2); const gl = glowSprite(1.2, glowTex('rgba(255,230,150,0.9)', 'rgba(255,200,80,0)')); g.add(gl); return g; }
+function giftBox(color) { const g = new THREE.Group(), c = toon(new THREE.Color(color)); const b = new THREE.Mesh(softBox(0.42, 0.36, 0.42), c); g.add(b); const r1 = new THREE.Mesh(softBox(0.44, 0.38, 0.08), toon(0xffffff)); g.add(r1); const r2 = new THREE.Mesh(softBox(0.08, 0.38, 0.44), toon(0xffffff)); g.add(r2); const gl = glowSprite(1.2, glowTex('rgba(255,230,150,0.9)', 'rgba(255,200,80,0)')); g.add(gl); return g; }
 function splash(uid) {
     const a = avatars.get(uid); if (!a) return; const parts = [];
     for (let i = 0; i < 14; i++) { const s = glowSprite(0.35, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)')); s.position.set(a.position.x, 1.7, a.position.z); s.userData.v = new THREE.Vector3((Math.random() - .5) * 3, Math.random() * 2.5, (Math.random() - .5) * 3); scene.add(s); parts.push(s); }
@@ -1229,7 +1296,7 @@ window.toggleSanta = () => { NET.set({ santa: !(NET.me && NET.me.santa) }); rend
 function setSanta(a, on) {
     const u = a.userData; if (!!u.santa === !!on) return; u.santa = !!on;
     if (u.santaHat) { u.head.remove(u.santaHat); u.santaHat = null; } if (u.top) u.top.visible = !on;   // มวยบนหัวหลบให้หมวก
-    if (on) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.75, 18), toon(0xdc2626)); c.position.y = 0.62; c.rotation.z = 0.28; g.add(c);
+    if (on) { const g = new THREE.Group(); const c = new THREE.Mesh(softCone(0.46, 0.75, 18), toon(0xdc2626)); c.position.y = 0.62; c.rotation.z = 0.28; g.add(c);
         const br = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 8, 20), toon(0xffffff)); br.rotation.x = Math.PI / 2; br.position.y = 0.3; g.add(br);
         const pm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), toon(0xffffff)); pm.position.set(-0.2, 0.98, 0); g.add(pm); g.position.set(0, 0.12, -0.03); g.scale.setScalar(0.8); u.head.add(g); u.santaHat = g; }
 }
@@ -1252,66 +1319,68 @@ const XCD = { party: false, target: 0 };
     setTimeout(() => { tick(); setInterval(tick, 1000); }, 0);   // รอให้ NET ถูกประกาศก่อน
 })();
 function buildWian() {
-    scene.fog = new THREE.Fog(0x2b1d3a, 34, 120);
-    skyDome('#1b1238', '#4b2a57', '#d9825b'); stars(300, 40);
+    scene.fog = new THREE.Fog(0xb288c4, 45, 150);
+    skyDome('#3d3585', '#a274c4', '#ffc7a6');
+    [[-46, 30, -80, 4.4], [48, 34, -84, 4.8], [-74, 20, -40, 3.6], [72, 18, -36, 3.8], [-20, 44, -100, 4]].forEach(([x, y, z, k]) => cloud(x, y, z, k, 0xe3bfe6)); stars(300, 40);
     scene.add(new THREE.HemisphereLight(0xffd6b0, 0x2a1d3a, 0.8));
     const sun = new THREE.DirectionalLight(0xffc28a, 0.9); sun.position.set(20, 18, -30); scene.add(sun);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), toon(0x3e6b3a)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 7.6, 64), toon(0xd8cbb5)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), toon(0x5fa586)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 7.6, 64), toon(0xf6cfae)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
     WORLD.ground = ground; WORLD.r = 6.6;
     // พระเจดีย์ทรงระฆัง (ฐานขาว + องค์ระฆังทอง + ปล้องไฉน)
-    const gold = std(0xf6c445, { metalness: 0.25, roughness: 0.42, emissive: 0x7a5200, emissiveIntensity: 0.55 }), white = toon(0xf4efe6);
-    [[4.4, 0.5], [3.7, 0.5], [3.0, 0.5]].reduce((y, [w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), white); b.position.y = y + h / 2; scene.add(b); return y + h; }, 0);
+    const gold = std(0xffcb45, { metalness: 0.25, roughness: 0.42, emissive: 0x7a5200, emissiveIntensity: 0.55 }), white = toon(0xfbeae2);
+    [[4.4, 0.5], [3.7, 0.5], [3.0, 0.5]].reduce((y, [w, h]) => { const b = new THREE.Mesh(softBox(w, h, w), white); b.position.y = y + h / 2; scene.add(b); return y + h; }, 0);
     const pts = [[0, 1.5], [1.35, 1.5], [1.45, 1.75], [1.3, 2.0], [1.75, 2.35], [1.95, 2.9], [1.9, 3.5], [1.6, 4.1], [1.0, 4.55], [0.55, 4.75], [0.5, 5.0], [0.62, 5.15], [0.42, 5.3], [0.36, 5.7], [0.3, 5.9], [0.26, 6.1], [0.2, 6.35], [0.14, 6.9], [0.08, 7.5], [0.03, 8.1], [0, 8.4]].map(([x, y]) => new THREE.Vector2(x, y));
     const chedi = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), gold); scene.add(chedi);
     const top = glowSprite(1.6, glowTex('rgba(255,236,170,1)', 'rgba(255,200,80,0)')); top.position.y = 8.45; scene.add(top);
-    const halo = glowSprite(14, glowTex('rgba(255,210,120,0.35)', 'rgba(255,180,80,0)')); halo.position.y = 4.5; scene.add(halo);
+    const halo = glowSprite(9, glowTex('rgba(255,190,130,0.28)', 'rgba(255,160,110,0)')); halo.position.y = 5.2; scene.add(halo);
     // เสาโคมรอบทางเดิน + ต้นไม้
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; lamp(Math.cos(a) * 8.3, Math.sin(a) * 8.3); }
     buildWat();
     for (let i = 0, n = 0; i < 80 && n < 20; i++) { const a = Math.random() * Math.PI * 2, r = THREE.MathUtils.randFloat(22, 36), x = Math.cos(a) * r, z = Math.sin(a) * r;
-        if ((Math.abs(x) < 11 && z < -15) || Math.hypot(x - WORLD.bu.x, z - WORLD.bu.z) < 8 || Math.hypot(x - 13, z + 10) < 7) continue; tree(x, z, 0x295d33); n++; }
+        if ((Math.abs(x) < 11 && z < -15) || Math.hypot(x - WORLD.bu.x, z - WORLD.bu.z) < 8 || Math.hypot(x - 13, z + 10) < 7) continue; tree(x, z, [0x62c48c, 0x7bd08a, 0x4fb3a0][n % 3]); n++; }
+    meadow(130, () => { const a = Math.random() * Math.PI * 2, r = Math.random() < 0.25 ? THREE.MathUtils.randFloat(3.6, 5.2) : THREE.MathUtils.randFloat(9.2, 18.5); return [Math.cos(a) * r, Math.sin(a) * r]; }, 0.01);
     WORLD.spawn = () => [0, 0];
 }
 // ===================== วัด: อุโบสถ ศาลา กำแพงแก้ว พระพุทธรูป โต๊ะหมู่บูชา =====================
 const BU_ANG = -2.16, BU_R = 14.5;   // พระพุทธรูปอยู่ด้านซ้ายหลังลานเวียนเทียน (ระหว่างเสาโคม 2 ต้น เดินออกไปได้ไม่ชน)
 function gable(w, len, h, mat) {   // หลังคาจั่ว: สามเหลี่ยมยืดยาวตามแกน z
     const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return new THREE.Mesh(g, mat);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: len > 0.5, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 4 }); g.translate(0, 0, -len / 2); return new THREE.Mesh(g, mat);
 }
 function buildWat() {
-    const white = toon(0xf4efe6), red = toon(0xb8322a), orange = toon(0xe0702a), green = toon(0x2f7d4f), wood = toon(0x6b3a1f);
-    const goldM = std(0xf6c445, { metalness: 0.3, roughness: 0.4, emissive: 0x7a5200, emissiveIntensity: 0.55 });
+    const white = toon(0xfbeae2), red = toon(0xe8604f), orange = toon(0xffa04f), green = toon(0x6cc98a), wood = toon(0xb5764a);
+    const goldM = std(0xffcb45, { metalness: 0.3, roughness: 0.4, emissive: 0x7a5200, emissiveIntensity: 0.55 });
     // ลานหินรอบเขตวัด
-    const yard = new THREE.Mesh(new THREE.CircleGeometry(19, 56), toon(0x5b6b4a)); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.006; scene.add(yard);
+    const yard = new THREE.Mesh(new THREE.CircleGeometry(19, 56), toon(0x74b88f)); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.006; scene.add(yard);
     // กำแพงแก้ว (เว้นช่องด้านหน้า)
     for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.35) continue;
-        const w = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.75, 0.35), white); w.position.set(Math.cos(a) * 19.5, 0.37, Math.sin(a) * 19.5); w.rotation.y = -a + Math.PI / 2; scene.add(w);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.12, 0.45), red); cap.position.set(w.position.x, 0.8, w.position.z); cap.rotation.y = w.rotation.y; scene.add(cap); }
+        const w = new THREE.Mesh(softBox(3.1, 0.75, 0.35), white); w.position.set(Math.cos(a) * 19.5, 0.37, Math.sin(a) * 19.5); w.rotation.y = -a + Math.PI / 2; scene.add(w);
+        const cap = new THREE.Mesh(softBox(3.15, 0.12, 0.45), red); cap.position.set(w.position.x, 0.8, w.position.z); cap.rotation.y = w.rotation.y; scene.add(cap); }
     // อุโบสถ (ด้านหลังองค์เจดีย์ หน้าจั่วหันมาทางลาน)
     const ub = new THREE.Group(); ub.position.set(0, 0, -29);
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 18), white); plat.position.y = 0.5; ub.add(plat);
-    const hall = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 14), white); hall.position.y = 3.1; ub.add(hall);
+    const plat = new THREE.Mesh(softBox(12, 1, 18), white); plat.position.y = 0.5; ub.add(plat);
+    const hall = new THREE.Mesh(softBox(8.5, 4.2, 14), white); hall.position.y = 3.1; ub.add(hall);
     const roof1 = gable(11, 16.5, 3.4, red); roof1.position.y = 5.2; ub.add(roof1);
     const roof2 = gable(8, 14, 3.6, orange); roof2.position.y = 6.2; ub.add(roof2);
     const roof3 = gable(5.4, 11, 3.3, red); roof3.position.y = 7.6; ub.add(roof3);
     [[11, 3.4, 5.2, 8.26], [8, 3.6, 6.2, 7.01], [5.4, 3.3, 7.6, 5.51]].forEach(([w, h, y, z]) => {   // หน้าบันทอง + ช่อฟ้า
         const tri = gable(w * 0.82, 0.1, h * 0.82, goldM); tri.position.set(0, y + 0.08, z); ub.add(tri);
-        const cf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 6), goldM); cf.position.set(0, y + h + 0.35, z - 0.1); cf.rotation.x = -0.5; ub.add(cf); });
-    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 10), white); c.position.set(-3.6 + i * 2.4, 3.2, 7.6); ub.add(c); }
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 0.1), red); door.position.set(0, 2.4, 7.05); ub.add(door);
-    const dg = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.12, 0.12), goldM); dg.position.set(0, 3.85, 7.08); ub.add(dg);
+        const cf = new THREE.Mesh(softCone(0.16, 1.1, 6), goldM); cf.position.set(0, y + h + 0.35, z - 0.1); cf.rotation.x = -0.5; ub.add(cf); });
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(softCyl(0.28, 0.32, 4.4, 10), white); c.position.set(-3.6 + i * 2.4, 3.2, 7.6); ub.add(c); }
+    const door = new THREE.Mesh(softBox(1.8, 2.8, 0.1), red); door.position.set(0, 2.4, 7.05); ub.add(door);
+    const dg = new THREE.Mesh(softBox(1.95, 0.12, 0.12), goldM); dg.position.set(0, 3.85, 7.08); ub.add(dg);
     [-2.6, 2.6].forEach(x => { const l = glowSprite(1.8); l.position.set(x, 4, 7.9); ub.add(l); });
     scene.add(ub);
     // ศาลาการเปรียญหลังเล็ก (ขวา)
     const sl = new THREE.Group(); sl.position.set(13, 0, -10); sl.rotation.y = -0.7;
-    const sb = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 4), white); sb.position.y = 0.25; sl.add(sb);
-    [[-2.1, -1.6], [2.1, -1.6], [-2.1, 1.6], [2.1, 1.6]].forEach(([x, z]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 8), wood); c.position.set(x, 1.8, z); sl.add(c); });
+    const sb = new THREE.Mesh(softBox(5, 0.5, 4), white); sb.position.y = 0.25; sl.add(sb);
+    [[-2.1, -1.6], [2.1, -1.6], [-2.1, 1.6], [2.1, 1.6]].forEach(([x, z]) => { const c = new THREE.Mesh(softCyl(0.15, 0.15, 2.6, 8), wood); c.position.set(x, 1.8, z); sl.add(c); });
     const sr = gable(6, 5.2, 2.2, red); sr.rotation.y = Math.PI / 2; sr.position.y = 3.1; sl.add(sr);
     const sr2 = gable(3.4, 3.6, 1.4, orange); sr2.rotation.y = Math.PI / 2; sr2.position.y = 4.2; sl.add(sr2);
     const sg = glowSprite(2.2); sg.position.y = 2.6; sl.add(sg); scene.add(sl);
     // ต้นโพธิ์ข้างอุโบสถ
-    [[-12, -24], [12, -25]].forEach(([x, z]) => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 3, 8), toon(0x5b3b24)); t.position.y = 1.5; g.add(t);
+    [[-12, -24], [12, -25]].forEach(([x, z]) => { const g = new THREE.Group(); const t = new THREE.Mesh(softCyl(0.4, 0.6, 3, 8), toon(0xa87650)); t.position.y = 1.5; g.add(t);
         [[0, 4, 0, 2.4], [1.4, 3.4, 0.4, 1.6], [-1.4, 3.5, -0.3, 1.7], [0, 5.3, 0, 1.6]].forEach(([a, b, c, r]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), green); l.position.set(a, b, c); g.add(l); });
         g.position.set(x, 0, z); scene.add(g); });
     buildBuddha(goldM);
@@ -1319,19 +1388,19 @@ function buildWat() {
 function buildBuddha(gold) {
     const x = Math.cos(BU_ANG) * BU_R, z = Math.sin(BU_ANG) * BU_R, g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
     WORLD.bu = { x, z, ang: BU_ANG, ry: g.rotation.y, g };
-    const white = toon(0xf4efe6), robe = std(0xe9a92c, { metalness: 0.3, roughness: 0.45, emissive: 0x6b3d00, emissiveIntensity: 0.5 }), dark = new THREE.MeshBasicMaterial({ color: 0x3b2a10 });
+    const white = toon(0xfbeae2), robe = std(0xe9a92c, { metalness: 0.3, roughness: 0.45, emissive: 0x6b3d00, emissiveIntensity: 0.5 }), dark = new THREE.MeshBasicMaterial({ color: 0x3b2a10 });
     const B = new THREE.Group(); B.scale.setScalar(1.25); g.add(B);
     // ฐานชุกชี 3 ชั้น
-    [[2.7, 0.55, white], [2.35, 0.18, gold], [2.2, 0.5, white]].reduce((y, [r, h, m]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r, h, 8), m); c.position.y = y + h / 2; B.add(c); return y + h; }, 0);
+    [[2.7, 0.55, white], [2.35, 0.18, gold], [2.2, 0.5, white]].reduce((y, [r, h, m]) => { const c = new THREE.Mesh(softCyl(r * 0.94, r, h, 8), m); c.position.y = y + h / 2; B.add(c); return y + h; }, 0);
     // ฐานบัว
-    const lb = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.5, 0.5, 24), gold); lb.position.y = 1.48; B.add(lb);
+    const lb = new THREE.Mesh(softCyl(1.95, 1.5, 0.5, 24), gold); lb.position.y = 1.48; B.add(lb);
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, pe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), gold); pe.scale.set(1, 1.6, 0.45); pe.position.set(Math.cos(a) * 1.72, 1.55, Math.sin(a) * 1.72); pe.rotation.y = -a + Math.PI / 2; pe.rotation.x = -0.35; B.add(pe); }
     // ขัดสมาธิ
     const lap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), gold); lap.scale.set(1.75, 0.5, 1.05); lap.position.set(0, 2.05, 0.15); B.add(lap);
     // พระวรกาย
     const tp = [[0.95, 0], [1.0, 0.4], [0.92, 0.9], [0.98, 1.45], [1.1, 1.8], [0.95, 2.05], [0.45, 2.2], [0.32, 2.3], [0, 2.32]].map(([a, b]) => new THREE.Vector2(a, b));
     const torso = new THREE.Mesh(new THREE.LatheGeometry(tp, 32), gold); torso.scale.set(1, 1, 0.72); torso.position.y = 2.05; B.add(torso);
-    const sash = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.5, 0.08), robe); sash.position.set(-0.35, 3.15, 0.66); sash.rotation.z = -0.55; B.add(sash);
+    const sash = new THREE.Mesh(softBox(0.42, 2.5, 0.08), robe); sash.position.set(-0.35, 3.15, 0.66); sash.rotation.z = -0.55; B.add(sash);
     // แขน: ซ้ายวางบนตัก (สมาธิ) · ขวาวางคว่ำที่เข่า (มารวิชัย)
     const arm = (sx, ex, ey, ez) => { const a = new THREE.Vector3(sx, 3.75, 0.05), b = new THREE.Vector3(ex, ey, ez), m = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, a.distanceTo(b), 6, 12), gold);
         m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); B.add(m); return b; };
@@ -1339,7 +1408,7 @@ function buildBuddha(gold) {
     const hl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), gold); hl.scale.set(1.3, 0.5, 1); hl.position.set(0, 2.42, 0.82); B.add(hl);
     arm(1.05, 1.2, 2.55, 0.5); const r2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.9, 6, 12), gold); r2.position.set(1.32, 2.15, 1.0); r2.rotation.x = 0.9; B.add(r2);
     // พระเศียร
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.35, 16), gold); neck.position.y = 4.45; B.add(neck);
+    const neck = new THREE.Mesh(softCyl(0.3, 0.34, 0.35, 16), gold); neck.position.y = 4.45; B.add(neck);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.66, 28, 20), gold); head.scale.set(0.95, 1.12, 0.95); head.position.y = 5.1; B.add(head);
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.69, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), robe); hair.scale.set(0.96, 1.1, 0.96); hair.position.y = 5.13; B.add(hair);
     for (let i = 0; i < 26; i++) { const ph = Math.random() * Math.PI * 0.38, th = Math.random() * Math.PI * 2, c = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), robe);
@@ -1349,34 +1418,34 @@ function buildBuddha(gold) {
     [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.55, 4, 8), gold); e.scale.z = 0.5; e.position.set(sd * 0.64, 4.92, 0.02); B.add(e);
         const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 12, Math.PI), dark); eye.rotation.z = Math.PI; eye.position.set(sd * 0.24, 5.12, 0.6); B.add(eye);
         const br = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 6, 12, Math.PI), dark); br.position.set(sd * 0.24, 5.2, 0.59); B.add(br); });
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), gold); nose.position.set(0, 5.0, 0.64); nose.rotation.x = 0.35; B.add(nose);
+    const nose = new THREE.Mesh(softCone(0.07, 0.24, 8), gold); nose.position.set(0, 5.0, 0.64); nose.rotation.x = 0.35; B.add(nose);
     const mo = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 6, 12, Math.PI), dark); mo.rotation.z = Math.PI; mo.position.set(0, 4.82, 0.6); B.add(mo);
-    const halo = glowSprite(7, glowTex('rgba(255,225,150,0.75)', 'rgba(255,190,90,0)')); halo.position.set(0, 4.6, -0.6); B.add(halo);
+    const halo = glowSprite(6, glowTex('rgba(255,215,160,0.5)', 'rgba(255,180,120,0)')); halo.position.set(0, 4.6, -0.6); B.add(halo);
     const halo2 = glowSprite(2.6, glowTex('rgba(255,240,190,1)', 'rgba(255,200,100,0)')); halo2.position.set(0, 6.9, 0); B.add(halo2);
     // โต๊ะหมู่บูชา (หน้าพระ) + เชิงเทียน + กระถางธูป + แจกัน
     const altar = new THREE.Group(); altar.position.z = 3.2; g.add(altar);
-    const tb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 0.9), toon(0x9b1c1c)); tb.position.y = 0.45; altar.add(tb);
-    const tt = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.08, 1.0), gold); tt.position.y = 0.92; altar.add(tt);
-    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.3, 16), gold); urn.position.y = 1.11; altar.add(urn);
+    const tb = new THREE.Mesh(softBox(2.8, 0.9, 0.9), toon(0xd9505a)); tb.position.y = 0.45; altar.add(tb);
+    const tt = new THREE.Mesh(softBox(2.95, 0.08, 1.0), gold); tt.position.y = 0.92; altar.add(tt);
+    const urn = new THREE.Mesh(softCyl(0.26, 0.2, 0.3, 16), gold); urn.position.y = 1.11; altar.add(urn);
     const smoke = [];
-    for (let i = 0; i < 7; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 4), toon(0x9a3412)); const ox = (i - 3) * 0.05; st.position.set(ox, 1.45, 0); st.rotation.z = ox * 1.2; altar.add(st);
+    for (let i = 0; i < 7; i++) { const st = new THREE.Mesh(softCyl(0.01, 0.01, 0.5, 4), toon(0x9a3412)); const ox = (i - 3) * 0.05; st.position.set(ox, 1.45, 0); st.rotation.z = ox * 1.2; altar.add(st);
         const tip = glowSprite(0.18, glowTex('rgba(255,120,60,1)', 'rgba(255,60,20,0)')); tip.position.set(ox * 1.3, 1.71, 0); altar.add(tip); }
     const SMK = glowTex('rgba(220,220,230,0.5)', 'rgba(200,200,210,0)');
     for (let i = 0; i < 6; i++) { const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SMK, transparent: true, depthWrite: false })); sm.userData.ph = i / 6; altar.add(sm); smoke.push(sm); }
-    [-1, 1].forEach(sd => { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), M.candle); ch.position.set(sd * 0.75, 1.21, 0); altar.add(ch);
+    [-1, 1].forEach(sd => { const ch = new THREE.Mesh(softCyl(0.06, 0.06, 0.5, 10), M.candle); ch.position.set(sd * 0.75, 1.21, 0); altar.add(ch);
         const fm = new THREE.Mesh(G.flame, M.flame); fm.scale.setScalar(1.6); fm.position.set(sd * 0.75, 1.53, 0); altar.add(fm); const gl = glowSprite(1.1); gl.position.copy(fm.position); altar.add(gl);
-        const vs = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.35, 12), gold); vs.position.set(sd * 1.22, 1.14, 0); altar.add(vs);
+        const vs = new THREE.Mesh(softCyl(0.12, 0.08, 0.35, 12), gold); vs.position.set(sd * 1.22, 1.14, 0); altar.add(vs);
         for (let k = 0; k < 5; k++) { const f = makeFlower(k % 2 ? 'bua' : 'dao'); f.scale.setScalar(0.9); f.position.set(sd * 1.22 + (k - 2) * 0.06, 1.3, (k % 2) * 0.05); f.rotation.z = (k - 2) * 0.18; altar.add(f); } });
     // ผ้าแดงรองดอกไม้ที่ทุกคนนำมาถวาย
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.4), toon(0x7f1d1d)); mat.rotation.x = -Math.PI / 2; mat.position.set(0, 0.03, 4.3); g.add(mat);
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.4), toon(0xc94a55)); mat.rotation.x = -Math.PI / 2; mat.position.set(0, 0.03, 4.3); g.add(mat);
     const mg = new THREE.Group(); mg.position.set(0, 0.04, 4.3); g.add(mg); WORLD.bu.mat = mg;
     WORLD.update.push(t => smoke.forEach(sm => { const f = (t * 0.25 + sm.userData.ph) % 1; sm.position.set(Math.sin(t + sm.userData.ph * 9) * 0.15 * f, 1.75 + f * 2.2, 0); sm.scale.setScalar(0.25 + f * 0.9); sm.material.opacity = (1 - f) * 0.7; }));
     scene.add(g);
 }
 // ดอกไม้: ดาวเรือง (ช่อกลมสีส้ม) · ดอกบัว (ดอกตูมสีชมพู)
 const FLW = [{ id: 'dao', icon: '🌼', label: 'ดอกดาวเรือง' }, { id: 'bua', icon: '🪷', label: 'ดอกบัว' }];
-const FLG = { dao: new THREE.IcosahedronGeometry(0.075, 1), bua: new THREE.LatheGeometry([[0, 0], [0.05, 0.02], [0.075, 0.08], [0.06, 0.16], [0.025, 0.22], [0, 0.25]].map(([a, b]) => new THREE.Vector2(a, b)), 12), stem: new THREE.CylinderGeometry(0.008, 0.008, 0.22, 4) };
-const FLM = { dao: new THREE.MeshToonMaterial({ color: 0xff9214, emissive: 0x4a1e00 }), dao2: new THREE.MeshToonMaterial({ color: 0xffb627, emissive: 0x4a2a00 }), bua: new THREE.MeshToonMaterial({ color: 0xff8fb8, emissive: 0x40101f }), stem: toon(0x3f8a3a) };
+const FLG = { dao: puff(0.075, 1), bua: new THREE.LatheGeometry([[0, 0], [0.05, 0.02], [0.075, 0.08], [0.06, 0.16], [0.025, 0.22], [0, 0.25]].map(([a, b]) => new THREE.Vector2(a, b)), 12), stem: softCyl(0.008, 0.008, 0.22, 4) };
+const FLM = { dao: softMat({ color: 0xff9214, emissive: 0x4a1e00 }), dao2: softMat({ color: 0xffb627, emissive: 0x4a2a00 }), bua: softMat({ color: 0xff8fb8, emissive: 0x40101f }), stem: toon(0x3f8a3a) };
 function makeFlower(kind) {
     const g = new THREE.Group();
     if (kind === 'bua') { const st = new THREE.Mesh(FLG.stem, FLM.stem); st.position.y = -0.1; g.add(st); const b = new THREE.Mesh(FLG.bua, FLM.bua); g.add(b); }
@@ -1392,14 +1461,15 @@ function addOffering(id, k) {
     mg.add(f); offered.push({ id, f }); if (offered.length > 90) { const o = offered.shift(); mg.remove(o.f); }
 }
 function tree(x, z, c) {
-    const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.4, 6), toon(0x5b3b24)); t.position.y = 0.7; g.add(t);
-    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(1.3 - i * 0.3, 1.5, 7), toon(c)); l.position.y = 1.6 + i * 0.7; g.add(l); }
+    const g = new THREE.Group(); const t = new THREE.Mesh(softCyl(0.18, 0.25, 1.4, 6), toon(0xa87650)); t.position.y = 0.7; g.add(t);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(softCone(1.35 - i * 0.3, 1.5, 24), toon(c)); l.position.y = 1.6 + i * 0.7; g.add(l); }
     const s = THREE.MathUtils.randFloat(0.9, 1.6); g.scale.set(s, s, s); g.position.set(x, 0, z); scene.add(g);
 }
-function lamp(x, z) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.3, 6), toon(0x3b2a1e)); p.position.set(x, 0.65, z); scene.add(p);
-    const h = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.28), std(0xffe2a0, { emissive: 0xffb347, emissiveIntensity: 1.2 })); h.position.set(x, 1.45, z); scene.add(h);
-    const g = glowSprite(1.4); g.position.set(x, 1.45, z); scene.add(g);
+function lamp(x, z) {   // โคมไฟหัวกลมหมวกเห็ด
+    const p = new THREE.Mesh(softCyl(0.055, 0.085, 1.3, 10), toon(0xb07850)); p.position.set(x, 0.65, z); scene.add(p);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 12), std(0xffe6a6, { emissive: 0xffc05a, emissiveIntensity: 0.9 })); h.position.set(x, 1.47, z); scene.add(h);
+    const c = new THREE.Mesh(softCone(0.27, 0.2, 18), toon(0xff9a7a)); c.position.set(x, 1.69, z); scene.add(c);
+    const g = glowSprite(1.25); g.position.set(x, 1.47, z); scene.add(g);
 }
 function fireworks(gate) {   // gate() = false → ไม่ยิง (คริสต์มาส: ยิงเฉพาะวันคริสต์มาส)
     const bursts = [], rockets = [], v3 = new THREE.Vector3(), FLASH = glowTex('rgba(255,255,255,0.9)', 'rgba(255,255,255,0)'), ROCKET = glowTex('rgba(255,230,170,1)', 'rgba(255,160,60,0)'), SPARK = glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
@@ -1715,7 +1785,7 @@ function lookOf(sex, lk, seed) {   // ไม่มีรหัส (เพื่�
 const myLk = () => { const l = lookOf(LOOK.sex, [LOOK.outfit || 'uni', (LOOK.hair || {})[LOOK.sex] || CHIBI.HAIRSTY[LOOK.sex][0][0], LOOK.hc == null ? 1 : LOOK.hc, LOOK.ey || 0, LOOK.sk == null ? 1 : LOOK.sk].join('.')); return [l.outfit, l.hair, l.hc, l.ey, l.sk].join('.'); };
 
 // ชิ้นส่วนที่ฉากอื่นใช้ร่วม (เทียน กระทง ดอกไม้)
-const G = { bun: new THREE.SphereGeometry(0.17, 14, 10), spark: new THREE.SphereGeometry(0.025, 6, 6), candle: new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), flame: new THREE.ConeGeometry(0.035, 0.1, 8) };
+const G = { bun: new THREE.SphereGeometry(0.17, 14, 10), spark: new THREE.SphereGeometry(0.025, 6, 6), candle: softCyl(0.035, 0.035, 0.32, 8), flame: softCone(0.035, 0.1, 8) };
 const M = { candle: toon(0xfff5d6), flame: new THREE.MeshBasicMaterial({ color: 0xffc94a }) };
 
 function makeChar(o) {   // o = { name, sex, color, lk, seed, thai, self }
@@ -1728,7 +1798,7 @@ function makeChar(o) {   // o = { name, sex, color, lk, seed, thai, self }
         const c = new THREE.Group(); const cd = new THREE.Mesh(G.candle, M.candle); c.add(cd); flame = new THREE.Mesh(G.flame, M.flame); flame.position.y = 0.21; c.add(flame);
         const gl = glowSprite(0.42); gl.position.y = 0.24; c.add(gl); c.position.set(0, 0.56, 0.46); c.scale.setScalar(0.72); body.add(c);
         const inc = new THREE.Group(); inc.position.set(-0.09, -0.02, 0.02); c.add(inc); const tips = [];
-        for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), toon(0x9a3412)); st.position.set((i - 1) * 0.02, 0.12, 0); st.rotation.z = (i - 1) * 0.12; inc.add(st);
+        for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(softCyl(0.006, 0.006, 0.4, 4), toon(0x9a3412)); st.position.set((i - 1) * 0.02, 0.12, 0); st.rotation.z = (i - 1) * 0.12; inc.add(st);
             const tp = glowSprite(0.12, glowTex('rgba(255,120,60,1)', 'rgba(255,60,20,0)')); tp.position.set((i - 1) * 0.045, 0.32, 0); inc.add(tp); tips.push(tp); }
         const smk = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(225,225,235,0.55)', 'rgba(200,200,210,0)'), transparent: true, depthWrite: false })); inc.add(smk);
         const fs = new THREE.Group(); fs.position.set(0.1, 0.02, 0.04); c.add(fs);
@@ -1762,14 +1832,14 @@ function bubble(text) {
 // ===================== กระทง =====================
 function makeKrathong(style) {
     const g = new THREE.Group();
-    if (style === 'bread') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.16, 18), toon(0xd9a35b)); g.add(b); }
-    else { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.14, 18), toon(0x4a8a3c)); g.add(b); }
+    if (style === 'bread') { const b = new THREE.Mesh(softCyl(0.34, 0.3, 0.16, 18), toon(0xd9a35b)); g.add(b); }
+    else { const b = new THREE.Mesh(softCyl(0.34, 0.28, 0.14, 18), toon(0x4a8a3c)); g.add(b); }
     const petal = style === 'lotus' ? toon(0xf9a8d4) : style === 'bread' ? toon(0xb7793a) : toon(0x3f7d33);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const p = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), petal); p.position.set(Math.cos(a) * 0.3, 0.13, Math.sin(a) * 0.3); p.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(p); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const p = new THREE.Mesh(softCone(0.07, 0.22, 4), petal); p.position.set(Math.cos(a) * 0.3, 0.13, Math.sin(a) * 0.3); p.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(p); }
     const fl = [0xfbbf24, 0xf97316, 0xfde68a, 0xffffff]; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const f = new THREE.Mesh(G.bun, toon(style === 'lotus' ? 0xfbcfe8 : fl[i % 4])); f.scale.setScalar(0.45); f.position.set(Math.cos(a) * 0.17, 0.14, Math.sin(a) * 0.17); g.add(f); }
     const c = new THREE.Mesh(G.candle, M.candle); c.position.y = 0.26; g.add(c);
     const fm = new THREE.Mesh(G.flame, M.flame); fm.position.y = 0.46; g.add(fm);
-    [-1, 1].forEach(s => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), toon(0x9a3412)); st.position.set(0.07 * s, 0.3, 0.05); st.rotation.z = 0.12 * s; g.add(st); });
+    [-1, 1].forEach(s => { const st = new THREE.Mesh(softCyl(0.008, 0.008, 0.4, 4), toon(0x9a3412)); st.position.set(0.07 * s, 0.3, 0.05); st.rotation.z = 0.12 * s; g.add(st); });
     const gl = glowSprite(1.3); gl.position.y = 0.48; g.add(gl);
     g.userData.glow = gl; return g;
 }
