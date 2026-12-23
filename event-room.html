@@ -63,6 +63,7 @@
         .act { border: 0; border-radius: 999px; padding: 11px 18px; font-size: 15px; font-weight: 600; color: #1f2937; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 20px rgba(245, 158, 11, .45); white-space: nowrap; }
         @media (max-width: 430px) { #actions { gap: 5px; } .act { padding: 10px 11px; font-size: 14px; } }
         @media (max-width: 370px) { #actions { gap: 4px; } .act { padding: 9px 8px; font-size: 13.5px; } }
+        #fmenu.hm button span { display: inline-block; width: 1.6em; } #fmenu.hm p { margin: 4px 12px 8px; font-size: 13px; color: #fcd34d; }
         #bld { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 16px)); padding: 10px; background: rgba(15, 23, 42, .84); z-index: 7; display: none; }
         body.building #bld { display: block; } body.building #actions, body.building #chat { display: none !important; }
         @media (min-width: 820px) { #bld { left: calc(50% - 170px); } body.building #demo, body.building #toast { z-index: 30; } }
@@ -1393,6 +1394,22 @@ async function homeTap(id, B) {
         else { const map = cellMap(CITY.lots[id]), n = BK[T].n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = map[(B.c + i) + '_' + (B.r + j)]; if (q && !(h && h.id === id && !h.own.c && q.key === h.key)) { toast('ที่ตรงนี้ไม่ว่าง · ต้องว่าง 3×3 ช่อง'); return; } } if (h) homeLeave(h, p); const k = B.c + '_' + B.r; p['items/' + k] = T + ':' + (h ? h.rot : 0); p['own/' + k] = me(0); msg = h ? '🏠 ย้ายบ้านแล้ว' : '🎉 สร้างบ้านของคุณแล้ว'; } }
     try { await NET.lotSet(id, p); if (msg) { toast(msg); if (!h) { sparkle(); NET.chat('🏠 ' + NET.me.name + ' มีบ้านในสาขา ' + CITY.lots[id].br + ' แล้ว'); } } drawBuild(); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + errT(e)); }
 }
+// ---- แตะที่ว่างในบล็อกสาขาตัวเอง → เมนูสร้าง/ย้ายบ้านตรงจุดนั้นเลย ----
+let hmAt = null;
+function homeMenu(e) {
+    const g = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.05), g)) return false; const L = CITY.L.find(l => !l.pub && Math.abs(g.x - l.cx) < LX / 2 && Math.abs(g.z - l.cz) < LZ / 2); if (!L || !canHome(L.id)) return false; const id = L.id, h = myHome(); if (h && h.id !== id) return false;
+    const map = cellMap(CITY.lots[id]), c0 = Math.floor((g.x - L.cx + LX / 2) / CELL), r0 = Math.floor((g.z - L.cz + LZ / 2) / CELL); const it = pickItem(e, id), own = it && !h && HOMEK.includes(it.k) && !ownOf(CITY.lots[id])[it.key] ? it : null; if (!own && (it || map[c0 + '_' + r0])) return false;   // แตะบ้านของสาขาที่ยังไม่มีเจ้าของ = รับเป็นบ้านตัวเองได้
+    let at = own ? [own.c, own.r] : null; if (!own) for (const [i, j] of [[1, 1], [0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]]) { const c = c0 - i, r = r0 - j; if (c < 0 || r < 0 || c + 3 > CX || r + 3 > CZ) continue; let ok = true; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const q = map[(c + a) + '_' + (r + b)]; if (q && !(h && !h.own.c && q.key === h.key)) ok = false; } if (ok) { at = [c, r]; break; } }   // เลื่อนให้พอดีที่ว่าง 3×3 ที่มีจุดแตะอยู่ด้วย
+    hmAt = { id, at, own, w: walkSpot(g.x, g.z) }; const walk = '<button onclick="hmGo()"><span>🚶</span>เดินมาที่นี่</button>', bd = canBuild(id) ? `<button onclick="hmDo('build')"><span>🏗️</span>สร้าง / แก้ไขพื้นที่สาขา</button>` : '', no = '<p>ตรงนี้แคบไปสำหรับบ้าน · ต้องว่าง 3×3 ช่อง' + (h ? '' : '<br>หรือแตะบ้านของสาขาที่ยังไม่มีเจ้าของ') + '</p>';
+    const m = $('fmenu'); fmUid = ''; m.innerHTML = h ? `<h3>🏠 ที่ว่างในสาขา ${esc(CITY.lots[id].br)}</h3>${walk}${at ? '<button onclick="hmDo(\'mv\')"><span>✋</span>ย้ายบ้านมาตรงนี้</button>' : no}<button onclick="hmDo('own')"><span>🔄</span>หมุน / เปลี่ยนแบบ / รื้อบ้าน</button>${bd}` : `<h3>🏠 ${own ? 'บ้านหลังนี้ยังไม่มีเจ้าของ' : 'สร้างบ้านตรงนี้'}</h3>${own ? '<button onclick="hmDo(\'me\')"><span>💛</span>ตั้งเป็นบ้านของฉัน</button>' : at ? HOMEK.map(k => `<button onclick="hmDo('${k}')"><span>${BK[k].i}</span>${BK[k].l}</button>`).join('') : no}${walk}${bd}`;
+    m.classList.add('on', 'hm'); const w = m.offsetWidth, hh = m.offsetHeight, up = e.clientY - hh - 34, y = up >= 60 ? up : e.clientY + 34; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + 'px'; m.style.top = Math.max(60, Math.min(innerHeight - hh - 8, y)) + 'px';
+    if (at) { const [x, z] = cellW(L, at[0], at[1], 3), q = CITY.ghost; q.visible = true; q.position.set(x, 0.1, z); q.scale.set(3 * CELL, 3 * CELL, 1); q.material.color.set(0x35d07f); } return true;
+}
+window.hmGo = () => { const a = hmAt; closeFriendMenu(); if (!a || !NET.me) return; NET.set({ x: a.w[0], z: a.w[1], sit: null }); marker.position.set(a.w[0], 0.2, a.w[1]); marker.userData.t = 1; camChase(); };
+window.hmDo = k => {
+    const a = hmAt; closeFriendMenu(); if (!a || !NET.me || !canHome(a.id)) return; if (k === 'own') { startHome(a.id); return; } if (k === 'build') { startBuild(a.id); return; } if (!a.at) return;
+    const h = myHome(), t = CITY.tool; if (h && h.id !== a.id) return; if (k !== 'mv' && h) { toast('คุณมีบ้านแล้ว · แตะที่ว่างเพื่อย้ายบ้าน'); return; } if (k === 'me') { const o = a.own && itemsOf(CITY.lots[a.id]).find(q => q.key === a.own.key); if (o) homeTap(a.id, { hit: o }); return; } CITY.tool = k === 'mv' ? (h && HOMEK.includes(h.k) ? h.k : 'h1') : k; homeTap(a.id, { c: a.at[0], r: a.at[1] }); CITY.tool = t;
+};
 const TINT = ['#ffffff', '#f3f7e2', '#e9f4e4', '#fff6e4', '#eef0e6'];
 function renderCity() {
     if (!LOUNGE || !CITY.signIM) return; const by = {}, add = (k, x, z, ry = 0, s = 1, c = 0) => (by[k] = by[k] || []).push([x, z, ry, s, c]), d = new THREE.Object3D(), col = new THREE.Color(), shops = [], homes = [], lamps = SKY.lamps.slice(); CITY.fl = CITY.pf.slice(); CITY.solids = [[0, 0, 2.7]].concat(WORLD.fsol || []);
@@ -1499,9 +1516,9 @@ function buildCell(e) { const L = lotOf(CITY.build), r = renderer.domElement.get
 // ---- แตะของที่สร้างไว้ → ปุ่ม หมุน / ย้าย / ลบ ----
 const BHT = { h1: 4.9, h2: 6.4, h3: 6.2, h4: 3.8, h5: 10, p1: 0.5, p2: 0.4, rd: 0.06, pv: 0.08 }, bBox = new THREE.Box3(), bPt = new THREE.Vector3(), bV = new THREE.Vector3();
 const bItem = k => itemsOf(CITY.lots[CITY.build]).find(o => o.key === k), bH = o => BHT[o.k] || (BK[o.k].c === 'tree' ? 3.6 : 0.9);
-function pickItem(e) {   // เลือกจากตัวของจริง (แตะหลังคาตึกก็โดนตึก) ไม่ใช่แค่ช่องพื้น
-    const L = lotOf(CITY.build), r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); let best = null, bd = 1e9;
-    itemsOf(CITY.lots[CITY.build]).forEach(o => { const [x, z] = cellW(L, o.c, o.r, o.n), c = BK[o.k].c, h = c === 'house' ? o.n * CELL / 2 - 0.45 : c === 'tree' ? 0.95 : o.n * CELL / 2; bBox.min.set(x - h, 0, z - h); bBox.max.set(x + h, bH(o), z + h); const q = ray.ray.intersectBox(bBox, bPt); if (q) { const d = q.distanceTo(camera.position); if (d < bd) { bd = d; best = o; } } }); return best;
+function pickItem(e, id = CITY.build) {   // เลือกจากตัวของจริง (แตะหลังคาตึกก็โดนตึก) ไม่ใช่แค่ช่องพื้น
+    const L = lotOf(id), r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); let best = null, bd = 1e9;
+    itemsOf(CITY.lots[id]).forEach(o => { const [x, z] = cellW(L, o.c, o.r, o.n), c = BK[o.k].c, h = c === 'house' ? o.n * CELL / 2 - 0.45 : c === 'tree' ? 0.95 : o.n * CELL / 2; bBox.min.set(x - h, 0, z - h); bBox.max.set(x + h, bH(o), z + h); const q = ray.ray.intersectBox(bBox, bPt); if (q) { const d = q.distanceTo(camera.position); if (d < bd) { bd = d; best = o; } } }); return best;
 }
 function bSel(o) { CITY.mv = null; CITY.sel = o ? o.key : null; const m = $('bMenu'); if (!o) { m.classList.remove('on'); CITY.ghost.visible = false; return; }
     const mine = CITY.home, rot = BK[o.k].n > 1; m.innerHTML = `<b>${BK[o.k].i} ${BK[o.k].l}</b><div>${rot ? '<button onclick="bAct(\'rot\')">🔄<span>หมุน</span></button>' : ''}<button onclick="bAct('mv')">✋<span>ย้าย</span></button>${!mine && HOMEK.includes(o.k) && (!ownOf(CITY.lots[CITY.build])[o.key] || ownOf(CITY.lots[CITY.build])[o.key].e === myKey()) ? `<button onclick="bAct('me')">${ownOf(CITY.lots[CITY.build])[o.key] ? '💛<span>บ้านฉัน ✓</span>' : '🏠<span>ตั้งเป็นบ้านฉัน</span>'}</button>` : ''}<button class="del" onclick="bAct('del')">🗑️<span>${mine && (myHome() || { own: {} }).own.c ? 'คืน' : 'ลบ'}</span></button></div>`; m.classList.add('on'); bMenuAt(); }
@@ -1875,7 +1892,7 @@ function buildClock() {
 const myBr = () => MGR || String((ME && ME.br) || (Q.get('demo') && Q.get('br')) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 window.goHome = () => {   // กลับบ้าน = บล็อกของสาขาตัวเอง · ยังไม่มีบล็อก = หอนาฬิกากลางสวน
     if (!NET.me) return; const L = lotsOfBr(myBr() || '-')[0], mh = myHome(); closeFriendMenu(); if (mh) { const [x, z] = homeSpot(mh); if (HOME.on) { toast('🏠 คุณอยู่ในบ้านแล้ว'); return; } HOME.want = { id: mh.id + '/' + mh.key, x, z }; NET.set({ x, z, sit: null }); camChase(); toast('🏠 กำลังเดินกลับบ้านของคุณ'); return; } if (!L) { goGarden(); toast(myBr() ? '🏠 สาขา ' + myBr() + ' ยังไม่มีบล็อก · พากลับหอนาฬิกากลางสวน' : '🏠 กลับหอนาฬิกากลางสวน'); return; }
-    const [x, z] = walkSpot(L.sx + (L.gz ? 4.5 : L.gx * 1.2), L.sz + (L.gz ? L.gz * 1.2 : 4.5)); NET.set({ x, z, sit: null }); camLot(L); toast('🏠 คุณยังไม่มีบ้าน · พาไปที่' + brT(L_br(L)) + ' แตะ 🏙️ เมือง เพื่อสร้างบ้าน');
+    const [x, z] = walkSpot(L.sx + (L.gz ? 4.5 : L.gx * 1.2), L.sz + (L.gz ? L.gz * 1.2 : 4.5)); NET.set({ x, z, sit: null }); camLot(L); toast('🏠 คุณยังไม่มีบ้าน · พาไปที่' + brT(L_br(L)) + ' แตะที่ว่างในบล็อก เพื่อสร้างบ้าน');
 };
 const L_br = L => (CITY.lots[L.id] || {}).br || '';
 function gardenDemo(names) {
@@ -3640,7 +3657,7 @@ window.enterRoom = () => {
 
 // ===================== แตะพื้นเพื่อเดิน (ลอยกระทง) =====================
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
-renderer.domElement.addEventListener('pointermove', buildHover);
+renderer.domElement.addEventListener('pointermove', buildHover); renderer.domElement.addEventListener('pointermove', e => { if (hmAt && (fingers.size > 1 || (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8))) closeFriendMenu(); });   // เลื่อนจอ = ปิดเมนูสร้างบ้าน
 const fingers = new Set(); ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => fingers.delete(e.pointerId)));
 renderer.domElement.addEventListener('pointerdown', e => { fingers.add(e.pointerId); downAt = fingers.size > 1 || e.button ? null : [e.clientX, e.clientY, e.timeStamp]; });   // สองนิ้ว (ซูม/เลื่อน) ไม่นับเป็นการแตะ
 renderer.domElement.addEventListener('pointerup', e => {
@@ -3665,6 +3682,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     const hit = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.18), hit)) return;
     if (LOUNGE) { const r = Math.hypot(hit.x, hit.z); if (r < 3) { const k = 3 / (r || 1); hit.x = (r ? hit.x : 1) * k; hit.z *= k; } }   // ไม่เดินทะลุน้ำพุ
     if (XF) { const ht = ray.intersectObjects(WORLD.xtHit, false)[0]; if (ht && ht.distance < camera.position.distanceTo(hit)) { const T0 = WORLD.tree, n = Math.hypot(ht.point.x - T0.x, ht.point.z - T0.z) || 1; hit.x = T0.x + (ht.point.x - T0.x) / n * XR0; hit.z = T0.z + (ht.point.z - T0.z) / n * XR0; } }   // แตะที่ต้น = เดินไปโคนต้นฝั่งที่เห็น
+    if (LOUNGE && homeMenu(e)) return;   // ที่ว่างในบล็อกสาขาตัวเอง = เมนูสร้างบ้าน
     const [wx, wz] = walkSpot(hit.x, hit.z); goAsk(wx, wz, '🚶 เดินมาที่นี่', () => { NET.set({ x: wx, z: wz, sit: null }); marker.userData.t = 1; });
 });
 // แตะพื้น → ขึ้นปุ่ม "เดินมาที่นี่" ตรงจุดนั้น · กดแล้วค่อยเดิน และกล้องย้ายไปเดินตามตัวละคร (เลื่อนจอเฉยๆ ไม่ทำให้เดิน)
@@ -3701,7 +3719,7 @@ function friendMenu(uid, cx, cy) {
     m.classList.add('on'); const w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px'; m.style.top = Math.max(60, Math.min(innerHeight - h - 8, cy - h - 16)) + 'px';
 }
-function closeFriendMenu() { $('fmenu').classList.remove('on'); fmUid = ''; }
+function closeFriendMenu() { $('fmenu').classList.remove('on', 'hm'); if (hmAt) { hmAt = null; if (!CITY.build && CITY.ghost) CITY.ghost.visible = false; } fmUid = ''; }
 window.fmTag = () => { const p = peersCache[fmUid]; closeFriendMenu(); if (p) insertMention(p.name); };
 window.fmWave = () => { const p = peersCache[fmUid]; closeFriendMenu(); if (!p) return; if (Date.now() - lastSend < 900) return; lastSend = Date.now(); const tx = '👋 สวัสดี @' + p.name; NET.chat(tx, mentionsOf(tx)); NET.set({ wave: NET.now() }); };
 window.fmGo = () => {
