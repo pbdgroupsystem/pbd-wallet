@@ -25,6 +25,7 @@
         #title h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #title p { margin: 0; font-size: 11px; color: var(--mut); }
         #snd { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; }
+        #goBtn { position: fixed; z-index: 6; display: none; transform: translate(-50%, -100%); border: 0; border-radius: 999px; padding: 12px 20px; font: 600 16px Kanit, sans-serif; color: #1f1300; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); white-space: nowrap; cursor: pointer; } #goBtn.on { display: block; animation: goPop .18s ease-out; } #goBtn::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #f7ab22; } @keyframes goPop { from { transform: translate(-50%, -80%) scale(.7); opacity: 0; } }
         #ytBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bd); background: var(--gl); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px; flex-shrink: 0; display: none; }
         #ytBtn.yt { color: #f87171; }
         .swr { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--bd); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 14px; padding: 11px 14px; font: inherit; font-size: 15px; margin-bottom: 8px; cursor: pointer; } .swr span { flex: 1; min-width: 0; } .swr small { display: block; color: var(--mut); font-size: 12.5px; } .swr i { flex: none; width: 46px; height: 26px; border-radius: 13px; background: #475569; position: relative; transition: background .2s; } .swr i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; } .swr[aria-checked=true] i { background: #22c55e; } .swr[aria-checked=true] i::after { transform: translateX(20px); } .swr:disabled { opacity: .5; }
@@ -308,6 +309,7 @@
             </div>
         </div>
     </div>
+    <button id="goBtn" type="button"></button>
     <div id="bld" class="glass"></div>
     <div id="sndm" class="modal" onclick="if(event.target===this)closeModal('sndm')"><div class="card glass" id="sndBody"></div></div>
     <div id="nagm" class="modal"><div class="card glass" id="nagBody"></div></div>
@@ -379,7 +381,7 @@ if (LOOK.sex !== 'm') LOOK.sex = 'f';
 
 document.title = 'PBD · ' + TITLE;
 $('roomTitle').textContent = (XMAS ? '🌸 ' : LOUNGE ? '🌷 ' : TYPE === 'loy' ? '🪷 ' : '🕯️ ') + TITLE;
-$('roomSub').textContent = XMAS ? 'แตะพื้นเพื่อเดิน · กดปั้นตุ๊กตาหิมะ แต่งหมวก ผ้าพันคอ' : LOUNGE ? 'แตะพื้นเพื่อเดิน · แตะเพื่อนเพื่อทักทาย' : TYPE === 'loy' ? 'แตะพื้นเพื่อเดิน · กดปุ่มลอยกระทงที่ริมน้ำ' : 'เลือกดอกไม้ จุดธูปเทียน เวียนขวา 3 รอบ แล้ววางดอกไม้ถวายพระ';
+$('roomSub').textContent = XMAS ? 'แตะพื้นแล้วกดเดิน · กดปั้นตุ๊กตาหิมะ แต่งหมวก ผ้าพันคอ' : LOUNGE ? 'แตะพื้นแล้วกดเดิน · แตะเพื่อนเพื่อทักทาย' : TYPE === 'loy' ? 'แตะพื้นแล้วกดเดิน · กดปุ่มลอยกระทงที่ริมน้ำ' : 'เลือกดอกไม้ จุดธูปเทียน เวียนขวา 3 รอบ แล้ววางดอกไม้ถวายพระ';
 window.goBack = () => { if (history.length > 1) history.back(); else location.href = './'; };
 
 // ===================== ฉาก 3 มิติ =====================
@@ -1261,7 +1263,7 @@ function buildCity() {
     buildSky(); buildPlaza(); buildClock(); if (FX) buildFest(); buildDeco(); try { buildOut(); } catch (e) { console.warn('out', e); } renderCity(); setTimeout(bakeStatic, 700);
     WORLD.update.push((t, dt) => {   // กล้องเดินตามเมื่อออกไปพื้นที่สาขา
         const a = avatars.get(NET.uid), me = NET.me; if (!a || !me || CITY.build || GARDEN.cam || CITY.hold === me.x + ',' + me.z) return; CITY.hold = ''; const p = a.position, mv = Math.hypot(me.x - p.x, me.z - p.z) > 0.1, out = p.x < -21 || p.x > 26 || p.z < -21 || p.z > 16;
-        if (!mv) return; if (!out && cityReg(me.x, me.z) === 'C' && me.x < 26 && !CITY.fol) return; CITY.fol = out || cityReg(me.x, me.z) !== 'C' || me.x > 26; const k = 1 - Math.exp(-dt * 2.6), tg = controls.target, dx = (p.x - tg.x) * k, dz = (p.z - tg.z) * k; tg.x += dx; tg.z += dz; camera.position.x += dx; camera.position.z += dz; });
+        if (!mv) { CITY.go = false; return; } if (!CITY.go && !out && cityReg(me.x, me.z) === 'C' && me.x < 26 && !CITY.fol) return; CITY.fol = CITY.go || out || cityReg(me.x, me.z) !== 'C' || me.x > 26; const k = 1 - Math.exp(-dt * 2.6), tg = controls.target, dx = (p.x - tg.x) * k, dz = (p.z - tg.z) * k; tg.x += dx; tg.z += dz; camera.position.x += dx; camera.position.z += dz; });
 }
 function lotSign(L, rec) {
     const g = L.cv.getContext('2d'), mine = rec && MGR && rec.br === MGR; g.fillStyle = rec ? '#fffdf7' : '#f6f1e6'; g.fillRect(0, 0, 512, 192); g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -3311,18 +3313,19 @@ window.enterRoom = () => {
 // ===================== แตะพื้นเพื่อเดิน (ลอยกระทง) =====================
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
 renderer.domElement.addEventListener('pointermove', buildHover);
-renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, Date.now()]; });
+const fingers = new Set(); ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => fingers.delete(e.pointerId)));
+renderer.domElement.addEventListener('pointerdown', e => { fingers.add(e.pointerId); downAt = fingers.size > 1 || e.button ? null : [e.clientX, e.clientY, Date.now()]; });   // สองนิ้ว (ซูม/เลื่อน) ไม่นับเป็นการแตะ
 renderer.domElement.addEventListener('pointerup', e => {
-    if (!downAt || !NET.me) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); if (moved > 8 || Date.now() - downAt[2] > 400) return;
+    fingers.delete(e.pointerId); if (!downAt || !NET.me || fingers.size) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); if (moved > 8 || Date.now() - downAt[2] > 400) return;
     if (CITY.build) { buildTap(e); return; }
     const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera);
     // แตะตัวละครเพื่อน = แท็ก @ชื่อ ในช่องแชท
     const objs = []; avatars.forEach((a, uid) => { if (uid !== NET.uid) objs.push(a); });
     const hitA = ray.intersectObjects(objs, true)[0];
     if (hitA) { let o = hitA.object; while (o && !o.userData.uid) o = o.parent; const p = o && peersCache[o.userData.uid]; if (p) { friendMenu(o.userData.uid, e.clientX, e.clientY); return; } }
-    closeFriendMenu();
-    if (XF && WORLD.slide && ray.intersectObject(WORLD.slide.g, true).some(h => !h.object.userData.noTap)) { goSlide(); return; }   // แตะสไลเดอร์น้ำแข็ง = ไปเล่น
-    if (LOUNGE && WORLD.seatHits) { const hs = ray.intersectObjects(WORLD.seatHits, false)[0]; if (hs) { sitBench(hs.object.userData.bench, hs.point); return; } }
+    closeFriendMenu(); goHide();
+    if (XF && WORLD.slide && ray.intersectObject(WORLD.slide.g, true).some(h => !h.object.userData.noTap)) { const q = ray.intersectObject(WORLD.slide.g, true)[0].point; goAsk(q.x, q.z, '🛝 เล่นสไลเดอร์', () => goSlide(), q.y); return; }   // แตะสไลเดอร์น้ำแข็ง = ไปเล่น
+    if (LOUNGE && WORLD.seatHits) { const hs = ray.intersectObjects(WORLD.seatHits, false)[0]; if (hs) { const id = hs.object.userData.bench, q = hs.point.clone(); goAsk(q.x, q.z, '🪑 นั่งตรงนี้', () => sitBench(id, q), q.y); return; } }
     if (LOUNGE && ray.intersectObject(LED.mesh, false)[0]) { openLed(); return; }
     if (LOUNGE) { const hl = ray.intersectObjects(CITY.hits, false)[0]; if (hl) { openLot(hl.object.userData.lot); return; } }   // แตะป้ายพื้นที่สาขา
     if (LOUNGE && WORLD.plotHits) { const hp = ray.intersectObjects(WORLD.plotHits, false)[0]; if (hp && hp.object.userData.plot) { openPlot(hp.object.userData.plot); return; } }   // แตะแปลง/ป้าย = เปิดหน้าต่างแปลง
@@ -3330,9 +3333,23 @@ renderer.domElement.addEventListener('pointerup', e => {
     const hit = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.18), hit)) return;
     if (LOUNGE) { const r = Math.hypot(hit.x, hit.z); if (r < 3) { const k = 3 / (r || 1); hit.x = (r ? hit.x : 1) * k; hit.z *= k; } }   // ไม่เดินทะลุน้ำพุ
     if (XF) { const ht = ray.intersectObjects(WORLD.xtHit, false)[0]; if (ht && ht.distance < camera.position.distanceTo(hit)) { const T0 = WORLD.tree, n = Math.hypot(ht.point.x - T0.x, ht.point.z - T0.z) || 1; hit.x = T0.x + (ht.point.x - T0.x) / n * XR0; hit.z = T0.z + (ht.point.z - T0.z) / n * XR0; } }   // แตะที่ต้น = เดินไปโคนต้นฝั่งที่เห็น
-    const [wx, wz] = walkSpot(hit.x, hit.z); NET.set({ x: wx, z: wz, sit: null });
-    marker.position.set(wx, 0.2, wz); marker.userData.t = 1;
+    const [wx, wz] = walkSpot(hit.x, hit.z); goAsk(wx, wz, '🚶 เดินมาที่นี่', () => { NET.set({ x: wx, z: wz, sit: null }); marker.userData.t = 1; });
 });
+// แตะพื้น → ขึ้นปุ่ม "เดินมาที่นี่" ตรงจุดนั้น · กดแล้วค่อยเดิน และกล้องย้ายไปเดินตามตัวละคร (เลื่อนจอเฉยๆ ไม่ทำให้เดิน)
+const GO = { p: null, fn: null, t: 0 }, goV = new THREE.Vector3();
+function goAsk(x, z, label, fn, y = 0.2) { GO.p = new THREE.Vector3(x, y, z); GO.fn = fn; GO.t = performance.now(); const b = $('goBtn'); b.textContent = label; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); marker.position.set(x, 0.2, z); goPlace(); }
+function goHide() { if (!GO.p) return; GO.p = null; $('goBtn').classList.remove('on'); }
+function goPlace() {
+    if (!GO.p) return; if (performance.now() - GO.t > 8000 || !NET.me || document.body.classList.contains('building') || document.querySelector('.modal.on')) { goHide(); return; } const b = $('goBtn'); marker.userData.t = 0.95;
+    goV.copy(GO.p).project(camera); const x = (goV.x + 1) / 2 * innerWidth, y = (1 - goV.y) / 2 * innerHeight, off = goV.z > 1 || x < -40 || x > innerWidth + 40 || y < 0 || y > innerHeight + 40; b.style.visibility = off ? 'hidden' : ''; if (off) return; const w = b.offsetWidth / 2 + 8;
+    b.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; b.style.top = Math.max(112, Math.min(innerHeight - 8, y - 16)) + 'px';
+}
+$('goBtn').onclick = () => { const f = GO.fn; goHide(); if (!f || !NET.me) return; f(); if (LOUNGE) camChase(); };
+function camChase() {   // ย้ายกล้องไปอยู่หลังตัวละคร แล้วเดินตามจนถึงที่หมาย
+    const a = avatars.get(NET.uid); if (!a) return; const m = camMode === 'p', o = camera.position.clone().sub(controls.target), az = Math.atan2(o.x, o.z), D = THREE.MathUtils.clamp(o.length(), m ? 15 : 13, m ? 24 : 22), el = THREE.MathUtils.clamp(Math.atan2(o.y, Math.hypot(o.x, o.z)), 0.38, 0.85), tt = new THREE.Vector3(a.position.x, 1.2, a.position.z);
+    GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: tt.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * D, Math.sin(el) * D, Math.cos(az) * Math.cos(el) * D)), t0: performance.now() }; CITY.hold = ''; CITY.go = true; CITY.fol = true; GARDEN.focused = true; renderActions();
+}
+
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; marker.userData.t = 0; scene.add(marker);
 
 
@@ -3370,7 +3387,7 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#fmenu') 
 // ===================== ถ่ายภาพบรรยากาศ =====================
 let shotBlob = null, shotUrl = '';
 window.snapshot = () => {
-    closeFriendMenu(); controls.update(); if (LOUNGE && LED.mesh) ledHole(false); renderer.render(scene, camera);   // วาดใหม่ก่อนอ่านภาพ (ไม่ต้องเปิด preserveDrawingBuffer)
+    goHide(); closeFriendMenu(); controls.update(); if (LOUNGE && LED.mesh) ledHole(false); renderer.render(scene, camera);   // วาดใหม่ก่อนอ่านภาพ (ไม่ต้องเปิด preserveDrawingBuffer)
     const src = renderer.domElement, W = src.width, H = src.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
     const k = W / 1000, pad = 22 * k, d = new Date(NET.now()), date = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
@@ -3427,7 +3444,7 @@ function orbitGarden() {   // หมุนมุมมอง = วนรอบ P
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
     WORLD.update.forEach(f => f(T, dt)); if (TYPE === 'loy') updKrathongs(T); if (XF) { updSnowmen(T); updOrnaments(T); updFlights(); } animateAvatars(T, dt);
-    if (marker.userData.t > 0) { marker.userData.t -= dt * 1.4; marker.material.opacity = Math.max(0, marker.userData.t); marker.scale.setScalar(1 + (1 - marker.userData.t)); }
+    goPlace(); if (marker.userData.t > 0) { marker.userData.t -= dt * 1.4; marker.material.opacity = Math.max(0, marker.userData.t); marker.scale.setScalar(1 + (1 - marker.userData.t)); }
     if (pv && $('pick').classList.contains('on')) { pv.ch.rotation.y = Math.sin(T * 0.8) * 0.6; const u = pv.ch.userData; u.body.position.y = Math.abs(Math.sin(T * 3)) * 0.04; const w = pv.r.domElement; if (w.width !== w.clientWidth * pv.r.getPixelRatio()) { pv.r.setSize(w.clientWidth, w.clientHeight, false); pv.c.aspect = w.clientWidth / w.clientHeight; pv.c.updateProjectionMatrix(); } pv.r.render(pv.s, pv.c); }
     controls.update(); if (LOUNGE) orbitGarden(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
