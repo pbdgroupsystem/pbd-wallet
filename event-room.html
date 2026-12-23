@@ -426,6 +426,7 @@ function puff(r = 1, detail = 0) {   // พุ่มไม้/เมฆฟูๆ
     g.computeVertexNormals(); return g;
 }
 const PUFFG = puff(1, 1);
+const CLOUDG = new THREE.SphereGeometry(1, 40, 28);
 function starGeo(r) {   // ดาวห้าแฉกอวบมน
     const sh = new THREE.Shape(), n = 10; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r * 0.52 : r * 0.92, x = Math.cos(a) * q, y = Math.sin(a) * q; if (!i) sh.moveTo(x, y); else sh.lineTo(x, y); }
     const g = new THREE.ExtrudeGeometry(sh, { depth: r * 0.18, bevelEnabled: true, bevelThickness: r * 0.22, bevelSize: r * 0.2, bevelSegments: 5 }); g.translate(0, 0, -r * 0.09); return g;
@@ -435,9 +436,9 @@ function meadow(n, at, y) {   // ดอกไม้จิ๋วกระจา�
     for (let i = 0; i < n; i++) { const [x, z] = at(), s = 0.7 + Math.random() * 0.7, col = pal[i % 4]; for (let k = 0; k < 4; k++) { const a = k / 3 * Math.PI * 2; d.position.set(x + (k < 3 ? Math.cos(a) * 0.09 * s : 0), y + (k < 3 ? 0.05 : 0.09) * s, z + (k < 3 ? Math.sin(a) * 0.09 * s : 0)); d.scale.set(s, s * 0.7, s); if (k === 3) d.scale.multiplyScalar(0.62); d.updateMatrix(); pg.setMatrixAt(i * 4 + k, d.matrix); pg.setColorAt(i * 4 + k, c.setHex(k === 3 ? 0xffc93c : col)); } }
     scene.add(pg);
 }
-function cloud(x, y, z, s, col = 0xffffff, sp = 0.25) {   // ก้อนเมฆฟู ลอยช้าๆ
+function cloud(x, y, z, s, col = 0xe4ecfb, sp = 0.25) {   // ก้อนเมฆฟู ลอยช้าๆ
     const g = new THREE.Group(), m = softMat({ color: col, fog: false });
-    [[0, 0, 0, 1.5], [1.5, -0.2, 0.2, 1.1], [-1.5, -0.25, 0.1, 1.15], [0.7, 0.75, -0.1, 1.05], [-0.7, 0.6, 0.1, 0.95], [2.5, -0.5, 0, 0.7], [-2.5, -0.5, 0.1, 0.72]].forEach(([a, b, c, r]) => { const q = new THREE.Mesh(PUFFG, m); q.position.set(a, b, c); q.scale.set(r, r * 0.82, r); g.add(q); });
+    [[0, 0, 0, 1.5], [1.5, -0.2, 0.2, 1.1], [-1.5, -0.25, 0.1, 1.15], [0.7, 0.75, -0.1, 1.05], [-0.7, 0.6, 0.1, 0.95], [2.5, -0.5, 0, 0.7], [-2.5, -0.5, 0.1, 0.72]].forEach(([a, b, c, r]) => { const q = new THREE.Mesh(CLOUDG, m); q.position.set(a, b, c); q.scale.set(r, r * 0.82, r); g.add(q); });
     g.scale.setScalar(s); g.position.set(x, y, z); scene.add(g); WORLD.update.push(t => { g.position.x = x + Math.sin(t * 0.05 * sp * 4 + z) * 3 * s; g.position.y = y + Math.sin(t * 0.5 + x) * 0.18 * s; }); return g;
 }
 
