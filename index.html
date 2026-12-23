@@ -2517,7 +2517,7 @@
             { id: 'baadmin', label: 'บันทึกรายการหัก', icon: 'fa-file-invoice-dollar', run: "openAdminPage('admin-branch.html')", show: R => R.baAdmin },
             { id: 'aaadmin', label: 'จัดการคูปอง', icon: 'fa-ticket', run: "openAdminPage('admin-activity.html')", show: R => R.aaAdmin },
             { id: 'pdxadmin', label: 'หักพ้อยคืน', icon: 'fa-rotate-left', run: "openAdminPage('admin-deduct.html')", show: R => R.allAdmin },
-            { id: 'lounge', label: 'ห้องพูดคุย', icon: 'fa-comments', run: "openLounge()", show: R => true },
+            { id: 'lounge', label: 'PBD City', icon: 'fa-city', run: "openLounge()", show: R => true },
             { id: 'attendees', label: 'ผู้เข้าร่วมกิจกรรม', icon: 'fa-user-check', run: 'openAttendees()', show: R => R.allAdmin || R.aaAdmin || R.mgmt },   // รายชื่อที่สแกน QR ลงทะเบียนหน้างาน
             { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
@@ -3205,11 +3205,11 @@
             return t >= from && t <= d; };
         if (!fxShowRoom()) { c.classList.add('hidden'); return; }   // ช่วงปกติไม่แสดงการ์ด (ห้องพูดคุยยังเข้าได้จากเมนู)
         c.classList.remove('hidden');
-        document.getElementById('frKicker').textContent = FEST_ROOM ? 'กิจกรรมออนไลน์ · LIVE' : 'ห้องพูดคุย · LIVE';
-        document.getElementById('frBtn').textContent = FEST_ROOM ? 'เข้าร่วมกิจกรรม' : 'เข้าห้องพูดคุย';
+        document.getElementById('frKicker').textContent = FEST_ROOM ? 'กิจกรรมออนไลน์ · LIVE' : 'PBD City · LIVE';
+        document.getElementById('frBtn').textContent = FEST_ROOM ? 'เข้าร่วมกิจกรรม' : 'เข้า PBD City';
         if (!FEST_ROOM) {
             document.getElementById('frEmoji').textContent = '💬';
-            document.getElementById('frTitle').textContent = 'ห้องพูดคุย PBD';
+            document.getElementById('frTitle').textContent = 'PBD City';
             document.getElementById('frDesc').textContent = 'แวะมาทักทาย คุยเล่นกับเพื่อนๆ ทุกสาขา ด้วยตัวละคร 3D';
             document.getElementById('frDate').classList.add('hidden'); return;
         }

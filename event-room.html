@@ -351,7 +351,7 @@ let FX = '', FROOM = '', THEME = '', FEST = null;   // เทศกาลที�
 if (LOUNGE) { try { const q = Q.get('fest'), j = await Promise.race([fetch('festivals.json', { cache: 'no-cache' }).then(r => r.json()), new Promise((_, n) => setTimeout(() => n(new Error('timeout')), 5000))]), d = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), L = (j.festivals || []).filter(f => f && f.theme && f.from && f.to), f = q === 'off' ? null : q ? L.find(f => f.theme === q) || { theme: q, id: q } : L.find(f => f.from <= d && d <= f.to); if (f) { FEST = f; THEME = f.theme; if ((f.room || f.theme) === 'xmas') { FX = 'xmas'; FROOM = String(f.id || 'xmas').replace(/[^\w-]/g, '').slice(0, 40); } } } catch (e) { console.warn('festival', e); } }
 const XF = XMAS || FX === 'xmas';
 const ROOM = (Q.get('room') || (LOUNGE ? 'lounge' : TYPE + '-demo')).replace(/[^\w-]/g, '').slice(0, 40);
-const TITLE = Q.get('title') || (XMAS ? 'ปั้นตุ๊กตาหิมะ · Merry Christmas' : LOUNGE ? 'PBD Garden · ห้องพูดคุย' : TYPE === 'loy' ? 'ลอยกระทงออนไลน์' : 'เวียนเทียนออนไลน์');
+const TITLE = Q.get('title') || (XMAS ? 'ปั้นตุ๊กตาหิมะ · Merry Christmas' : LOUNGE ? 'PBD City' : TYPE === 'loy' ? 'ลอยกระทงออนไลน์' : 'เวียนเทียนออนไลน์');
 const ROUND_MS = 36000, ROUNDS = 3, KT_LIFE = 170000, KT_SPEED = 0.17;
 const COLORS = ['#ef5b5b', '#f98a3c', '#f2c037', '#4cbf73', '#35b6cf', '#4c86ee', '#9270ea', '#f06aa6', '#f5f2ee', '#a9612f', '#27564a', '#2f3a56'];
 const KT = [{ id: 'leaf', icon: '🌿', label: 'ใบตอง' }, { id: 'lotus', icon: '🪷', label: 'ดอกบัว' }, { id: 'bread', icon: '🍞', label: 'ขนมปัง' }];
@@ -687,7 +687,7 @@ function buildLounge() {
     // ป้าย PBD Garden (แผ่นกระดาษขาว ตัวหนังสือดำ แบบหน้าเว็บ PBD Garden)
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 220; const g2 = cv.getContext('2d');
     g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, 640, 220); g2.fillStyle = '#2b2a27'; g2.font = '700 96px Kanit, sans-serif'; g2.textBaseline = 'middle'; g2.fillText('PBD Garden', 36, 84);
-    g2.fillStyle = '#5d5a54'; g2.font = '400 38px Kanit, sans-serif'; g2.fillText('ห้องพูดคุยของพวกเรา 🌷', 38, 168);
+    g2.fillStyle = '#5d5a54'; g2.font = '400 38px Kanit, sans-serif'; g2.fillText('สวนกลางเมืองของพวกเรา 🌷', 38, 168);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Group(), board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.58), new THREE.MeshBasicMaterial({ map: tx })); board.position.set(0, 2.5, 0.07); sign.add(board);
     const bk = new THREE.Mesh(softBox(4.75, 1.72, 0.1), toon(0xff8f6b)); bk.position.y = 2.5; sign.add(bk);
