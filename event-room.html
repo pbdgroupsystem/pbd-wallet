@@ -15,7 +15,7 @@
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; color: var(--tx); font-family: 'Kanit', sans-serif; }
         #stage { position: fixed; inset: 0; }
-        #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        #stage canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; touch-action: none; }
         .glass { background: var(--gl); border: 1px solid var(--bd); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); border-radius: 18px; }
         button { font-family: inherit; cursor: pointer; }
         #top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; z-index: 5; pointer-events: none; }
@@ -382,7 +382,7 @@ window.goBack = () => { if (history.length > 1) history.back(); else location.hr
 
 // ===================== ฉาก 3 มิติ =====================
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.setClearColor(0x000000, 1);
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;   // สีพาสเทลตรงตามที่ตั้ง (แสงเงาคิดเองใน softMat)
@@ -891,7 +891,7 @@ function renderGarden() {
         WORLD.update.push(() => {
             if (camera.position.distanceToSquared(FLORA.cam) > 4) floraDraw();
             if (GARDEN.growing.length) { const now = performance.now(); GARDEN.growing = GARDEN.growing.filter(f => { gSetFl(f, growF(now - f.born)); f.m.instanceMatrix.needsUpdate = true; return now - f.born < 1450; }); }
-            const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) GARDEN.cam = null; }
+            const C = GARDEN.cam; if (C) { const u = Math.min(1, (performance.now() - C.t0) / 900), e = u * u * (3 - 2 * u); controls.target.lerpVectors(C.ft, C.tt, e); camera.position.lerpVectors(C.fp, C.tp, e); if (u >= 1) { GARDEN.cam = null; GARDEN.azr = 1; } }
         });
     }
     const byKey = {}, coFl = {}; GARDEN.thanks.forEach(t => { if (t.co) { if (t.plot) (coFl[t.plot] = coFl[t.plot] || []).push(t); } else if (t.to) (byKey[t.to] = byKey[t.to] || []).push(t); });
@@ -1469,26 +1469,37 @@ const ledSrc = it => /^data:image\/(jpeg|png|webp);base64,/.test(it.d || '') || 
 function ledImg(it) { let o = LED.imgs[it.k]; if (!o) { o = LED.imgs[it.k] = new Image(); o.crossOrigin = 'anonymous'; o.onload = () => { o.ok = 1; LED.slot = -1; }; const s = ledSrc(it); if (s) o.src = s; } return o; }
 function ledCover(g, im, a) { const W = 1024, H = 576, w = im.videoWidth || im.width, h = im.videoHeight || im.height; if (!w) return; g.globalAlpha = a; const k = Math.min(W / w, H / h), f = Math.max(W / w, H / h); if (f / k > 1.02) { g.filter = 'blur(18px) brightness(.55)'; g.drawImage(im, (W - w * f) / 2, (H - h * f) / 2, w * f, h * f); g.filter = 'none'; } g.drawImage(im, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); g.globalAlpha = 1; }
 function ledBlank(g, txt, sub) { const q = g.createLinearGradient(0, 0, 1024, 576); q.addColorStop(0, '#e8352e'); q.addColorStop(0.55, '#b3151a'); q.addColorStop(1, '#1b1013'); g.fillStyle = q; g.fillRect(0, 0, 1024, 576); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 46; for (let i = -2; i < 8; i++) { g.beginPath(); g.moveTo(i * 190, 620); g.lineTo(i * 190 + 330, -40); g.stroke(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 210px Kanit, sans-serif'; g.fillText('PBD', 512, 230); g.font = '700 58px Kanit, sans-serif'; g.fillText(txt, 512, 395); g.font = '400 34px Kanit, sans-serif'; g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText(sub, 512, 465); }
-function ledDraw(a) { const g = LED.cv.getContext('2d'); g.globalAlpha = 1; const one = (im, al) => { if (im) ledCover(g, im, al); }; if (!LED.cur) { if (LED.ytId) ledBlank(g, '▶ กำลังฉายวิดีโอ', 'เดินเข้ามาที่ลานกิจกรรมเพื่อรับชม'); else if (DT) ledBlank(g, ...DT.led); else ledBlank(g, 'ลานกิจกรรมกลาง', 'พื้นที่โฆษณาและประชาสัมพันธ์'); if (LED.poster && LED.poster.ok) ledCover(g, LED.poster, 1); } else { g.fillStyle = '#000'; if (!LED.prev || a >= 1) g.fillRect(0, 0, 1024, 576); else one(LED.prev, 1); one(LED.cur, a); } LED.tx.needsUpdate = true; }
+function ledDraw(a) { const g = LED.cv.getContext('2d'); g.globalAlpha = 1; const one = (im, al) => { if (im) ledCover(g, im, al); }; if (!LED.cur) { if (LED.ytId) ledBlank(g, '▶ กำลังฉายวิดีโอ', LED.yerr ? 'คลิปนี้ฉายนอก YouTube ไม่ได้' : 'กำลังโหลด…'); else if (DT) ledBlank(g, ...DT.led); else ledBlank(g, 'ลานกิจกรรมกลาง', 'พื้นที่โฆษณาและประชาสัมพันธ์'); if (LED.poster && LED.poster.ok && !LED.yerr) ledCover(g, LED.poster, 1); } else { g.fillStyle = '#000'; if (!LED.prev || a >= 1) g.fillRect(0, 0, 1024, 576); else one(LED.prev, 1); one(LED.cur, a); } LED.tx.needsUpdate = true; }
 function ledStep(t, dt) {
     LED.glow.material.opacity = SKY.night * 0.32; LED.glow.visible = SKY.night > 0.02; const L = ledList(), v = L.find(i => i.k === LED.now && i.t !== 'img');
     const yt = v && v.t === 'yt' ? ytIdOf('v=' + v.v) : '', up = v && v.t === 'mp4' && v.f ? v : null, near = LV.near = LV.near || camera.position.x > 12 && Math.abs(camera.position.z - LEDZ) < 60, mp = up ? (near ? ledvUrl(up) : LV.url[up.f] || '') : v && v.t === 'mp4' && /^https:\/\//.test(v.u || '') ? v.u : '';
     if ((up ? up.k : '') !== (LED.upk || '')) { LED.upk = up ? up.k : ''; LED.poster = null; LED.slot = -1; if (up && ledSrc(up)) { const p = LED.poster = new Image(); p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = ledSrc(up); } }
-    if (yt !== LED.ytId) { LED.ytId = yt; if (yt) LED.poster = null; LED.slot = -1; if (LED.yt) { LED.yt.remove(); LED.yt = null; } if (yt) { const p = LED.poster = new Image(); p.crossOrigin = 'anonymous'; p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg'; } }
-    if (mp !== (LED.vid ? LED.vid.dataset.u : '')) { if (LED.vid) { LED.vid.pause(); LED.vid.removeAttribute('src'); LED.vid = null; LED.vtx.dispose(); LED.mesh.material.map = LED.tx; LED.slot = -1; } if (mp) { const e = LED.vid = document.createElement('video'); e.dataset.u = mp; e.crossOrigin = 'anonymous'; e.muted = e.loop = e.playsInline = true; e.src = mp; e.onloadedmetadata = () => { try { if (isFinite(e.duration)) e.currentTime = NET.now() / 1000 % e.duration; } catch (x) { } }; e.onplaying = () => { if (LED.vid === e) LED.mesh.material.map = LED.vtx; }; LED.vtx = new THREE.VideoTexture(e); LED.vtx.colorSpace = THREE.SRGBColorSpace; e.play().catch(() => { }); } }
+    if (yt !== LED.ytId) { LED.ytId = yt; if (yt) LED.poster = null; LED.slot = -1; ledYtOff(); if (yt) { const p = LED.poster = new Image(); p.crossOrigin = 'anonymous'; p.onload = () => { p.ok = 1; LED.slot = -1; }; p.src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg'; } }
+    if (mp !== (LED.vid ? LED.vid.dataset.u : '')) { if (LED.vid) { LED.vid.pause(); LED.vid.removeAttribute('src'); LED.vid = null; LED.vtx.dispose(); (LED.scrM || LED.mesh.material).map = LED.tx; LED.slot = -1; } if (mp) { const e = LED.vid = document.createElement('video'); e.dataset.u = mp; e.crossOrigin = 'anonymous'; e.muted = e.loop = e.playsInline = true; e.src = mp; e.onloadedmetadata = () => { try { if (isFinite(e.duration)) e.currentTime = NET.now() / 1000 % e.duration; } catch (x) { } }; e.onplaying = () => { if (LED.vid === e) (LED.scrM || LED.mesh.material).map = LED.vtx; }; LED.vtx = new THREE.VideoTexture(e); LED.vtx.colorSpace = THREE.SRGBColorSpace; e.play().catch(() => { }); } }
     if (LED.vid && LED.vid.paused && LED.vid.readyState > 2 && !(LED.pt > t)) { LED.pt = t + 3; LED.vid.play().catch(() => { }); }
     if (yt) { if (LED.slot !== -2) { LED.slot = -2; LED.cur = null; ledDraw(1); } ledYt(yt); return; }
     if (up) { if (!LED.vid && LED.slot !== -4) { LED.slot = -4; LED.cur = null; ledDraw(1); } return; }
     const I = L.filter(i => i.t === 'img'), n = I.length, s = n ? Math.floor(NET.now() / 8000) % n : -3; I.forEach(ledImg);
     if (s !== LED.slot && !LED.vid) { const im = n ? ledImg(I[s]) : null; if (n && !im.ok) return; LED.slot = s; LED.prev = LED.cur; LED.cur = im; LED.fade = LED.prev && LED.prev !== im ? 0 : 1; ledDraw(LED.fade); } if (LED.fade < 1) { LED.fade = Math.min(1, LED.fade + dt * 1.8); ledDraw(LED.fade); }
 }
-// YouTube: วางจอเล่นจริงทับตำแหน่งจอ LED ตามมุมกล้อง (เล่นเมื่อเข้ามาในลาน)
+// YouTube: ตัวเล่นจริงอยู่ "หลังฉาก" แล้วเจาะจอ LED ให้โปร่ง → เห็นวิดีโอจากทุกมุม คน/ต้นไม้บังได้จริง
+function ledHole(on) { if (!!LED.hole === !!on) return; LED.hole = on; LED.holeM = LED.holeM || new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, fog: false }); LED.scrM = LED.scrM || LED.mesh.material; LED.mesh.material = on ? LED.holeM : LED.scrM; LED.mesh.renderOrder = on ? -10 : 596; }
+const ytCmd = (func, args = []) => { try { LED.yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { } };
+function ledYtOff() { ledHole(false); if (LED.yt) { LED.yt.remove(); LED.yt = null; } LED.yok = LED.yerr = LED.ypause = LED.ysync = 0; }
+addEventListener('message', e => { if (!LED.yt || e.source !== LED.yt.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } LED.ymsg = 1; const st = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState;
+    if (st === 1) LED.yok = 1; if (d.info && d.info.duration > 5 && !LED.ysync && LED.yok) { LED.ysync = 1; if (!(d.info.videoData && d.info.videoData.isLive)) ytCmd('seekTo', [NET.now() / 1000 % d.info.duration, true]); }
+    if (d.event === 'onError') { LED.yerr = +d.info || 1; ledHole(false); LED.slot = -1; if (CITY_ADM) toast(LED.yerr === 101 || LED.yerr === 150 ? 'เจ้าของคลิปนี้ไม่อนุญาตให้ฉายนอก YouTube · ลองคลิปอื่น' : 'เปิดคลิปนี้บนจอไม่ได้ · ลองคลิปอื่น'); } });
+addEventListener('pointerdown', () => { if (LED.yt && !LED.yok && !LED.yerr) ytCmd('playVideo'); }, true);   // มือถือบางรุ่นเล่นได้หลังแตะจอเท่านั้น
 function ledYt(id) {
-    const c = camera.position, W = 1280, H = 720, show = c.x > (FX ? 34 : 16) && c.x < LEDX - 4 && Math.abs(c.z - LEDZ) < 34 && !document.querySelector('.modal.on') && !document.body.classList.contains('building'); if (!show) { if (LED.yt) LED.yt.style.display = 'none'; return; }
-    const v = new THREE.Vector3(), w = innerWidth, h = innerHeight, Q = []; for (const [y, z] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) { v.set(LEDX, LEDY + y * LEDH / 2, LEDZ + z * LEDW / 2).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.5) { if (LED.yt) LED.yt.style.display = 'none'; return; } v.applyMatrix4(camera.projectionMatrix); Q.push([(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]); }
-    if (!LED.yt) { const f = LED.yt = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'จอ LED'; f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&modestbranding=1'; f.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0;transform-origin:0 0;pointer-events:none;z-index:1;background:#000'; document.body.appendChild(f); }
+    const W = 1280, H = 720, v = new THREE.Vector3(), w = innerWidth, h = innerHeight, Q = []; let see = camera.position.x < LEDX - 1 && !LED.yerr; camera.updateMatrixWorld();
+    if (see) for (const [y, z] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) { v.set(LEDX, LEDY + y * LEDH / 2, LEDZ + z * LEDW / 2).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.5) { see = false; break; } v.applyMatrix4(camera.projectionMatrix); Q.push([(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]); }
+    if (see) { const X = Q.map(q => q[0]), Y = Q.map(q => q[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); see = b > 0 && a < w && d > 0 && c < h && b - a > 60 && d - c > 34; }
+    const now = performance.now(); if (!see) { ledHole(false); if (LED.yt) { LED.yt.style.visibility = 'hidden'; if (!LED.ypause && LED.yok) { LED.ypause = 1; ytCmd('pauseVideo'); } } return; }
+    if (!LED.yt) { const f = LED.yt = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'จอ LED'; f.tabIndex = -1; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=' + encodeURIComponent(location.origin); f.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0;transform-origin:0 0;pointer-events:none;z-index:0;background:#000'; LED.yt0 = now; LED.ymsg = 0;
+        f.onload = () => { let n = 0; const T = setInterval(() => { if (LED.yt !== f || LED.yok || LED.yerr || n++ > 40) { clearInterval(T); return; } try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'led', channel: 'widget' }), '*'); } catch (e) { } ytCmd('playVideo'); }, 500); }; const S = $('stage'); S.insertBefore(f, S.firstChild); }
+    if (LED.ypause) { LED.ypause = 0; LED.ysync = 0; ytCmd('playVideo'); }
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = Q, dx1 = x1 - x3, dx2 = x2 - x3, dy1 = y1 - y3, dy2 = y2 - y3, sx = x0 - x1 + x3 - x2, sy = y0 - y1 + y3 - y2, dt = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / dt, q = (dx1 * sy - sx * dy1) / dt, a = x1 - x0 + g * x1, b = x2 - x0 + q * x2, d = y1 - y0 + g * y1, e = y2 - y0 + q * y2;
-    LED.yt.style.display = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')';
+    LED.yt.style.visibility = ''; LED.yt.style.transform = 'matrix3d(' + [a / W, d / W, 0, g / W, b / H, e / H, 0, q / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => n.toFixed(9)).join(',') + ')'; ledHole(LED.yok || (!LED.ymsg && now - LED.yt0 > 8000));
 }
 function onLed(v) { v = v || {}; LED.items = v.items || {}; LED.now = v.now || 'img'; Object.keys(LED.imgs).forEach(k => { if (!LED.items[k]) delete LED.imgs[k]; }); LED.slot = -1; if (ledShown()) openLed(); }
 window.viewLed = () => { closeModal('lotm'); closeModal('ytm'); closeModal('citym'); const m = camMode === 'p', tt = new THREE.Vector3(LEDX - 14, 10, LEDZ); GARDEN.cam = { ft: controls.target.clone(), fp: camera.position.clone(), tt, tp: m ? new THREE.Vector3(31, 13, LEDZ) : new THREE.Vector3(34.6, 11.5, LEDZ), t0: performance.now() }; CITY.fol = false; CITY.hold = NET.me ? NET.me.x + ',' + NET.me.z : ''; GARDEN.focused = true; renderActions(); };
@@ -3258,7 +3269,7 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#fmenu') 
 // ===================== ถ่ายภาพบรรยากาศ =====================
 let shotBlob = null, shotUrl = '';
 window.snapshot = () => {
-    closeFriendMenu(); controls.update(); renderer.render(scene, camera);   // วาดใหม่ก่อนอ่านภาพ (ไม่ต้องเปิด preserveDrawingBuffer)
+    closeFriendMenu(); controls.update(); if (LOUNGE && LED.mesh) ledHole(false); renderer.render(scene, camera);   // วาดใหม่ก่อนอ่านภาพ (ไม่ต้องเปิด preserveDrawingBuffer)
     const src = renderer.domElement, W = src.width, H = src.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
     const k = W / 1000, pad = 22 * k, d = new Date(NET.now()), date = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
@@ -3308,7 +3319,7 @@ resize();
 const clock = new THREE.Clock(); let T = 0;
 let lastAz = null;
 function orbitGarden() {   // หมุนมุมมอง = วนรอบ PBD Garden เสมอ (อยู่บล็อกไหนก็วนรอบเมืองโดยมีสวนเป็นศูนย์กลาง)
-    const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || CITY.build) { lastAz = az; return; }
+    const az = controls.getAzimuthalAngle(), t = controls.target; if (lastAz == null || GARDEN.cam || GARDEN.azr || CITY.build) { GARDEN.azr = 0; lastAz = az; return; }
     let d = az - lastAz; lastAz = az; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1e-5) return;
     const x = t.x, z = t.z, c = Math.cos(d), s = Math.sin(d), nx = x * c + z * s, nz = z * c - x * s; t.x = nx; t.z = nz; camera.position.x += nx - x; camera.position.z += nz - z;
 }
