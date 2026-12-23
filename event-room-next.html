@@ -614,7 +614,7 @@ function buildLounge() {
     const mt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xd8332a)); mt.position.y = 0.9; mail.add(mt); mail.position.set(-3.1, 0, 4.9); scene.add(mail);
     const pot = new THREE.Mesh(softCyl(0.32, 0.24, 0.42, 12), toon(0xc76b3b)); pot.position.set(3.3, 0.21, 4.7); scene.add(pot);
     // แปลงปลูก: ขอบไม้ ดินเข้ม ต้นไม้ดอกหลากสี (ทุกต้นวาดรวมเป็นชุดเดียว เบาเครื่อง)
-    const soil = toon(0x96664a), balls = [];
+    const soil = softMat({ map: soilTex() }), balls = [];
     const bed = (cx, cz, w, d, id, ry = 0) => {
         const bg = new THREE.Group(); bg.position.set(cx, 0, cz); bg.rotation.y = ry; scene.add(bg);
         [[0, -d / 2, w + 0.3, 0.3], [0, d / 2, w + 0.3, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]].forEach(([x, z, bw, bd]) => { const b = new THREE.Mesh(softBox(bw, 0.42, bd), wood); b.position.set(x, 0.21, z); bg.add(b); });
@@ -780,7 +780,7 @@ function floraGeo(kind, vi) {
     } else if (kind === 'lav') {
         const pc = pick([['#5a3a9e', '#7d57c9', '#a98ae6'], ['#6b3f9c', '#9560c4', '#c9a0ea']]);
         for (let q = 0; q < 7; q++) { const a = q * 2.4, d = q ? 0.05 + q * 0.021 : 0, h = 0.86 - q * 0.035 + rnd(-0.05, 0.05), x = Math.cos(a) * d, z = Math.sin(a) * d, cv = tube([[x * 0.3, 0, z * 0.3], [x * 0.8, h * 0.5, z * 0.8], [x * 1.45, h, z * 1.45]], 0.008, 0.005, '#7fa36a');
-            for (let j = 0; j < 7; j++) { const f = 0.62 + j * 0.062, p = cv.getPoint(Math.min(1, f)), n = j > 5 ? 3 : 5, r = 0.026 * (1 - Math.max(0, j - 2) * 0.13); for (let i = 0; i < n; i++) { const g = i / n * 6.283 + j * 0.6; blob(p.x + Math.cos(g) * r, p.y + rnd(-0.006, 0.006), p.z + Math.sin(g) * r, 0.0165, 0.026, pc[(i + j) % 3], I, 3, 4); } } }
+            for (let j = 0; j < 7; j++) { const f = 0.62 + j * 0.062, p = cv.getPoint(Math.min(1, f)), n = j > 5 ? 3 : 5, r = 0.026 * (1 - Math.max(0, j - 2) * 0.13); for (let i = 0; i < n; i++) { const g = i / n * 6.283 + j * 0.6; blob(p.x + Math.cos(g) * r, p.y + rnd(-0.006, 0.006), p.z + Math.sin(g) * r, 0.0175, 0.028, pc[(i + j) % 3], I, 2, 4); } } }
         const LG = ['#5f7f5c', '#86a57c', '#a9c49a']; for (let i = 0; i < 16; i++) leaf(P0, i * 2.4, rnd(0.2, 0.34), 0.011, [rnd(0.9, 1.35), 1, 0.7], { c: LG, nu: 3, nv: 2 });
     } else {
         const pc = pick([['#6e0720', '#e0203c', '#ff5a5f'], ['#a30f45', '#f55f94', '#ffa9c6'], ['#b3202a', '#ff8a3d', '#ffc164']]);
@@ -791,6 +791,12 @@ function floraGeo(kind, vi) {
         const HG = ['#1f5a2a', '#2f7d38', '#57a04c']; [[0.18, 0.3], [0.32, 2.5], [0.45, 4.6], [0.6, 1.4], [0.74, 3.6], [0.86, 5.6]].forEach(([f, a], i) => leaf(cv.getPoint(f), a, 0.24 - i * 0.015, 0.075 - i * 0.004, [0.65, 0.15, -0.55], { c: HG, ruf: 0.008, rf: 9, w: u => Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * Math.pow(u, 0.72))), 0.75) }));
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function soilTex() {   // ดินร่วน: ก้อนดิน เศษใบไม้
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R = (a, b) => a + Math.random() * (b - a); g.fillStyle = '#7c5139'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) { const x = R(0, 512), y = R(0, 512), r = i < 500 ? R(5, 12) : R(1.2, 4.5); g.fillStyle = 'rgba(52,30,20,.42)'; g.beginPath(); g.ellipse(x + r * 0.2, y + r * 0.35, r, r * 0.8, R(0, 3), 0, 7); g.fill(); g.fillStyle = ['#8a5c42', '#946649', '#744a34', '#a07355'][i % 4]; g.beginPath(); g.ellipse(x, y, r * 0.9, r * 0.7, R(0, 3), 0, 7); g.fill(); }
+    for (let i = 0; i < 70; i++) { g.strokeStyle = i % 2 ? 'rgba(196,160,112,.75)' : 'rgba(110,140,70,.7)'; g.lineWidth = R(1, 2.4); const x = R(0, 512), y = R(0, 512), a = R(0, 6.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function floraMat() {   // วัสดุเดียวกับฉาก + ไหวตามลม (คำนวณบนการ์ดจอ)
     if (FLORA.mat) return FLORA.mat; const m = softMat({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), base = m.onBeforeCompile;
@@ -2666,7 +2672,7 @@ else if (LOUNGE) buildLounge();
 else if (XMAS) buildXmas();
 else buildWian();
 resize();
-window.__B='f1'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, floraMesh, gSetFl, renderGarden };
+window.__B='f2'; window.__R = { camera, controls, avatars, NET, scene, renderer, WORLD, GARDEN, FLORA, floraMesh, gSetFl, renderGarden };
 const clock = new THREE.Clock(); let T = 0;
 function loop() {
     const dt = Math.min(clock.getDelta(), 0.05); T += dt;
