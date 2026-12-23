@@ -3215,8 +3215,8 @@
         }
         const loy = FEST_ROOM.type === 'loy', xm = FEST_ROOM.type === 'xmas';
         document.getElementById('frEmoji').textContent = loy ? '🪷' : xm ? '⛄' : '🕯️';
-        document.getElementById('frTitle').textContent = loy ? 'ลอยกระทงออนไลน์' : xm ? 'ปั้นตุ๊กตาหิมะ' : FEST_ROOM.title;
-        document.getElementById('frDesc').textContent = loy ? 'ลอยกระทงพร้อมเพื่อนๆ แชทสด ถ่ายรูปเก็บไว้' : xm ? 'ปั้นตุ๊กตาหิมะ แต่งหมวก-ผ้าพันคอ ใต้ต้นคริสต์มาสกับเพื่อนๆ' : 'เวียนเทียนรอบพระเจดีย์ 3 รอบพร้อมเพื่อนๆ';
+        document.getElementById('frTitle').textContent = loy ? 'ลอยกระทงออนไลน์' : xm ? 'คริสต์มาสที่ PBD City' : FEST_ROOM.title;
+        document.getElementById('frDesc').textContent = loy ? 'ลอยกระทงพร้อมเพื่อนๆ แชทสด ถ่ายรูปเก็บไว้' : xm ? 'ปั้นตุ๊กตาหิมะ แขวนของบนต้น เล่นสไลเดอร์ ที่ลานกิจกรรมกับเพื่อนๆ' : 'เวียนเทียนรอบพระเจดีย์ 3 รอบพร้อมเพื่อนๆ';
         const dd = FEST_ROOM.day ? FEST_ROOM.day.split('-').map(Number) : null, w0 = dd ? new Date(Date.UTC(dd[0], dd[1] - 1, dd[2] - 2)).toISOString().slice(0, 10) : FEST_ROOM.from, w1 = FEST_ROOM.day || FEST_ROOM.to;   // ช่วงที่การ์ดแสดง (ก่อน 2 วัน + วันกิจกรรม)
         const dt = w0 ? fxThDate(w0) + (w1 && w1 !== w0 ? ' – ' + fxThDate(w1) : '') : '';
         document.getElementById('frDate').classList.toggle('hidden', !dt); document.querySelector('#frDate span').textContent = dt;
@@ -3256,8 +3256,8 @@
     }
     function hideNews(id) { const h = newsSeen(); if (h.indexOf(id) < 0) h.push(id); try { localStorage.setItem('pbdNewsHide', JSON.stringify(h.slice(-200))); } catch (e) { } renderNews(); }
     let FEST_ROOM = null;
-    function openLounge() { location.href = 'event-room.html?type=lounge&room=lounge&title=' + encodeURIComponent('ห้องพูดคุย PBD'); }
-    function openFestRoom() { if (!FEST_ROOM) return openLounge(); location.href = 'event-room.html?type=' + FEST_ROOM.type + '&room=' + encodeURIComponent(FEST_ROOM.id) + '&title=' + encodeURIComponent(FEST_ROOM.title); }
+    function openLounge() { location.href = 'event-room.html?type=lounge&room=lounge&title=' + encodeURIComponent('PBD City'); }
+    function openFestRoom() { if (!FEST_ROOM) return openLounge(); if (FEST_ROOM.type === 'xmas') { location.href = 'event-room.html?type=lounge&room=lounge&go=fest&title=' + encodeURIComponent('PBD City'); return; } location.href = 'event-room.html?type=' + FEST_ROOM.type + '&room=' + encodeURIComponent(FEST_ROOM.id) + '&title=' + encodeURIComponent(FEST_ROOM.title); }
     async function loadFestival() {
         let f = null;
         try {
