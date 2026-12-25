@@ -268,4 +268,5 @@
     if (FILE === 'index.html') { let n = 0; const iv = setInterval(() => { if (ready()) { clearInterval(iv); send(); setInterval(send, 60000); } else if (++n > 120) clearInterval(iv); }, 3000); }
 
     window.PBDLOG = { ev: ev, send: send, count: () => load().length };
+    if (FILE === 'index.html') { const a = document.createElement('script'); a.src = 'ask.js?v=1'; document.body.appendChild(a); }   // คำถามเลขา (ask.js · 25 ธ.ค. 2569)
 })();
