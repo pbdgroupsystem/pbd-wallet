@@ -4,10 +4,12 @@
  * ไม่แตะคำขอไปที่อื่น (ระบบหลังบ้าน GAS, LINE, CDN) → ข้อมูลยอดเงิน/คูปองไม่ถูกเก็บโดย service worker
  * แจ้งเตือน "เงินเข้าแล้ว": รับจาก Firebase Cloud Messaging (ข้อความแบบ data) แล้วแสดงเอง · กดแล้วเปิดแอป + เล่นเสียง
  * แก้ไฟล์นี้หรือเปลี่ยนไฟล์เสียงเมื่อไร ให้เปลี่ยน VERSION เพื่อล้างของเก่า */
-const VERSION = 'pbd-wallet-v147';
+const VERSION = 'pbd-wallet-v148';
 const SHELL = ['./', './index.html', './manifest.json', './firebase-config.js', './sounds/cash.mp3', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 try { importScripts('./firebase-config.js'); } catch (e) { }
+try { importScripts('./wl-sound.js'); } catch (e) { }   // PBD_SND: แจ้งเตือนนี้เป็นเรื่องไหน (เสียงแยกตามเรื่อง)
+const sndLink = (d, url) => { try { return self.PBD_SND ? self.PBD_SND.linkOf(d, url) : url; } catch (e) { return url; } };
 if (self.PBD_FIREBASE && self.PBD_FIREBASE.config) {
   try {
     importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
@@ -17,7 +19,7 @@ if (self.PBD_FIREBASE && self.PBD_FIREBASE.config) {
       // การลา (คำขอใหม่/ผลอนุมัติ) · กิจกรรม (ใหม่/เตือนก่อนวันงาน) · สิทธิประโยชน์ใหม่ → แสดงข้อความ กดแล้วเปิดหน้าที่เกี่ยวข้อง
       if (d.kind === 'leave' || d.kind === 'event' || d.kind === 'reward' || d.kind === 'notice' || d.kind === 'task' || d.kind === 'news') return self.registration.showNotification(d.title || 'PBD Wallet', {
         body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'pbd-' + d.kind + '-' + (d.id || ''), renotify: true,
-        vibrate: [150, 80, 150], data: { url: d.url || (d.kind === 'leave' ? 'leave.html' : './') } });
+        vibrate: [150, 80, 150], data: { url: sndLink(d, d.url || (d.kind === 'leave' ? 'leave.html' : './')) } });
       if (d.kind !== 'commission') return;
       return self.registration.showNotification(d.title || 'เงินเข้าแล้ว', {
         body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'pbd-cash', renotify: true,
@@ -42,7 +44,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'pbd-sounds').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -55,5 +57,5 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/\/firebase-config\.js$/.test(url.pathname)) { e.respondWith(fetch(req).catch(() => caches.match(req))); return; }   // ค่าตั้งค่า: เอาใหม่ก่อน
-  if (/\/(icons\/|sounds\/|manifest\.json)/.test(url.pathname)) e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+  if (/\/(icons\/|sounds\/cash\.mp3|manifest\.json)/.test(url.pathname)) e.respondWith(caches.match(req).then(hit => hit || fetch(req)));   // เสียงแยกตามเรื่อง (sounds/memo.mp3 ฯลฯ) ไม่ผ่านตรงนี้ เปลี่ยนไฟล์แล้วได้ของใหม่เอง
 });

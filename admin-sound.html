@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="#111827">
+    <title>PBD เสียงแจ้งเตือน</title>
+    <link rel="icon" href="icons/icon-192.png">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } };</script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; background: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+        .hero { background: linear-gradient(135deg, #111827 0%, #1f2937 45%, #7f1d1d 100%); }
+    </style>
+</head>
+<body class="min-h-screen pb-12 text-gray-900">
+    <header class="hero text-white px-4 pt-6 pb-16 rounded-b-[2rem] shadow-lg">
+        <div class="flex items-center justify-between max-w-3xl mx-auto gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="./" class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-label="กลับหน้า Wallet"><i class="fa-solid fa-arrow-left"></i></a>
+                <div class="min-w-0"><h1 class="text-xl font-bold leading-tight">เสียงแจ้งเตือน</h1><p id="who" class="text-xs text-gray-300 truncate">กำลังตรวจไฟล์…</p></div>
+            </div>
+            <button onclick="load()" class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-label="รีเฟรช"><i class="fa-solid fa-rotate-right"></i></button>
+        </div>
+    </header>
+    <main class="max-w-3xl mx-auto px-4 -mt-10 space-y-4">
+        <section class="bg-white rounded-2xl shadow-md p-4 text-sm text-gray-700 space-y-1">
+            <p class="font-bold text-gray-900">พนักงานได้ยินเสียงของคุณตอนไหน</p>
+            <p><i class="fa-solid fa-volume-high text-emerald-600 w-5"></i> เปิด Wallet อยู่บนจอ หรือกดแจ้งเตือนเข้ามา: เสียงที่คุณอัปโหลด</p>
+            <p><i class="fa-solid fa-hand-pointer text-sky-600 w-5"></i> iPhone และเปิดใน LINE: อาจต้องแตะจอ 1 ครั้งก่อน เสียงจึงดัง · ใน LINE ดังตอนเปิด Wallet แล้วพบรายการใหม่</p>
+            <p><i class="fa-solid fa-file-signature text-gray-500 w-5"></i> PBD MEMO: กดแจ้งเตือนแล้วเปิดหน้าเอกสารเลย จึงได้ยินเฉพาะตอนเปิด Wallet อยู่</p>
+            <p><i class="fa-solid fa-mobile-screen text-gray-500 w-5"></i> ปิดแอปอยู่: เสียงแจ้งเตือนของโทรศัพท์เอง เปลี่ยนจากที่นี่ไม่ได้</p>
+        </section>
+        <p id="msg" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-2xl px-4 py-3 break-words"></p>
+        <div id="rows" class="space-y-3"></div>
+        <section class="bg-white rounded-2xl shadow-md p-4 text-sm text-gray-700 space-y-2">
+            <p class="font-bold text-gray-900">ใส่หรือเปลี่ยนเสียง</p>
+            <p>ตั้งชื่อไฟล์ให้ตรงกับที่เขียนไว้ในแต่ละเรื่อง ตัวพิมพ์เล็กทั้งหมด แล้วอัปโหลดเข้าโฟลเดอร์ <b>sounds</b> บน GitHub เปลี่ยนเสียงให้อัปโหลดทับชื่อเดิม เลิกใช้ให้ลบไฟล์นั้น</p>
+            <p>ใช้ .mp3 หรือ .m4a ก็ได้ ถ้ามีทั้งสองแบบ แอปใช้ .mp3 · แนะนำยาว 2–4 วินาที เกิน 15 วินาทีจะถูกตัด</p>
+            <p>เครื่องพนักงานได้เสียงใหม่ตอนเปิด Wallet ครั้งถัดไป หลังอัปโหลดประมาณ 10 นาที</p>
+            <a href="https://github.com/pbdgroupsystem/pbd-wallet/tree/main/sounds" target="_blank" rel="noopener" class="block text-center py-3 rounded-xl bg-gray-900 text-white font-bold"><i class="fa-brands fa-github mr-1"></i>เปิดโฟลเดอร์ sounds</a>
+        </section>
+    </main>
+<script src="wl-sound.js?v=1"></script>
+<script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const CATS = [
+        ['memo', 'PBD MEMO', 'มีเอกสารใหม่', 'fa-file-signature', 'พนักงานที่ได้รับเอกสาร'],
+        ['request', 'คำขอรอดำเนินการ', 'มีคำขอใหม่', 'fa-inbox', 'ผู้ดูแลคำขอ'],
+        ['leave', 'อนุมัติการลา', 'มีใบลาใหม่ และผลอนุมัติ', 'fa-calendar-check', 'ผู้อนุมัติ และพนักงานที่ยื่นลา'],
+        ['task', 'งาน/มอบหมาย', 'มีงานใหม่', 'fa-list-check', 'พนักงานที่ได้รับงาน'],
+        ['news', 'ประกาศ', 'มีประกาศใหม่', 'fa-bullhorn', 'พนักงานที่เห็นประกาศนั้น'],
+        ['demonew', 'PBD Demo', 'มีสาธิตใหม่รอตรวจ', 'fa-person-chalkboard', 'หัวหน้าทีม และแอดมินสาขา'],
+        ['demofail', 'PBD Demo', 'มีสาธิตไม่ผ่าน', 'fa-circle-xmark', 'พนักงานที่ส่งสาธิต'],
+        ['coupon', 'คูปอง', 'ได้รับคูปองใหม่', 'fa-ticket', 'พนักงานที่ได้รับคูปอง'],
+    ];
+    const kb = n => n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    const F = {}, player = new Audio(); let playing = '', round = 0;   // F[เรื่อง] = { st: wait|none|net|bad|ok, name, size, sec, url }
+
+    /** เปิดเป็นเสียงได้จริงบนเครื่องนี้ไหม + ยาวกี่วินาที */
+    const seconds = url => new Promise((ok, bad) => { const a = new Audio(), t = setTimeout(() => bad(), 10000);
+        a.onloadedmetadata = () => { if (isFinite(a.duration)) { clearTimeout(t); ok(a.duration); } else { a.ondurationchange = () => { if (isFinite(a.duration)) { clearTimeout(t); ok(a.duration); } }; a.currentTime = 1e7; } };
+        a.onerror = () => { clearTimeout(t); bad(); }; a.preload = 'metadata'; a.src = url; });
+    async function load() {
+        const me = ++round; player.pause(); playing = ''; CATS.forEach(c => F[c[0]] = { st: 'wait' }); $('who').innerText = 'กำลังตรวจไฟล์…'; render();
+        await Promise.all(CATS.map(async c => { let o;
+            try { const f = await PBD_SND.fetchSound(c[0]);
+                if (!f) o = { st: 'none' }; else { o = { st: 'ok', name: f.name, size: f.blob.size, url: URL.createObjectURL(f.blob) }; try { o.sec = await seconds(o.url); } catch (e) { o.st = 'bad'; } }
+            } catch (e) { o = { st: 'net' }; }
+            if (me === round) { F[c[0]] = o; render(); } }));
+        if (me !== round) return;
+        $('who').innerText = 'มีเสียงแล้ว ' + CATS.filter(c => F[c[0]].st === 'ok').length + ' จาก ' + CATS.length + ' เรื่อง'; strangers(me);
+    }
+    /** ไฟล์ในโฟลเดอร์ที่ชื่อไม่ตรงกับเรื่องไหนเลย (พิมพ์ผิด / ตัวพิมพ์ใหญ่ / มี (1) ต่อท้าย) — ถามรายชื่อไฟล์จาก GitHub ถามไม่ได้ก็ข้าม */
+    async function strangers(me) {
+        try {
+            const l = await (await fetch('https://api.github.com/repos/pbdgroupsystem/pbd-wallet/contents/sounds')).json(), good = ['cash.mp3'];
+            CATS.forEach(c => PBD_SND.EXT.forEach(x => good.push(PBD_SND.FILES[c[0]] + x)));
+            const odd = l.filter(f => f.type === 'file' && good.indexOf(f.name) < 0 && !/^\.|\.(md|txt)$/i.test(f.name)).map(f => f.name);
+            if (me !== round) return; $('msg').classList.toggle('hidden', !odd.length); $('msg').textContent = 'ไฟล์ที่ชื่อไม่ตรงกับเรื่องไหน แอปจึงไม่ใช้: ' + odd.join(', ');
+        } catch (e) { }
+    }
+    function line(c) { const o = F[c[0]], file = PBD_SND.FILES[c[0]] + '.mp3';
+        if (o.st === 'wait') return '<span class="text-gray-500">กำลังตรวจ…</span>';
+        if (o.st === 'net') return '<span class="text-amber-800">ตรวจไม่ได้ เช็คอินเทอร์เน็ตแล้วกดรีเฟรช</span>';
+        if (o.st === 'none') return '<span class="text-gray-600">ยังไม่มีไฟล์ จึงเงียบเหมือนเดิม</span>';
+        if (o.st === 'bad') return '<span class="text-red-700">' + esc(o.name) + ' เปิดเป็นเสียงไม่ได้ ลองบันทึกเป็น MP3 ใหม่</span>';
+        return '<span class="text-emerald-800">พร้อมใช้ · ' + esc(o.name) + ' · ' + o.sec.toFixed(1) + ' วินาที · ' + kb(o.size) + '</span>' + (o.sec > 15 ? '<br><span class="text-amber-800">ยาวเกิน 15 วินาที แอปจะตัดเสียงส่วนที่เกิน</span>' : '') + (o.size > 1048576 ? '<br><span class="text-amber-800">ไฟล์ใหญ่เกิน 1 MB พนักงานจะโหลดช้า</span>' : ''); }
+    function render() {
+        $('rows').innerHTML = CATS.map(c => { const o = F[c[0]], ok = o.st === 'ok', on = playing === c[0];
+            return `<section class="bg-white rounded-2xl shadow-md p-4 flex items-start gap-3" data-k="${c[0]}">
+                <div class="w-11 h-11 rounded-xl ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'} flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${c[3]}"></i></div>
+                <div class="min-w-0 flex-1"><p class="font-bold leading-tight">${esc(c[1])} <span class="font-normal text-gray-600">${esc(c[2])}</span></p>
+                <p class="text-xs text-gray-600">ได้ยิน: ${esc(c[4])}</p>
+                <p class="mt-1 text-sm">ชื่อไฟล์ <b class="font-mono select-all">${PBD_SND.FILES[c[0]]}.mp3</b></p>
+                <p class="text-xs mt-0.5 break-words">${line(c)}</p></div>
+                ${ok ? `<button data-a="play" aria-label="${on ? 'หยุด' : 'ฟัง'} ${esc(c[2])}" class="self-center shrink-0 px-4 py-2.5 rounded-xl ${on ? 'bg-red-600' : 'bg-gray-900'} text-white text-sm font-semibold"><i class="fa-solid ${on ? 'fa-stop' : 'fa-play'} mr-1"></i>${on ? 'หยุด' : 'ฟัง'}</button>` : ''}
+                </section>`; }).join('');
+    }
+    $('rows').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (!b) return; const k = b.closest('[data-k]').dataset.k, same = playing === k;
+        player.pause(); playing = ''; if (!same) { playing = k; player.src = F[k].url; player.play().catch(() => { playing = ''; render(); }); } render(); });
+    player.onended = () => { playing = ''; render(); };
+    load();
+</script>
+    <script src="wl-log.js?v=1"></script>   <!-- บันทึกประวัติการใช้งาน -->
+</body>
+</html>

@@ -1918,6 +1918,7 @@
             const pend = (appState.activities || []).filter(a => a.kind === 'expense' && a.badge === 'รอหัก'), cp = (appState.coupons || []).filter(c => c.status === 'Available');
             return pend.map(a => ({ key: 'x:' + (a.id || [a.title, a.amount, a.time].join('|')), html: `<b>รายการรอหัก:</b> ${esc(String(a.title || '').replace(/\s*\[POSD:[^\]]*\]/, ''))} ${esc(a.amount)} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-red-50 border-red-100' }))
                 .concat(cp.map(c => ({ key: 'c:' + c.couponId, html: `<b>คูปองพร้อมใช้:</b> ${esc(c.rewardName)} (${esc(c.couponId)})`, cls: 'bg-green-50 border-green-100' })))
+                .concat((appState.demoReview || []).map(d => ({ key: 'v:' + d.key, html: `<b>🎥 สาธิตใหม่รอตรวจ:</b> ${esc(d.customer)} · ${esc(d.product)} <span class="text-gray-400">(${esc(d.date)})</span><div class="text-gray-600 mt-0.5">${esc(d.by)}${d.team ? ' · ทีม ' + esc(d.team) : ''}</div><div class="mt-1"><button type="button" onclick="Swal.close();openDemo()" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">ไปตรวจ</button></div>`, cls: 'bg-sky-50 border-sky-100' })))   // ผู้ตรวจสาธิต (25 ธ.ค. 2569)
                 .concat((appState.activities || []).filter(a => a.kind === 'coin' && a.type === 'earn' && /^ได้รับจากกิจกรรม /.test(a.title || '')).slice(0, 10).map(a => ({ key: 'g:' + [a.title, a.amount, a.time].join('|'), html: `<b>ได้รับ PBD Coin:</b> ${esc(a.amount)} · ${esc(a.title.replace(/^ได้รับจาก/, ''))} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-amber-50 border-amber-100' })))   // แอดมินมอบ Coin ตามกิจกรรม (25 ธ.ค. 2569)
                 .concat((appState.demoNotices || []).map(d => ({ key: 'd:' + d.key, html: `<b>สาธิตไม่ผ่าน (${esc(d.by)}):</b> ${esc(d.customer)} · ${esc(d.product)} <span class="text-gray-400">(${esc(d.date)})</span><div class="text-gray-600 mt-0.5">${esc(d.reason)}</div>`, cls: 'bg-orange-50 border-orange-100' })))
                 .concat((appState.memoNotices || []).filter(m => /^M\d{6}-[A-Z0-9]{4}$/.test(m.id || '')).map(m => ({ key: 'm:' + m.key, html: `<b>📄 เอกสารจาก HQ รอ${m.type === 'รับทราบ' ? 'รับทราบ' : 'เซ็น'}:</b> ${esc(m.title)} <span class="text-gray-400">(${esc(m.date)}${m.due ? ' · กำหนด ' + esc(m.due) : ''})</span><div class="mt-1"><button type="button" onclick="Swal.close();openMemo('${esc(m.id)}')" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">เปิดเอกสาร</button></div>`, cls: 'bg-red-50 border-red-100' })))   // PBD MEMO (19 ธ.ค. 2569)
@@ -2031,6 +2032,7 @@
                 Object.assign(appState, d, { loaded: true });
                 if (appState.history === undefined) appState.history = [];
                 renderAll();
+                try { if (window.PBD_SND) PBD_SND.onData(appState); } catch (e) { }   // เสียงแจ้งเตือนแยกตามเรื่อง (wl-sound.js)
                 loadAwards();
             } catch (e) {
                 setSyncing(false);
@@ -2398,6 +2400,7 @@
             if (!firebase.apps.length) firebase.initializeApp(FB.config);
             fbMsg = firebase.messaging();
             fbMsg.onMessage(p => { const d = (p && p.data) || {};
+                try { if (window.PBD_SND) PBD_SND.onPush(d); } catch (e) { }   // เสียงแจ้งเตือนแยกตามเรื่อง (wl-sound.js)
                 if (d.kind === 'commission') { showCash(+d.amount, +d.total); fetchUserData(true); }
                 else if (d.kind === 'news') {   // ประกาศใหม่ ขณะเปิดแอปอยู่
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
@@ -2408,6 +2411,11 @@
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
                         confirmButtonText: 'เปิดดู', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openTasks(); }));
+                }
+                else if (d.kind === 'notice' && /open=demo/.test(d.url || '')) {   // สาธิตใหม่รอตรวจ (ผู้ตรวจ) ขณะเปิดแอปอยู่ · 25 ธ.ค. 2569
+                    try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
+                    fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
+                        confirmButtonText: 'ไปตรวจ', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openDemo(); }));
                 }
                 else if (d.kind === 'event' || d.kind === 'reward') {   // กิจกรรมใหม่ / เตือนก่อนวันงาน / สิทธิประโยชน์ใหม่ ขณะเปิดแอปอยู่
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
@@ -2494,6 +2502,8 @@
             else if (kind === 'event') { const b = $id('eventsBox'); if (b && !b.classList.contains('hidden')) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         }
         function noticeFromUrl() {
+            if (new URLSearchParams(location.search).get('open') === 'demo') { try { history.replaceState(null, '', location.pathname); } catch (e) { }   // กดแจ้งเตือน "สาธิตใหม่รอตรวจ"
+                Swal.fire({ icon: 'info', title: 'มีสาธิตใหม่รอตรวจ', showCancelButton: true, confirmButtonText: 'ไปตรวจ', cancelButtonText: 'ไว้ก่อน', confirmButtonColor: '#dc2626' }).then(r => { if (r.isConfirmed) openDemo(); }); return; }
             const k = new URLSearchParams(location.search).get('open');
             if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task' || k === 'news' || k === 'requests') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
         }
@@ -2561,6 +2571,7 @@
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
             { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
             { id: 'newsadmin', label: 'ประชาสัมพันธ์', icon: 'fa-newspaper', run: 'openNewsAdmin()', show: R => R.allAdmin || R.aaAdmin },   // แอดมินลงข่าวแจ้งพนักงาน
+            { id: 'soundadmin', label: 'เสียงแจ้งเตือน', icon: 'fa-volume-high', run: "openAdminPage('admin-sound.html')", show: R => R.allAdmin },   // ไฟล์เสียงแยกตามเรื่องขึ้นครบไหม + ฟัง (ผู้ดูแลระบบ)
             { id: 'coinset', label: 'ตั้งค่า PBD Coin', icon: 'fa-coins', run: 'openCoinRate()', show: R => R.mgmt && R.allAdmin },   // 1 พ้อย = กี่ Coin
             { id: 'ptadmin', label: 'พ้อย Award', icon: 'fa-trophy', run: "openAdminPage('admin-points.html')", show: R => R.allAdmin },
             { id: 'pos', label: 'PBD POS', icon: 'fa-cash-register', run: 'openPos()', show: () => true },   // ทุกคนเห็น — สิทธิ์แยกตอนเข้าสู่ระบบ POS
@@ -2633,7 +2644,7 @@
             try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
             location.href = url;
         }
-        const ADMIN_MENU = { attendees: 1, newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, shopadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { soundadmin: 1, attendees: 1, newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, shopadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
@@ -3329,6 +3340,7 @@
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
     loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
+    <script src="wl-sound.js?v=1"></script>   <!-- เสียงแจ้งเตือนแยกตามเรื่อง -->
     <script src="features.js?v=7"></script>
     <script src="shop-pay.js?v=1"></script>   <!-- จ่ายร้านด้วย PBD Coin + เลขคิว -->
     <script src="wl-log.js?v=1"></script>   <!-- บันทึกประวัติการใช้งาน (เปิดหน้า/เมนู/กดปุ่ม/PBD City) -->
