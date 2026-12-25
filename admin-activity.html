@@ -19,7 +19,7 @@
         body { font-family: 'Kanit', sans-serif; background: #f3f4f6; -webkit-tap-highlight-color: transparent; }
         .hero { background: linear-gradient(135deg, #111827 0%, #1f2937 45%, #7f1d1d 100%); }
         .tab[aria-selected="true"] { background: #fff; color: #b91c1c; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-        .chip[aria-pressed="true"] { background: #dc2626; color: #fff; }
+        .chip[aria-pressed="true"], .gvk[aria-pressed="true"] { background: #dc2626; color: #fff; }
         #reader video { border-radius: 1rem; object-fit: cover; }
         #reader { border: none !important; }
         .swal2-popup { font-family: 'Kanit', sans-serif; }
@@ -50,10 +50,12 @@
             <div class="bg-white rounded-2xl shadow-md p-3.5"><p class="text-xs text-gray-500">เหรียญที่ใช้แลก</p><p id="kCoins" class="text-2xl font-extrabold text-red-600">–</p><p class="text-[10px] text-gray-400">PBD Coin</p></div>
         </section>
 
-        <nav class="bg-gray-200 rounded-2xl p-1 grid grid-cols-3 text-sm font-semibold text-gray-600 lg:max-w-xl" role="tablist">
-            <button class="tab py-2 rounded-xl" data-tab="track" role="tab" aria-selected="true"><i class="fa-solid fa-chart-column"></i> ติดตาม</button>
-            <button class="tab py-2 rounded-xl" data-tab="catalog" role="tab" aria-selected="false"><i class="fa-solid fa-layer-group"></i> คูปอง</button>
-            <button class="tab py-2 rounded-xl" data-tab="grant" role="tab" aria-selected="false"><i class="fa-solid fa-gift"></i> มอบคูปอง</button>
+        <nav class="bg-gray-200 rounded-2xl p-1 grid grid-cols-5 text-[11px] sm:text-sm leading-tight font-semibold text-gray-600 lg:max-w-2xl" role="tablist">
+            <button class="tab py-2 rounded-xl" data-tab="track" role="tab" aria-selected="true"><i class="fa-solid fa-chart-column block sm:inline mb-0.5"></i> ติดตาม</button>
+            <button class="tab py-2 rounded-xl" data-tab="catalog" role="tab" aria-selected="false"><i class="fa-solid fa-layer-group block sm:inline mb-0.5"></i> คูปอง</button>
+            <button class="tab py-2 rounded-xl" data-tab="grant" role="tab" aria-selected="false"><i class="fa-solid fa-gift block sm:inline mb-0.5"></i> มอบ</button>
+            <button class="tab py-2 rounded-xl" data-tab="qr" role="tab" aria-selected="false"><i class="fa-solid fa-qrcode block sm:inline mb-0.5"></i> QR รับฟรี</button>
+            <button class="tab py-2 rounded-xl" data-tab="coins" role="tab" aria-selected="false"><i class="fa-solid fa-coins block sm:inline mb-0.5"></i> ยอด Coin</button>
         </nav>
 
         <!-- ติดตาม -->
@@ -89,40 +91,87 @@
         <!-- แคตตาล็อก -->
         <div id="pane-catalog" class="hidden space-y-3">
             <button onclick="editReward()" class="w-full lg:w-auto lg:px-8 py-3.5 rounded-2xl bg-gradient-to-r from-red-700 to-red-500 text-white font-bold shadow active:scale-[.98] transition"><i class="fa-solid fa-plus"></i> สร้างคูปองกิจกรรม</button>
+            <a href="admin-shop.html" class="block text-center py-3 rounded-2xl bg-white shadow-md text-sm font-bold text-red-700"><i class="fa-solid fa-store"></i> มูลค่าคูปองเป็นบาท / ยอดร้านค้า / QR ร้าน</a>
             <div id="catalog" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
             <p class="text-[11px] text-gray-400 text-center">พนักงานเห็นคูปองเฉพาะช่วงวันที่แลกได้ · คูปองที่แลกแล้วหมดอายุวันจัดกิจกรรม 23:00 น.</p>
         </div>
 
-        <!-- มอบคูปอง -->
+        <!-- มอบคูปอง / PBD Coin หลายคน ตามกิจกรรม (25 ธ.ค. 2569) -->
         <div id="pane-grant" style="display:none" class="hidden space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
-            <section class="bg-white rounded-2xl shadow-md p-4 space-y-3">
-                <h2 class="font-bold text-base">มอบคูปองให้พนักงาน <span class="text-xs font-normal text-gray-500">(ไม่หักเหรียญ)</span></h2>
+            <section class="bg-white rounded-2xl shadow-md p-4 space-y-4">
+                <div id="gvPending"></div>
+                <div class="grid grid-cols-2 gap-2" id="gvKind">
+                    <button type="button" data-k="coupon" class="gvk py-2.5 rounded-xl bg-gray-100 text-sm font-bold" aria-pressed="true"><i class="fa-solid fa-ticket"></i> มอบคูปอง</button>
+                    <button type="button" data-k="coin" class="gvk py-2.5 rounded-xl bg-gray-100 text-sm font-bold" aria-pressed="false"><i class="fa-solid fa-coins"></i> มอบ PBD Coin</button>
+                </div>
                 <div>
-                    <p class="text-sm font-semibold mb-1">1. พนักงาน</p>
+                    <p class="text-sm font-semibold mb-1">1. แจกในกิจกรรมอะไร</p>
+                    <select id="gvEvent" onchange="gvEventChange()" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white"></select>
+                    <input id="gvEventName" maxlength="100" class="hidden mt-2 w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm" placeholder="พิมพ์ชื่อกิจกรรม เช่น รางวัลยอดขายสูงสุด">
+                </div>
+                <div id="gvCouponBox" class="grid grid-cols-4 gap-2">
+                    <div class="col-span-3 min-w-0"><p class="text-sm font-semibold mb-1">2. คูปอง</p><select id="gReward" onchange="gvSum()" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white"></select></div>
+                    <div><p class="text-sm font-semibold mb-1">ใบ/คน</p><input id="gvQty" type="number" inputmode="numeric" min="1" max="20" value="1" oninput="gvSum()" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm"></div>
+                </div>
+                <div id="gvCoinBox" class="hidden">
+                    <p class="text-sm font-semibold mb-1">2. จำนวน PBD Coin ต่อคน</p>
+                    <input id="gvCoin" type="number" inputmode="numeric" min="1" oninput="gvSum()" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-lg font-bold" placeholder="เช่น 100">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1"><p class="text-sm font-semibold">3. มอบให้ใคร</p><button type="button" onclick="gvClear()" class="text-xs font-semibold text-gray-500">ล้างที่เลือก</button></div>
+                    <div id="gvScopes" class="flex flex-wrap gap-1.5 mb-2"></div>
                     <div id="readerWrap" class="hidden mb-2">
                         <div id="reader" class="w-full overflow-hidden rounded-2xl bg-black"></div>
                         <button onclick="stopScan()" class="mt-2 w-full py-2 rounded-xl bg-gray-200 font-semibold text-sm">ปิดกล้อง</button>
                     </div>
                     <div class="flex gap-2">
-                        <input id="gEmp" list="empList" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2.5 text-sm" placeholder="พิมพ์ชื่อ หรือรหัสพนักงาน" onchange="pickEmp(this.value)">
+                        <input id="gvSearch" oninput="gvList()" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2.5 text-sm" placeholder="ค้นหาชื่อ ชื่อเล่น รหัส หรือสาขา">
                         <button id="scanBtn" onclick="startScan()" class="px-3.5 rounded-xl bg-gray-900 text-white text-sm font-bold shrink-0" aria-label="สแกน QR พนักงาน"><i class="fa-solid fa-qrcode"></i> สแกน</button>
                     </div>
-                    <datalist id="empList"></datalist>
-                    <p id="gEmpInfo" class="text-xs text-gray-500 mt-1">สแกน QR ของฉัน ใน Wallet ของพนักงาน หรือเลือกจากรายชื่อ</p>
+                    <div id="gvPeople" class="mt-2 max-h-72 overflow-y-auto rounded-xl border border-gray-200 divide-y divide-gray-100"><p class="text-sm text-gray-400 text-center py-6">กำลังโหลดรายชื่อ…</p></div>
+                    <p class="text-[11px] text-gray-400 mt-1">แสดงเฉพาะพนักงานที่ใช้งาน PBD Wallet อยู่ · เลือกสาขาแล้วแตะชื่อเพื่อเอาบางคนออกได้</p>
                 </div>
-                <div>
-                    <p class="text-sm font-semibold mb-1">2. คูปอง</p>
-                    <select id="gReward" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white"></select>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div><p class="text-sm font-semibold mb-1">จำนวน</p><input id="gQty" type="number" min="1" max="20" value="1" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm"></div>
-                    <div class="col-span-2"><p class="text-sm font-semibold mb-1">เหตุผล / กิจกรรม</p><input id="gNote" maxlength="100" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm" placeholder="เช่น รางวัลยอดขายสูงสุด"></div>
-                </div>
-                <button onclick="grant()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-700 to-red-500 text-white font-bold shadow active:scale-[.98] transition"><i class="fa-solid fa-gift"></i> มอบคูปอง</button>
+                <div><p class="text-sm font-semibold mb-1">หมายเหตุ <span class="font-normal text-gray-400">(ไม่ใส่ก็ได้)</span></p><input id="gvNote" maxlength="100" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm" placeholder="เช่น รางวัลที่ 1"></div>
+                <div id="gvSummary" class="rounded-xl bg-gray-50 p-3 text-sm"></div>
+                <button id="gvBtn" onclick="gvGive()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-700 to-red-500 text-white font-bold shadow active:scale-[.98] transition"><i class="fa-solid fa-gift"></i> ตรวจแล้วมอบ</button>
             </section>
             <section class="bg-white rounded-2xl shadow-md p-4">
-                <h2 class="font-bold text-sm mb-2">มอบล่าสุด</h2>
-                <div id="granted" class="space-y-2"></div>
+                <h2 class="font-bold text-sm mb-2">ประวัติการมอบตามกิจกรรม</h2>
+                <div id="gvHist" class="space-y-2"><p class="text-xs text-gray-400 text-center py-3">กำลังโหลด…</p></div>
+                <div id="grantedBox" class="hidden mt-4"><h2 class="font-bold text-sm mb-2">คูปองที่มอบแบบเดิม</h2><div id="granted" class="space-y-2"></div></div>
+            </section>
+        </div>
+
+        <!-- QR รับคูปองฟรีหน้างาน (ย้ายมาจากหน้าจัดการกิจกรรม 25 ธ.ค. 2569) -->
+        <div id="pane-qr" style="display:none" class="hidden space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+            <section class="bg-white rounded-2xl shadow-md p-4 space-y-3">
+                <h2 class="font-bold text-base">สร้าง QR รับคูปองฟรี</h2>
+                <label class="block"><span class="text-sm font-semibold">คูปอง</span><select id="fqReward" class="mt-1 w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white"></select></label>
+                <label class="block"><span class="text-sm font-semibold">กิจกรรม / ชื่องาน</span><input id="fqNote" list="fqEvents" maxlength="100" placeholder="เลือกกิจกรรม หรือพิมพ์เอง" class="mt-1 w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm"></label><datalist id="fqEvents"></datalist>
+                <div class="grid grid-cols-2 gap-2"><label class="text-sm font-semibold min-w-0">สแกนได้ตั้งแต่<input id="fqFrom" type="date" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2.5 text-sm font-normal"></label>
+                    <label class="text-sm font-semibold min-w-0">ถึง<input id="fqTo" type="date" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2.5 text-sm font-normal"></label></div>
+                <label class="block"><span class="text-sm font-semibold">จำนวนคูปองทั้งหมด</span><input id="fqLimit" type="number" inputmode="numeric" min="1" placeholder="ว่าง = ไม่จำกัด" class="mt-1 w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm"></label>
+                <button onclick="fqCreate()" class="w-full py-3.5 rounded-2xl bg-orange-500 text-white font-bold shadow active:scale-[.98] transition"><i class="fa-solid fa-qrcode"></i> สร้าง QR</button>
+                <p class="text-[11px] text-gray-400">พนักงานรับได้คนละ 1 ใบต่อ QR · ไม่หักเหรียญ · คูปองเข้า "คูปองของฉัน" ทันที</p>
+            </section>
+            <section class="bg-white rounded-2xl shadow-md p-4">
+                <div class="flex items-center justify-between gap-2 mb-2"><h2 class="font-bold text-sm">QR ที่สร้างไว้</h2><select id="fqFilter" onchange="fqRender()" class="max-w-[55%] border border-gray-300 rounded-xl px-2 py-1.5 text-xs bg-white"></select></div>
+                <div id="fqList" class="space-y-2"><p class="text-xs text-gray-400 text-center py-3">กำลังโหลด…</p></div>
+            </section>
+        </div>
+
+        <!-- ยอด PBD Coin รายคน (25 ธ.ค. 2569) -->
+        <div id="pane-coins" style="display:none" class="hidden">
+            <section class="bg-white rounded-2xl shadow-md p-4">
+                <div class="flex items-center justify-between gap-2 mb-1"><h2 class="font-bold text-base">PBD Coin คงเหลือของพนักงาน</h2>
+                    <span class="flex gap-1.5 shrink-0"><button onclick="cbLoad()" class="text-xs px-3 py-1.5 rounded-full bg-gray-100 font-semibold" aria-label="โหลดยอดใหม่"><i class="fa-solid fa-rotate-right"></i></button><button onclick="cbCsv()" class="text-xs px-3 py-1.5 rounded-full bg-gray-900 text-white font-semibold"><i class="fa-solid fa-download"></i> CSV</button></span></div>
+                <p id="cbInfo" class="text-xs text-gray-500 mb-3"></p>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <select id="cbBranch" onchange="cbRender()" class="border border-gray-300 rounded-xl px-2 py-2 text-sm bg-white"></select>
+                    <select id="cbSort" onchange="cbRender()" class="border border-gray-300 rounded-xl px-2 py-2 text-sm bg-white"><option value="total">Coin มาก → น้อย</option><option value="low">Coin น้อย → มาก</option><option value="name">เรียงตามสาขาและชื่อ</option></select>
+                </div>
+                <input id="cbSearch" oninput="cbRender()" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm mb-2" placeholder="ค้นหาชื่อ ชื่อเล่น รหัส หรือฝ่าย">
+                <div id="cbRows" class="divide-y divide-gray-100"></div>
             </section>
         </div>
         <div id="fileReader" class="hidden"></div>
@@ -175,8 +224,8 @@
             $('fBranch').innerHTML = '<option value="">ทุกสาขา</option>' + brs.map(b => `<option>${esc(b)}</option>`).join('');
             $('fReward').innerHTML = '<option value="">ทุกคูปอง</option>' + j.catalog.map(c => `<option value="${esc(c.rewardId)}">${esc(c.name)}</option>`).join('');
             $('gReward').innerHTML = j.catalog.filter(c => !c.ended).map(c => `<option value="${esc(c.rewardId)}">${esc(c.name)}${c.active ? '' : ' (ปิดอยู่)'} · ${num(c.cost)} Coin</option>`).join('');
-            $('empList').innerHTML = j.employees.map(e => `<option value="${esc(e.empId)} · ${esc(e.name)}${e.branch ? ' · ' + esc(e.branch) : ''}">`).join('');
-            renderPerReward(); renderTrack(); renderCatalog(); renderGranted();
+            renderPerReward(); renderTrack(); renderCatalog(); renderGranted(); fqOptions(); gvSum();
+            gvLoad();
         } catch (e) { fail(e); }
     }
 
@@ -209,6 +258,7 @@
             <div class="mt-1 flex items-end justify-between gap-2">
                 <p class="text-[11px] text-gray-400 leading-snug">${c.granted ? '<i class="fa-solid fa-gift text-red-500"></i> มอบ ' : 'แลก '}${esc(dmy(c.date))}${c.coins ? ' · ' + num(c.coins) + ' Coin' : ''}
                     ${c.status === 'Used' ? '<br>ใช้ ' + esc(dmy(c.usedDate)) + (c.usedAt ? ' ที่ ' + esc(c.usedAt) : '') : c.expire ? '<br>' + (c.status === 'Expired' ? 'หมดอายุ ' : 'ใช้ได้ถึง ') + esc(dmy(c.expire)) : ''}
+                    ${/ · กิจกรรม: /.test(c.note || '') ? '<br>กิจกรรม ' + esc(c.note.split(' · กิจกรรม: ')[1].split(' · ')[0]) : ''}
                     ${c.note && c.status === 'Cancelled' ? '<br>' + esc(c.note.split(' · ').pop()) : ''}</p>
                 ${c.status === 'Available' ? `<button onclick="voidCoupon('${esc(c.couponId)}')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full border border-gray-300 text-gray-600">ยกเลิกคูปอง</button>` : ''}
             </div></div>`).join('') : '<p class="text-center text-sm text-gray-400 py-6">ไม่มีรายการ</p>';
@@ -261,7 +311,7 @@
                 <div class="mt-2 grid grid-cols-2 gap-2">
                     <button onclick="editReward('${esc(c.rewardId)}')" class="py-2 rounded-xl bg-gray-100 text-sm font-semibold"><i class="fa-solid fa-pen"></i> แก้ไข</button>
                     <button onclick="toggleReward('${esc(c.rewardId)}')" class="py-2 rounded-xl text-sm font-semibold ${c.active ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${c.active ? '<i class="fa-solid fa-eye-slash"></i> ปิดแลก' : '<i class="fa-solid fa-eye"></i> เปิดแลก'}</button>
-                    <button onclick="freeQr('${esc(c.rewardId)}')" class="col-span-2 py-2 rounded-xl bg-orange-50 text-orange-700 text-sm font-semibold"><i class="fa-solid fa-qrcode"></i> QR รับฟรีหน้างาน · บันทึก / พิมพ์</button>
+                    <button onclick="freeQr('${esc(c.rewardId)}')" class="col-span-2 py-2 rounded-xl bg-orange-50 text-orange-700 text-sm font-semibold"><i class="fa-solid fa-qrcode"></i> QR รับฟรีหน้างาน</button>
                 </div></div></div>`).join('') || '<p class="text-center text-sm text-gray-400 py-6 sm:col-span-2">ยังไม่มีคูปอง</p>';
     }
     const ymd = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -344,15 +394,58 @@
         if (r.isConfirmed) saveReward({ rewardId: id, name: c.name, cost: c.cost, image: c.image, shops: c.shops, from: c.from, to: c.to, event: c.event, active: !c.active }, c.active ? 'ปิดการแลกแล้ว' : 'เปิดการแลกแล้ว');
     }
 
-    // ---------- มอบคูปอง ----------
-    let gCode = '';
-    function pickEmp(v) {
-        v = String(v || '').trim(); const id = (v.match(/^\d+/) || [''])[0];
-        const e = D && D.employees.find(x => String(x.empId).replace(/^0+/, '') === id.replace(/^0+/, ''));
-        gCode = e ? e.empId : '';
-        $('gEmpInfo').innerHTML = e ? `<span class="text-green-700 font-semibold"><i class="fa-solid fa-circle-check"></i> ${esc(e.name)} · รหัส ${esc(e.empId)}${e.branch ? ' · ' + esc(e.branch) : ''}</span>` : v ? '<span class="text-red-600">ไม่พบพนักงานนี้</span>' : 'สแกน QR ของฉัน ใน Wallet ของพนักงาน หรือเลือกจากรายชื่อ';
+    // ---------- มอบคูปอง / PBD Coin หลายคน ตามกิจกรรม (25 ธ.ค. 2569) ----------
+    // ทุกครั้งที่ยืนยัน มีรหัสประจำครั้ง (reqId) เก็บในเครื่องจนกว่าจะรู้ผล → เน็ตหลุด/หมดเวลา แล้วส่งซ้ำ ระบบไม่แจกซ้ำ
+    const GV_KEY = 'PBD_GIVE_PENDING';
+    let GV = null, gvK = 'coupon', gvSending = false; const gvSel = new Set();
+    const noZ = s => String(s || '').trim().replace(/^0+(?=\d)/, '');
+    const oldBackend = e => /คำสั่งไม่ถูกต้อง/.test(e || '') ? 'ระบบหลังบ้านยังไม่อัปเดต (รอ deploy Line-log เวอร์ชันใหม่)' : (e || 'โหลดไม่ได้');
+    async function gvLoad() {
+        try {
+            const j = await api({ wl: 'aa_ginfo' });
+            if (!j.ok) { GV = null; $('gvPeople').innerHTML = '<p class="text-sm text-red-600 text-center py-6">' + esc(oldBackend(j.error)) + '</p>'; $('gvHist').innerHTML = ''; return; }
+            GV = j; const ids = new Set(j.people.map(p => p.id)); Array.from(gvSel).forEach(x => { if (!ids.has(x)) gvSel.delete(x); });
+            const cur = $('gvEvent').value, op = e => `<option value="${esc(e.id)}">${esc(e.title)}${e.date ? ' · ' + esc(dmy(e.date)) : ''}</option>`;
+            const g = (t, a) => a.length ? `<optgroup label="${t}">${a.map(op).join('')}</optgroup>` : '';
+            const on = j.events.filter(e => !e.closed);
+            $('gvEvent').innerHTML = '<option value="">เลือกกิจกรรม</option>' + g('วันนี้ / กำลังจะถึง', on.filter(e => !e.past).reverse()) + g('ผ่านมาแล้ว', on.filter(e => e.past)) + g('ปิดแล้ว', j.events.filter(e => e.closed)) + '<option value="_other">อื่น ๆ (พิมพ์ชื่อกิจกรรมเอง)</option>';
+            $('gvEvent').value = cur; if ($('gvEvent').selectedIndex < 0) $('gvEvent').value = '';
+            $('fqEvents').innerHTML = j.events.map(e => `<option value="${esc(e.title)}">`).join('');
+            $('gvCoin').max = j.maxCoin; gvScopes(); gvList(); gvHist(); gvPending();
+        } catch (e) { fail(e); }
+    }
+    const gvBranches = () => { const m = {}; (GV ? GV.people : []).forEach(p => (m[p.branch] = m[p.branch] || []).push(p.id)); return m; };
+    function gvScopes() {
+        const m = gvBranches(), all = GV.people.length, chip = (on, some, label, fn) => `<button type="button" onclick="${fn}" class="px-3 py-1.5 rounded-full text-xs font-semibold border ${on ? 'bg-red-600 text-white border-red-600' : some ? 'bg-red-50 text-red-700 border-red-300' : 'bg-white border-gray-300 text-gray-700'}">${label}</button>`;
+        $('gvScopes').innerHTML = chip(all && gvSel.size === all, false, 'ทุกคน (' + all + ')', 'gvAll()')
+            + Object.keys(m).sort().map(b => { const n = m[b].filter(x => gvSel.has(x)).length; return chip(n === m[b].length, n > 0, esc(b) + ' (' + (n && n < m[b].length ? n + '/' : '') + m[b].length + ')', `gvBranch('${esc(b)}')`); }).join('');
+    }
+    function gvAll() { const on = gvSel.size === GV.people.length; gvSel.clear(); if (!on) GV.people.forEach(p => gvSel.add(p.id)); gvChanged(); }
+    function gvBranch(b) { const a = gvBranches()[b] || [], on = a.every(x => gvSel.has(x)); a.forEach(x => on ? gvSel.delete(x) : gvSel.add(x)); gvChanged(); }
+    function gvClear() { gvSel.clear(); gvChanged(); }
+    function gvChanged() { if (!GV) return; gvScopes(); gvList(); gvSum(); }
+    function gvPick(id, on) { if (on) gvSel.add(id); else gvSel.delete(id); gvScopes(); gvSum(); }
+    const gvLabel = p => (p.nick && p.nick !== p.name ? p.nick + ' · ' : '') + p.name;
+    function gvList() {
+        if (!GV) return;
+        const q = $('gvSearch').value.trim().toLowerCase(), a = GV.people.filter(p => !q || [p.id, p.name, p.nick, p.branch].join(' ').toLowerCase().indexOf(q) >= 0);
+        $('gvPeople').innerHTML = a.map(p => `<label class="flex items-center gap-3 px-3 py-2.5 text-sm"><input type="checkbox" class="w-5 h-5 accent-red-600 shrink-0" ${gvSel.has(p.id) ? 'checked' : ''} onchange="gvPick('${esc(p.id)}', this.checked)"><span class="min-w-0 flex-1 truncate">${esc(gvLabel(p))}</span><span class="shrink-0 text-xs text-gray-500">${esc(p.id)} · ${esc(p.branch)}</span></label>`).join('') || '<p class="text-sm text-gray-400 text-center py-6">ไม่พบชื่อนี้</p>';
+    }
+    function gvScopeText() {
+        const m = gvBranches(), n = gvSel.size; if (GV && n && n === GV.people.length) return 'ทุกคน';
+        const full = Object.keys(m).sort().filter(b => m[b].every(x => gvSel.has(x))), cov = full.reduce((a, b) => a + m[b].length, 0);
+        if (full.length && cov === n) return 'สาขา ' + full.join(', ');
+        return (full.length ? 'สาขา ' + full.join(', ') + ' และอีก ' + (n - cov) + ' คน' : 'เลือกรายชื่อ ' + n + ' คน');
+    }
+    function gvEventChange() { const o = $('gvEvent').value === '_other'; $('gvEventName').classList.toggle('hidden', !o); if (o) $('gvEventName').focus(); }
+    document.querySelectorAll('.gvk').forEach(b => b.onclick = () => { gvK = b.dataset.k; document.querySelectorAll('.gvk').forEach(x => { x.setAttribute('aria-pressed', x === b); }); $('gvCouponBox').classList.toggle('hidden', gvK !== 'coupon'); $('gvCoinBox').classList.toggle('hidden', gvK !== 'coin'); gvSum(); });
+    const gvEach = () => Number($(gvK === 'coin' ? 'gvCoin' : 'gvQty').value);
+    function gvSum() {
+        const n = gvSel.size, e = gvEach() || 0, u = gvK === 'coin' ? 'Coin' : 'ใบ';
+        $('gvSummary').innerHTML = n ? `<b>${esc(gvScopeText())}</b> · ${num(n)} คน × ${num(e)} ${u} = <b class="text-red-600">${num(n * e)} ${u}</b>` : '<span class="text-gray-400">ยังไม่ได้เลือกพนักงาน</span>';
     }
     async function startScan() {
+        if (!GV) return;
         if (typeof Html5Qrcode === 'undefined') { Swal.fire('โหลดตัวสแกนไม่สำเร็จ', 'เลือกจากรายชื่อแทน', 'warning'); return; }
         $('readerWrap').classList.remove('hidden');
         scanner = new Html5Qrcode('reader');
@@ -363,27 +456,112 @@
     function onEmpQr(txt) {
         const m = String(txt || '').match(/PBDE1\.(\d{1,8})\./);
         if (!m) return Swal.fire('ไม่ใช่ QR พนักงาน', 'ให้พนักงานเปิด Wallet → QR ของฉัน', 'warning');
-        pickEmp(m[1]); if (gCode) { gCode = String(txt).trim(); $('gEmp').value = $('gEmpInfo').innerText.replace(/^\s*/, ''); }
+        const p = GV.people.find(x => noZ(x.id) === noZ(m[1])); if (!p) return Swal.fire('ไม่พบพนักงานนี้', 'รหัส ' + esc(m[1]) + ' ไม่ได้ใช้งาน Wallet อยู่', 'warning');
+        gvSel.add(p.id); gvChanged(); Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'เพิ่ม ' + gvLabel(p), timer: 1500, showConfirmButton: false });
     }
-    async function grant() {
-        if (!gCode) return Swal.fire('เลือกพนักงาน', '', 'warning');
-        const rw = D.catalog.find(c => c.rewardId === $('gReward').value); if (!rw) return Swal.fire('เลือกคูปอง', '', 'warning');
-        const qty = Math.max(1, Math.min(20, Number($('gQty').value) || 1)), note = $('gNote').value.trim();
-        const r = await Swal.fire({ title: 'ยืนยันมอบคูปอง?', icon: 'question', showCancelButton: true, confirmButtonText: 'มอบคูปอง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626',
-            html: `<div class="text-sm bg-gray-50 rounded-xl p-3 text-left"><p>${$('gEmpInfo').innerHTML}</p><p class="mt-1"><strong>${esc(rw.name)}</strong> × ${qty}</p>${note ? '<p class="text-gray-500">' + esc(note) + '</p>' : ''}</div><p class="text-xs text-gray-500 mt-2">ไม่หักเหรียญของพนักงาน</p>` });
+    const gvReadPend = () => { try { return JSON.parse(lsGet(GV_KEY) || 'null'); } catch (e) { return null; } };
+    const gvSavePend = o => { try { if (o) localStorage.setItem(GV_KEY, JSON.stringify(o)); else localStorage.removeItem(GV_KEY); } catch (e) { } };
+    /** ครั้งก่อนไม่รู้ผล: มีในประวัติแล้ว = สำเร็จ · ไม่มี = ให้ส่งซ้ำ (รหัสเดิม) หรือทิ้ง */
+    function gvPending() {
+        const p = gvReadPend(), box = $('gvPending'); box.innerHTML = ''; if (!p || gvSending) return;
+        const b = GV.batches.find(x => x.id === 'GB' + p.reqId);
+        if (b && b.status !== 'กำลังมอบ') { gvSavePend(null); box.innerHTML = `<div class="rounded-xl bg-green-50 border border-green-200 p-3 text-sm">รายการก่อนหน้านี้มอบสำเร็จแล้ว: ${esc(b.event)} · ${num(b.count)} คน</div>`; return; }
+        box.innerHTML = `<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 text-sm"><b>รายการก่อนหน้านี้ยังไม่ทราบผล</b><p class="text-xs text-gray-600 mt-0.5">${esc(p._text || '')} · ส่งซ้ำได้ คนที่ได้รับแล้วจะไม่ได้ซ้ำ</p>
+            <div class="mt-2 flex gap-2"><button onclick="gvSend(gvReadPend())" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-xs">ส่งซ้ำให้ครบ</button>${b ? '' : '<button onclick="gvDrop()" class="px-3 py-1.5 rounded-lg bg-white border border-gray-300 text-xs font-semibold">ไม่มอบแล้ว</button>'}</div></div>`;
+    }
+    async function gvDrop() { gvSavePend(null); await gvLoad(); }
+    async function gvGive() {
+        if (!GV || gvSending) return;
+        if (gvReadPend()) { $('gvPending').scrollIntoView({ behavior: 'smooth', block: 'center' }); return Swal.fire('มีรายการที่ยังไม่ทราบผล', 'กดส่งซ้ำ หรือยกเลิกรายการนั้นก่อน', 'info'); }
+        const coin = gvK === 'coin', each = gvEach(), max = coin ? GV.maxCoin : GV.maxQty, ev = $('gvEvent').value, evName = ev === '_other' ? $('gvEventName').value.trim() : ((GV.events.find(e => e.id === ev) || {}).title || '');
+        if (!evName) return Swal.fire(ev === '_other' ? 'พิมพ์ชื่อกิจกรรม' : 'เลือกกิจกรรม', '', 'warning');
+        const rw = coin ? null : D.catalog.find(c => c.rewardId === $('gReward').value); if (!coin && !rw) return Swal.fire('เลือกคูปอง', '', 'warning');
+        if (!(Number.isInteger(each) && each >= 1 && each <= max)) return Swal.fire('จำนวนไม่ถูกต้อง', 'ใส่จำนวนเต็ม 1 – ' + num(max) + (coin ? ' Coin' : ' ใบ') + ' ต่อคน', 'warning');
+        const people = GV.people.filter(p => gvSel.has(p.id)); if (!people.length) return Swal.fire('เลือกพนักงาน', 'เลือกทุกคน สาขา หรือแตะรายชื่อ', 'warning');
+        const u = coin ? 'Coin' : 'ใบ', scope = gvScopeText(), note = $('gvNote').value.trim(), ids = new Set(people.map(p => noZ(p.id)));
+        const dup = GV.batches.filter(b => b.kind === gvK && b.status !== 'ยกเลิก' && (ev === '_other' ? b.event === evName : b.eventId === ev) && (coin || b.rewardId === rw.rewardId)).map(b => ({ b: b, n: b.ids.filter(x => ids.has(noZ(x))).length })).filter(x => x.n);
+        const r = await Swal.fire({ title: coin ? 'ยืนยันมอบ PBD Coin?' : 'ยืนยันมอบคูปอง?', width: 460, showCancelButton: true, confirmButtonText: 'มอบให้ ' + num(people.length) + ' คน', cancelButtonText: 'กลับไปแก้', confirmButtonColor: '#dc2626',
+            html: `<div class="text-sm bg-gray-50 rounded-xl p-3 text-left space-y-1"><p>กิจกรรม <b>${esc(evName)}</b></p><p>มอบให้ <b>${esc(scope)}</b> · ${num(people.length)} คน</p><p>${coin ? '' : 'คูปอง <b>' + esc(rw.name) + '</b> · '}คนละ <b>${num(each)} ${u}</b></p><p class="text-base">รวม <b class="text-red-600">${num(each * people.length)} ${u}</b></p>${note ? '<p class="text-gray-500">' + esc(note) + '</p>' : ''}</div>
+                ${dup.length ? `<div class="mt-2 text-left text-sm rounded-xl bg-amber-50 border border-amber-300 p-3"><b>กิจกรรมนี้เคยมอบแล้ว</b>${dup.slice(0, 3).map(x => `<p class="text-xs mt-0.5">${esc(dmy(x.b.at))} คนละ ${num(x.b.each)} ${u} · ซ้ำกับครั้งนี้ ${num(x.n)} คน</p>`).join('')}</div>` : ''}
+                <details class="mt-2 text-left text-xs"><summary class="font-semibold cursor-pointer">ดูรายชื่อ ${num(people.length)} คน</summary><div class="mt-1 max-h-40 overflow-y-auto text-gray-600">${people.map(p => esc(gvLabel(p)) + ' · ' + esc(p.branch)).join('<br>')}</div></details>` });
         if (!r.isConfirmed) return;
-        Swal.fire({ title: 'กำลังมอบคูปอง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const rnd = new Uint32Array(2); crypto.getRandomValues(rnd);
+        const body = { wl: 'aa_gmulti', reqId: (Date.now().toString(36) + rnd[0].toString(36) + rnd[1].toString(36)).replace(/[^a-z0-9]/g, '').padEnd(12, '0').slice(0, 20), kind: gvK, ids: people.map(p => p.id), eventId: ev === '_other' ? '' : ev, eventName: evName, scope: scope, note: note,
+            _text: evName + ' · ' + scope + ' · คนละ ' + num(each) + ' ' + u };
+        if (coin) body.amount = each; else { body.rewardId = rw.rewardId; body.qty = each; }
+        await gvSend(body);
+    }
+    async function gvSend(body) {
+        if (!body || gvSending) return; gvSending = true; gvSavePend(body); $('gvBtn').disabled = true;
+        Swal.fire({ title: 'กำลังมอบ…', text: 'อย่าเพิ่งปิดหน้านี้', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const q = Object.assign({}, body); delete q._text;
         try {
-            const j = await api({ wl: 'aa_grant', code: gCode, rewardId: rw.rewardId, qty: qty, note: note });
-            if (!j.ok) return Swal.fire('มอบไม่สำเร็จ', esc(j.error), 'error');
-            Swal.fire({ icon: 'success', title: 'มอบคูปองแล้ว', html: esc(j.name) + ' ได้รับ ' + esc(j.rewardName) + ' × ' + j.count, timer: 2500 });
-            gCode = ''; $('gEmp').value = ''; $('gNote').value = ''; $('gQty').value = 1; pickEmp('');
-            load();
+            const j = await api(q);
+            if (!j.ok) {   // ระบบตอบว่าไม่สำเร็จ: ตรวจกับประวัติก่อน เผื่อเขียนไปบางส่วน
+                gvSending = false; await gvLoad();
+                const part = GV && GV.batches.some(b => b.id === 'GB' + body.reqId); if (GV && !part && !/lock|หมดเวลา|timeout|timed out/i.test(j.error || '')) { gvSavePend(null); $('gvPending').innerHTML = ''; }
+                return Swal.fire('ยังมอบไม่สำเร็จ', esc(oldBackend(j.error)) + (gvReadPend() ? '<br>กด "ส่งซ้ำให้ครบ" ได้ ไม่มีใครได้ซ้ำ' : ''), 'error');
+            }
+            gvSavePend(null); const b = j.batch, u = b.kind === 'coin' ? 'Coin' : 'ใบ';
+            Swal.fire({ icon: 'success', title: j.already ? 'รายการนี้มอบไปแล้ว' : 'มอบแล้ว ' + num(b.count) + ' คน', confirmButtonColor: '#16a34a',
+                html: `<p class="text-sm">${esc(b.event)}<br>คนละ ${num(b.each)} ${u} · รวม <b>${num(b.total)} ${u}</b></p>` + (j.skipped.length ? `<div class="mt-2 text-left text-xs rounded-xl bg-amber-50 border border-amber-300 p-3"><b>ไม่ได้รับ ${num(j.skipped.length)} คน</b><br>${j.skipped.map(s => esc((s.name || '') + ' ' + s.id + ' · ' + s.why)).join('<br>')}</div>` : '') });
+            gvSel.clear(); $('gvNote').value = ''; $('gvCoin').value = ''; $('gvQty').value = 1; gvSending = false; $('gvPending').innerHTML = ''; gvChanged(); load(); CB = null;
+        } catch (e) {
+            gvSending = false; if (e && e.message === 'relogin') return; gvPending();
+            Swal.fire('ยังไม่ทราบผล', 'เน็ตหลุดหรือระบบตอบช้า กด "ส่งซ้ำให้ครบ" ได้ คนที่ได้รับแล้วจะไม่ได้ซ้ำ', 'warning');
+        } finally { gvSending = false; $('gvBtn').disabled = false; }
+    }
+    function gvHist() {
+        const nm = {}; GV.people.forEach(p => { nm[noZ(p.id)] = gvLabel(p) + ' · ' + p.branch; }); D && D.employees.forEach(e => { if (!nm[noZ(e.empId)]) nm[noZ(e.empId)] = e.name; });
+        $('gvHist').innerHTML = GV.batches.map(b => { const u = b.kind === 'coin' ? 'Coin' : 'ใบ', off = /^ยกเลิก/.test(b.status), rw = b.kind === 'coin' ? 'PBD Coin' : ((D && D.catalog.find(c => c.rewardId === b.rewardId) || {}).name || b.rewardId);
+            return `<div class="p-3 rounded-xl border border-gray-200 text-xs ${off ? 'bg-gray-50 opacity-70' : ''}"><div class="flex items-start justify-between gap-2"><p class="min-w-0 text-sm font-bold">${esc(b.event)}</p><span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${off ? 'bg-gray-200 text-gray-600' : b.status === 'มอบแล้ว' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}">${esc(b.status)}</span></div>
+                <p class="mt-0.5"><i class="fa-solid ${b.kind === 'coin' ? 'fa-coins text-amber-500' : 'fa-ticket text-red-500'}"></i> ${esc(rw)} · คนละ ${num(b.each)} · รวม <b>${num(b.total)} ${u}</b></p>
+                <p class="text-gray-500">${esc(b.scope)} (${num(b.count)} คน) · ${esc(dmy(b.at))} · โดย ${esc(b.by)}${b.note ? ' · ' + esc(b.note) : ''}</p>${b.voided ? '<p class="text-gray-500">ยกเลิก ' + esc(b.voided) + '</p>' : ''}
+                <div class="mt-1 flex items-start justify-between gap-2"><details class="min-w-0"><summary class="font-semibold cursor-pointer">รายชื่อ</summary><div class="mt-1 text-gray-600">${b.ids.map(x => esc(nm[noZ(x)] || x)).join('<br>')}</div></details>${off ? '' : `<button onclick="gvVoid('${esc(b.id)}')" class="shrink-0 px-2.5 py-1 rounded-full border border-gray-300 text-gray-600">ยกเลิกชุดนี้</button>`}</div></div>`; }).join('') || '<p class="text-xs text-gray-400 text-center py-3">ยังไม่มี</p>';
+    }
+    async function gvVoid(id) {
+        const b = GV.batches.find(x => x.id === id); if (!b) return; const coin = b.kind === 'coin';
+        const r = await Swal.fire({ title: 'ยกเลิกชุดนี้?', icon: 'warning', showCancelButton: true, confirmButtonText: 'ยกเลิกทั้งชุด', cancelButtonText: 'ไม่ใช่', confirmButtonColor: '#dc2626', input: 'text', inputPlaceholder: 'เหตุผล (จำเป็น)', inputValidator: v => String(v || '').trim() ? undefined : 'ใส่เหตุผล',
+            html: `<p class="text-sm"><b>${esc(b.event)}</b><br>${num(b.count)} คน · รวม ${num(b.total)} ${coin ? 'Coin' : 'ใบ'}</p><p class="text-xs text-gray-500 mt-2">${coin ? 'ดึง Coin ชุดนี้คืน ยกเว้นคนที่ใช้ไปแล้วจนยอดเหลือไม่พอ' : 'คูปองที่ใช้ไปแล้วจะไม่ถูกยกเลิก'}</p>` });
+        if (!r.isConfirmed) return;
+        Swal.fire({ title: 'กำลังยกเลิก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const j = await api({ wl: 'aa_gvoid', batchId: id, reason: r.value }); if (!j.ok) return Swal.fire('ยกเลิกไม่ได้', esc(j.error), 'error');
+            Swal.fire({ icon: 'success', title: 'ยกเลิกแล้ว ' + num(j.cancelled) + ' คน', text: j.kept.length ? 'ใช้ไปแล้ว ไม่ได้ดึงคืน ' + num(j.kept.length) + ' คน (รหัส ' + j.kept.join(', ') + ')' : '', confirmButtonColor: '#16a34a' }); CB = null; load();
         } catch (e) { fail(e); }
     }
     function renderGranted() {
-        const g = D.coupons.filter(c => c.granted).slice(0, 15);
-        $('granted').innerHTML = g.length ? g.map(c => `<div class="flex justify-between gap-2 text-xs p-2.5 rounded-xl bg-gray-50"><span class="min-w-0 truncate"><strong>${esc(c.rewardName)}</strong> → ${esc(c.name)} (${esc(c.empId)})</span><span class="shrink-0 text-gray-500">${esc(dmy(c.date))} · ${ST[c.status][0]}</span></div>`).join('') : '<p class="text-xs text-gray-400 text-center py-3">ยังไม่มี</p>';
+        const g = D.coupons.filter(c => c.granted && !/ · กิจกรรม: /.test(c.note || '')).slice(0, 15);
+        $('grantedBox').classList.toggle('hidden', !g.length);
+        $('granted').innerHTML = g.map(c => `<div class="flex justify-between gap-2 text-xs p-2.5 rounded-xl bg-gray-50"><span class="min-w-0 truncate"><strong>${esc(c.rewardName)}</strong> → ${esc(c.name)} (${esc(c.empId)})</span><span class="shrink-0 text-gray-500">${esc(dmy(c.date))} · ${ST[c.status][0]}</span></div>`).join('');
+    }
+
+    // ---------- ยอด PBD Coin รายคน (25 ธ.ค. 2569) ----------
+    let CB = null, cbBusy = false;
+    async function cbLoad() {
+        if (cbBusy) return; cbBusy = true; $('cbRows').innerHTML = '<p class="text-sm text-gray-400 text-center py-8"><i class="fa-solid fa-spinner fa-spin"></i> กำลังรวมยอด อาจใช้เวลาครึ่งนาที</p>'; $('cbInfo').innerText = '';
+        try {
+            const j = await api({ wl: 'aa_coins' }); if (!j.ok) { $('cbRows').innerHTML = '<p class="text-sm text-red-600 text-center py-8">' + esc(oldBackend(j.error)) + '</p>'; return; }
+            CB = j; const cur = $('cbBranch').value, bs = Array.from(new Set(j.rows.filter(cbShow).map(r => r.branch))).sort();
+            $('cbBranch').innerHTML = '<option value="">ทุกสาขา</option>' + bs.map(b => `<option>${esc(b)}</option>`).join(''); $('cbBranch').value = bs.indexOf(cur) >= 0 ? cur : ''; cbRender();
+        } catch (e) { $('cbRows').innerHTML = ''; fail(e); } finally { cbBusy = false; }
+    }
+    const cbShow = r => r.active || r.total;   // คนที่เลิกใช้งานแล้ว แสดงเฉพาะที่ยังมี Coin ค้าง
+    function cbFiltered() {
+        const b = $('cbBranch').value, q = $('cbSearch').value.trim().toLowerCase(), so = $('cbSort').value;
+        return CB.rows.filter(r => cbShow(r) && (!b || r.branch === b) && (!q || [r.id, r.name, r.nick, r.dept].join(' ').toLowerCase().indexOf(q) >= 0))
+            .sort((x, y) => so === 'name' ? (x.branch + x.name).localeCompare(y.branch + y.name) : so === 'low' ? x.total - y.total : y.total - x.total);
+    }
+    function cbRender() {
+        if (!CB) return; const a = cbFiltered();
+        $('cbInfo').innerHTML = `${num(a.length)} คน · รวม <b class="text-red-600">${num(a.reduce((s, r) => s + r.total, 0))} Coin</b> · ข้อมูล ${esc(CB.now.slice(11))} น.` + (CB.salesErr ? '<br><span class="text-red-600">อ่าน Coin จากยอดขายไม่ได้ตอนนี้ ตัวเลขด้านล่างยังไม่ครบ กดโหลดใหม่</span>' : '');
+        $('cbRows').innerHTML = a.map(r => `<div class="flex items-center justify-between gap-3 py-2.5 ${r.active ? '' : 'opacity-60'}"><div class="min-w-0"><p class="text-sm font-semibold truncate">${esc(gvLabel(r))}</p><p class="text-[11px] text-gray-500 truncate">${esc(r.id)} · ${esc(r.branch)} · ${esc(r.dept)}${r.active ? '' : ' · เลิกใช้งานแล้ว'}</p></div>
+            <div class="shrink-0 text-right"><p class="text-base font-extrabold ${r.total < 0 ? 'text-red-600' : 'text-gray-900'}">${num(r.total)}</p><p class="text-[10px] text-gray-400">จากขาย ${num(r.sales)} · แจก/แลก ${num(r.ledger)}</p></div></div>`).join('') || '<p class="text-sm text-gray-400 text-center py-8">ไม่พบรายชื่อ</p>';
+    }
+    function cbCsv() {
+        if (!CB) return; const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const L = [['รหัสพนักงาน', 'ชื่อ', 'ชื่อเล่น', 'สาขา', 'ฝ่าย', 'Coin จากยอดขาย', 'Coin จากการแจก/แลก', 'Coin คงเหลือ'].map(q).join(',')].concat(cbFiltered().map(r => [r.id, r.name, r.nick, r.branch, r.dept, r.sales, r.ledger, r.total].map(q).join(',')));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + L.join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'PBD-Coin-คงเหลือ-' + ymd() + '.csv'; a.click();
     }
 
     // ---------- QR รับคูปองฟรีหน้างาน (บันทึกรูป / พิมพ์) · 22 ธ.ค. 2569 ----------
@@ -396,38 +574,41 @@
         if (!j.ok) throw new Error(/คำสั่งไม่ถูกต้อง/.test(j.error || '') ? 'ระบบหลังบ้านยังไม่อัปเดต (รอ deploy Line-log เวอร์ชันใหม่)' : (j.error || 'โหลดไม่ได้'));
         FQL = j; return j;
     }
-    async function freeQr(rid) {
+    function fqOptions() {
+        const cur = $('fqReward').value, f = $('fqFilter').value, op = c => `<option value="${esc(c.rewardId)}">${esc(c.name)}${c.active ? '' : ' (ปิดแลกด้วยเหรียญ)'}</option>`;
+        $('fqReward').innerHTML = D.catalog.filter(c => !c.ended).map(op).join(''); if (cur) $('fqReward').value = cur;
+        $('fqFilter').innerHTML = '<option value="">ทุกคูปอง</option>' + D.catalog.map(c => `<option value="${esc(c.rewardId)}">${esc(c.name)}</option>`).join(''); $('fqFilter').value = f;
+        if (!$('fqFrom').value) $('fqFrom').value = ymd(); if (!$('fqTo').value) $('fqTo').value = ymd();
+    }
+    async function fqRefresh() { try { await fqLoad(); fqRender(); } catch (e) { if (e.message !== 'relogin') $('fqList').innerHTML = '<p class="text-sm text-red-600 text-center py-3">' + esc(e.message) + '</p>'; } }
+    function fqRender() {
+        if (!FQL) return; const t = FQL.today, f = $('fqFilter').value;
+        $('fqList').innerHTML = FQL.items.filter(q => !f || q.rewardId === f).map(q => { const past = q.to && q.to < t, off = q.closed || past;
+            return `<div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${off ? 'border-gray-200 opacity-60' : 'border-orange-200 bg-orange-50/50'} text-xs"><span class="min-w-0"><b class="text-sm">${esc(q.rewardName || q.rewardId)}</b><br>${q.note ? esc(q.note) + ' · ' : ''}${q.from ? esc(dmy(q.from)) : 'วันนี้'}${q.to && q.to !== q.from ? ' – ' + esc(dmy(q.to)) : ''}<br><span class="text-gray-500">รับแล้ว ${num(q.claimed)}${q.limit ? ' / ' + num(q.limit) : ''} ใบ · ${q.closed ? 'ปิด' : past ? 'หมดเวลา' : 'เปิด'}</span></span>
+                <span class="flex gap-1.5 shrink-0">${off ? '' : `<button onclick="fqShow('${esc(q.id)}')" class="px-2.5 py-2 rounded-lg bg-orange-500 text-white font-bold"><i class="fa-solid fa-qrcode"></i> เปิด / พิมพ์</button>`}<button onclick="fqToggle('${esc(q.id)}')" class="px-2.5 py-2 rounded-lg bg-gray-100 font-semibold">${q.closed ? 'เปิดอีกครั้ง' : 'ปิด'}</button></span></div>`; }).join('') || '<p class="text-xs text-gray-400 text-center py-3">ยังไม่มี QR</p>';
+    }
+    /** ปุ่ม QR ในการ์ดคูปอง → เปิดแท็บ QR รับฟรี โดยเลือกคูปองใบนั้นให้ */
+    function freeQr(rid) {
         const c = D.catalog.find(x => x.rewardId === rid); if (!c) return;
-        Swal.fire({ title: 'กำลังโหลด…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        try { await fqLoad(); } catch (e) { return e.message === 'relogin' ? null : Swal.fire('เปิด QR ไม่ได้', esc(e.message), 'error'); }
-        const list = FQL.items.filter(q => q.rewardId === rid), t = FQL.today;
-        const row = q => { const off = q.closed || (q.to && q.to < t);
-            return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${off ? 'border-gray-200 opacity-60' : 'border-orange-200 bg-orange-50/50'} text-left text-xs">
-                <span class="min-w-0"><b>${q.from ? esc(dmy(q.from)) : 'วันนี้'}${q.to && q.to !== q.from ? ' – ' + esc(dmy(q.to)) : ''}</b>${q.note ? ' · ' + esc(q.note) : ''}<br>
-                <span class="text-gray-500">รับแล้ว ${num(q.claimed)}${q.limit ? ' / ' + num(q.limit) : ''} ใบ · ${q.closed ? 'ปิด' : off ? 'หมดเวลา' : 'เปิด'}</span></span>
-                <span class="flex gap-1.5 shrink-0">${off ? '' : `<button onclick="fqShow('${esc(q.id)}')" class="px-2.5 py-1.5 rounded-lg bg-orange-500 text-white font-bold"><i class="fa-solid fa-qrcode"></i> QR</button>`}
-                <button onclick="fqToggle('${esc(q.id)}', '${esc(rid)}')" class="px-2.5 py-1.5 rounded-lg bg-gray-100 font-semibold">${q.closed ? 'เปิด' : 'ปิด'}</button></span></div>`; };
-        const r = await Swal.fire({ title: 'QR รับฟรี: ' + esc(c.name), width: 460, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: '<i class="fa-solid fa-plus"></i> สร้าง QR ใหม่', confirmButtonColor: '#F26A21',
-            html: `<div class="space-y-2 max-h-[40vh] overflow-y-auto">${list.map(row).join('') || '<p class="text-sm text-gray-400 py-3">ยังไม่มี QR ของคูปองนี้</p>'}</div>
-                <div class="mt-3 text-left space-y-2 border-t pt-3"><p class="text-sm font-bold">สร้าง QR ใหม่</p>
-                <div class="grid grid-cols-2 gap-2"><label class="text-xs">สแกนได้ตั้งแต่<input id="fqFrom" type="date" value="${esc(t)}" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label>
-                <label class="text-xs">ถึง<input id="fqTo" type="date" value="${esc(c.event || c.to || t)}" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label></div>
-                <div class="grid grid-cols-2 gap-2"><label class="text-xs">จำนวนทั้งหมด<input id="fqLimit" type="number" min="1" placeholder="ว่าง = ไม่จำกัด" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label>
-                <label class="text-xs">หมายเหตุ / ชื่องาน<input id="fqNote" maxlength="100" placeholder="เช่น ประชุมประจำปี" class="mt-1 w-full border border-gray-300 rounded-xl px-2 py-2 text-sm"></label></div>
-                <p class="text-[10px] text-gray-400">พนักงานรับได้คนละ 1 ใบต่อ QR · ไม่หักเหรียญ · คูปองเข้า "คูปองของฉัน" ทันที</p></div>`,
-            preConfirm: () => { const v = id => ($(id).value || '').trim(), b = { from: v('fqFrom'), to: v('fqTo'), limit: v('fqLimit'), note: v('fqNote') };
-                if (b.from && b.to && b.to < b.from) { Swal.showValidationMessage('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม'); return false; } return b; } });
-        if (!r.isConfirmed) return;
+        openTab('qr'); $('fqFilter').value = rid; $('fqReward').value = rid; if ($('fqReward').selectedIndex < 0) $('fqReward').selectedIndex = 0;
+        const end = c.event || c.to; if (end && end >= ymd()) $('fqTo').value = end; fqRender(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    async function fqCreate() {
+        const v = id => ($(id).value || '').trim(), b = { rewardId: v('fqReward'), from: v('fqFrom'), to: v('fqTo'), limit: v('fqLimit'), note: v('fqNote') };
+        if (!b.rewardId) return Swal.fire('เลือกคูปอง', '', 'warning');
+        if (b.from && b.to && b.to < b.from) return Swal.fire('วันที่ไม่ถูกต้อง', 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม', 'warning');
         Swal.fire({ title: 'กำลังสร้าง QR…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         try {
-            const j = await api(Object.assign({ wl: 'ev_fq_save', rewardId: rid }, r.value));
+            const j = await api(Object.assign({ wl: 'ev_fq_save' }, b));
             if (!j.ok) return Swal.fire('สร้างไม่สำเร็จ', esc(j.error), 'error');
-            await fqLoad(); fqShow(j.id);
+            $('fqLimit').value = ''; $('fqNote').value = ''; $('fqFilter').value = ''; await fqLoad(); fqRender(); fqShow(j.id);
         } catch (e) { fail(e); }
     }
-    async function fqToggle(id, rid) {
+    async function fqToggle(id) {
         const q = (FQL && FQL.items || []).find(x => x.id === id); if (!q) return;
-        try { const j = await api({ wl: 'ev_fq_save', id: id, status: q.closed ? 'เปิด' : 'ปิด' }); if (!j.ok) return Swal.fire('ไม่สำเร็จ', esc(j.error), 'error'); freeQr(rid); } catch (e) { fail(e); }
+        const r = await Swal.fire({ icon: 'question', title: (q.closed ? 'เปิด' : 'ปิด') + ' QR นี้?', text: q.rewardName, showCancelButton: true, confirmButtonText: q.closed ? 'เปิด' : 'ปิด QR', cancelButtonText: 'กลับ', confirmButtonColor: '#dc2626' });
+        if (!r.isConfirmed) return;
+        try { const j = await api({ wl: 'ev_fq_save', id: id, status: q.closed ? 'เปิด' : 'ปิด' }); if (!j.ok) return Swal.fire('ไม่สำเร็จ', esc(j.error), 'error'); await fqRefresh(); } catch (e) { fail(e); }
     }
     function fqTitle(q) { const c = D.catalog.find(x => x.rewardId === q.rewardId) || {}; return c.name || q.rewardName || q.rewardId; }
     function fqDates(q) { return (q.from ? dmy(q.from) : '') + (q.to && q.to !== q.from ? ' – ' + dmy(q.to) : ''); }
@@ -469,15 +650,20 @@
         } catch (e) { Swal.showValidationMessage('สั่งพิมพ์ไม่ได้ — กดบันทึกรูปแทน'); }
     }
 
-    // ---------- แท็บ ----------
-    document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-        document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
-        ['track', 'catalog', 'grant'].forEach(k => { const el = $('pane-' + k); el.classList.toggle('hidden', k !== t.dataset.tab); el.style.display = k !== t.dataset.tab ? 'none' : ''; });
-        if (t.dataset.tab !== 'grant') stopScan();
-    });
+    // ---------- แท็บ ---------- (เปิดตรงแท็บได้ด้วย admin-activity.html#grant / #qr / #coins)
+    const TABS = ['track', 'catalog', 'grant', 'qr', 'coins'];
+    function openTab(k) {
+        document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === k));
+        TABS.forEach(x => { const el = $('pane-' + x); el.classList.toggle('hidden', x !== k); el.style.display = x !== k ? 'none' : ''; });
+        if (k !== 'grant') stopScan();
+        if (!AUTH) return;
+        if (k === 'qr' && !FQL) fqRefresh();
+        if (k === 'coins' && !CB) cbLoad();
+    }
+    document.querySelectorAll('.tab').forEach(t => t.onclick = () => openTab(t.dataset.tab));
 
     (async () => {
-        try { if (await auth()) load(); }
+        try { if (await auth()) { load(); const h = location.hash.slice(1); if (TABS.indexOf(h) > 0) openTab(h); } }
         catch (e) { $('who').innerText = 'เชื่อมต่อ LINE ไม่ได้'; Swal.fire('เชื่อมต่อ LINE ไม่ได้', 'เปิดหน้านี้จากลิงก์ในแอป LINE', 'warning'); }
     })();
 </script>

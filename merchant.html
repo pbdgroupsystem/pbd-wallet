@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex,nofollow">
-    <title>PBD สแกนคูปอง</title>
+    <title>PBD ร้านค้า</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } };</script>
     <style>
@@ -26,26 +27,23 @@
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0"><i class="fa-solid fa-store"></i></div>
                 <div class="min-w-0">
-                    <p class="text-[11px] text-red-100">PBD Smart · หน้าสแกนคูปองร้านค้า</p>
+                    <p class="text-[11px] text-red-100">PBD CONNECT+ · หน้าร้านค้า</p>
                     <h1 id="shopName" class="text-xl font-bold leading-tight truncate">กำลังโหลด…</h1>
                 </div>
             </div>
-            <button onclick="loadInfo(true)" class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-label="รีเฟรช"><i class="fa-solid fa-rotate-right"></i></button>
+            <button onclick="loadInfo()" class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-label="รีเฟรช"><i class="fa-solid fa-rotate-right"></i></button>
         </div>
     </header>
 
     <main class="max-w-md mx-auto px-4 -mt-12 space-y-4">
         <!-- สรุป -->
-        <section class="grid grid-cols-2 gap-3">
-            <div class="bg-white rounded-2xl shadow-md p-4 text-center">
-                <p class="text-xs text-gray-500">ใช้สิทธิ์วันนี้</p>
-                <p id="todayCount" class="text-3xl font-extrabold text-red-600">–</p>
-            </div>
-            <div class="bg-white rounded-2xl shadow-md p-4 text-center">
-                <p class="text-xs text-gray-500">ทั้งหมด</p>
-                <p id="totalCount" class="text-3xl font-extrabold text-gray-900">–</p>
-            </div>
+        <section class="bg-white rounded-2xl shadow-md p-4 grid grid-cols-2 gap-y-4 text-center">
+            <div><p class="text-xs text-gray-600">คิวที่รอ</p><p id="kWait" class="text-3xl font-extrabold text-red-600">–</p></div>
+            <div class="border-l border-gray-200"><p class="text-xs text-gray-600">รายการวันนี้</p><p id="kToday" class="text-3xl font-extrabold">–</p></div>
+            <div><p class="text-xs text-gray-600">ยอดขายจากคูปองวันนี้</p><p id="kSale" class="text-3xl font-extrabold">–</p><p class="text-[11px] text-gray-500">บาท</p></div>
+            <div class="border-l border-gray-200"><p class="text-xs text-gray-600">PBD จ่ายร้านวันนี้</p><p id="kOwe" class="text-3xl font-extrabold">–</p><p class="text-[11px] text-gray-500">บาท</p></div>
         </section>
+        <div id="offline" class="hidden rounded-2xl bg-amber-100 text-amber-900 text-sm font-semibold p-3" role="status">เชื่อมต่อไม่ได้ ข้อมูลอาจไม่ใช่ล่าสุด กำลังลองใหม่…</div>
 
         <!-- สแกน -->
         <section class="bg-white rounded-2xl shadow-md p-4">
@@ -73,18 +71,35 @@
             </details>
         </section>
 
+        <!-- คิว -->
+        <section class="bg-white rounded-2xl shadow-md p-4">
+            <div class="flex items-center justify-between mb-1"><h2 class="font-bold text-base"><i class="fa-solid fa-list-ol text-red-600"></i> คิวที่รอ</h2>
+                <button id="doneAll" onclick="doneAll()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">เสร็จทั้งหมด</button></div>
+            <p class="text-xs text-gray-600 mb-3">เงินที่จ่ายด้วย Coin จะขึ้นที่นี่เอง ส่งของเมื่อเห็นรายการในหน้านี้เท่านั้น อย่าดูจากภาพในมือถือพนักงาน</p>
+            <div id="queue" class="space-y-2" aria-live="polite"></div>
+        </section>
+
+        <!-- QR รับ Coin -->
+        <section class="bg-white rounded-2xl shadow-md p-4">
+            <h2 class="font-bold text-base"><i class="fa-solid fa-coins text-red-600"></i> รับจ่ายด้วย PBD Coin</h2>
+            <p id="coinInfo" class="text-sm text-gray-600 mt-1 mb-3">–</p>
+            <button onclick="showPoster()" class="w-full py-3 rounded-xl bg-gray-900 text-white font-bold"><i class="fa-solid fa-print"></i> QR ร้านสำหรับติดหน้าร้าน</button>
+        </section>
+
         <!-- ประวัติ -->
         <section class="bg-white rounded-2xl shadow-md p-4">
             <div class="flex items-center justify-between mb-3 gap-2">
-                <h2 class="font-bold text-base"><i class="fa-solid fa-clock-rotate-left text-red-600"></i> ประวัติการใช้สิทธิ์</h2>
+                <h2 class="font-bold text-base"><i class="fa-solid fa-clock-rotate-left text-red-600"></i> ประวัติ</h2>
                 <div class="flex gap-1 text-xs" id="filters">
                     <button data-f="today" class="px-2.5 py-1 rounded-full bg-red-600 text-white font-semibold">วันนี้</button>
                     <button data-f="7" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-semibold">7 วัน</button>
                     <button data-f="all" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-semibold">ทั้งหมด</button>
                 </div>
             </div>
-            <input id="search" oninput="renderHistory()" class="w-full border rounded-xl px-3 py-2 text-sm mb-3" placeholder="ค้นหา ชื่อ / รหัสพนักงาน / คูปอง">
+            <input id="search" oninput="renderHistory()" class="w-full border rounded-xl px-3 py-2 text-sm mb-3" aria-label="ค้นหาประวัติ" placeholder="ค้นหา ชื่อ / รหัสพนักงาน / คูปอง">
+            <div id="histSum" class="rounded-xl bg-gray-50 p-3 text-sm mb-3"></div>
             <div id="history" class="space-y-2"></div>
+            <button onclick="exportCsv()" class="mt-3 w-full py-2.5 rounded-xl bg-gray-100 text-sm font-semibold"><i class="fa-solid fa-download"></i> ดาวน์โหลดรายการที่แสดง (CSV)</button>
         </section>
 
         <section class="bg-white rounded-2xl shadow-md p-4">
@@ -94,53 +109,146 @@
         <p class="text-center text-[10px] text-gray-400">ลิงก์นี้เป็นของร้านคุณเท่านั้น — อย่าส่งต่อ</p>
     </main>
 
+<script src="shop-poster.js?v=1"></script>
 <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbz1_a4EXwbMK2RoZ1-6GZ6QUXLTdFshQASP7EcdXAPnGOgmcZmJbbIHNh6SNtkK9k588Q/exec';
     const MK = new URLSearchParams(location.search).get('m') || '';
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    let info = null, filter = 'today', scanner = null, busy = false;
+    const num = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    const sum = (a, f) => Math.round(a.reduce((t, o) => t + (Number(f(o)) || 0), 0) * 100) / 100;
+    /** ยอดขายจากคูปอง: คูปองมีมูลค่า = มูลค่าคูปองตอนที่ใช้ (ไม่รวมส่วนต่าง) · คูปองฟรี = ยอดที่ร้านกรอก · ยกเลิก = ไม่นับ */
+    const cpSale = o => o.type === 'Coin' || o.st !== 'OK' ? 0 : Number(o.val ? o.val : o.amount) || 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const newRid = () => window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => x.toString(16).padStart(2, '0')).join('');
+    let info = null, filter = 'today', scanner = null, busy = false, orders = [], day = '', seen = null, marks = {}, fresh = {};
 
     async function api(body) {
         const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ mk: MK }, body)) });
         return r.json();
     }
+    /** ส่งซ้ำเองเมื่อระบบช้าหรือเน็ตหลุด (ใช้กับคำสั่งที่ส่งซ้ำได้โดยไม่บันทึกซ้ำเท่านั้น) */
+    async function apiRetry(body, n) {
+        let j = null, err = null;
+        for (let i = 0; i < (n || 4); i++) {
+            try { j = await api(body); err = null; if (!j.retry) return j; } catch (e) { err = e; j = null; }
+            const t = busy && Swal.getTitle && Swal.getTitle(); if (t) t.textContent = 'ระบบช้า กำลังลองใหม่…';
+            await wait(1500 * (i + 1));
+        }
+        if (j) return j; throw err || new Error('net');
+    }
     const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
-    async function loadInfo(spin) {
+    async function loadInfo() {
         if (!MK) { $('shopName').innerText = 'ลิงก์ไม่ถูกต้อง'; Swal.fire('ลิงก์ไม่ถูกต้อง', 'กรุณาเปิดจากลิงก์ที่ได้รับจากผู้ดูแลระบบ', 'error'); return; }
         try {
-            const j = await api({ wl: 'm_info' });
+            const j = await apiRetry({ wl: 'ms_info' }, 3);
             if (!j.ok) { $('shopName').innerText = 'ใช้งานไม่ได้'; Swal.fire('เปิดหน้าไม่ได้', esc(j.error), 'error'); return; }
-            info = j;
-            $('shopName').innerText = j.merchant.name;
-            document.title = 'สแกนคูปอง · ' + j.merchant.name;
-            $('todayCount').innerText = j.today; $('totalCount').innerText = j.total;
-            $('rewards').innerHTML = (j.rewards || []).map(r => `<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-100">${esc(r.name)}</span>`).join('') || '<span class="text-gray-400">–</span>';
-            renderHistory();
-        } catch (e) { Swal.fire('เชื่อมต่อระบบไม่ได้', 'ตรวจอินเทอร์เน็ต แล้วลองใหม่', 'error'); }
+            info = j; $('shopName').innerText = j.merchant.name; document.title = 'ร้านค้า · ' + j.merchant.name;
+            $('rewards').innerHTML = (j.rewards || []).map(r => `<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-100">${esc(r.name)}${r.val ? ' · ' + num(r.val) + ' บาท' : ''}</span>`).join('') || '<span class="text-gray-500">–</span>';
+            setOrders(j.orders, j); online(true);
+        } catch (e) { online(false); if (!info) Swal.fire('เชื่อมต่อระบบไม่ได้', 'ตรวจอินเทอร์เน็ต แล้วกดรีเฟรช', 'error'); }
     }
+    function online(ok) { $('offline').classList.toggle('hidden', ok); }
 
-    function renderHistory() {
-        if (!info) return;
+    // ---------- คิว + เงินเข้า (ถามระบบเอง) ----------
+    let liveBusy = false, lastHot = 0;
+    async function live() {
+        if (!info || document.hidden || liveBusy || busy) return;
+        const hot = waiting().length || Date.now() - lastHot < 10 * 60e3; live.n = (live.n || 0) + 1;
+        if (!hot && live.n % 2) return;   // ไม่มีคิว ถามห่างขึ้น (ราว 16 วินาที)
+        liveBusy = true;
+        try { const j = await api({ wl: 'ms_live' }); if (j.ok) { setOrders(j.orders, j); online(true); } else if (!j.retry) online(false); } catch (e) { online(false); }
+        liveBusy = false;
+    }
+    setInterval(live, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { live.n = 1; live(); } });
+
+    function setOrders(list, j) {
+        list = list || [];
+        if (j && j.day && j.day !== day) { day = j.day; seen = null; marks = {}; }
+        if (j && j.on !== undefined) { info.on = j.on; info.per = j.per; $('coinInfo').innerHTML = j.on ? `<b>${num(j.per)} Coin = 1 บาท</b> · PBD จ่ายเป็นเงินให้ร้านภายหลัง` : 'ตอนนี้ยังไม่เปิดให้จ่ายด้วย Coin'; }
+        list.forEach(o => { const m = marks[o.id]; if (m && o.q === m.to) delete marks[o.id]; else if (m) o.q = m.to; });   // ที่กดไว้แต่ระบบยังบันทึกไม่เสร็จ
+        const newPay = seen ? list.filter(o => o.type === 'Coin' && o.st === 'OK' && !seen[o.id]) : [];
+        seen = seen || {}; list.forEach(o => { seen[o.id] = 1; });
+        orders = list;
+        const have = {}; orders.forEach(o => { have[o.id] = 1; });
+        if (info) info.history = orders.slice().reverse().concat((info.history || []).filter(h => !have[h.id]));   // รายการใหม่อยู่บนสุดเสมอ
+        if (newPay.length) { lastHot = Date.now(); newPay.forEach(o => { fresh[o.id] = Date.now(); }); chime(); }
+        render();
+    }
+    const waiting = () => { const m = {}; orders.forEach(o => { if (o.st === 'OK' && o.q === 'Waiting') (m[o.no] = m[o.no] || []).push(o); }); return Object.keys(m).map(Number).sort((a, b) => a - b).map(n => ({ no: n, list: m[n] })); };
+    function chime() {
+        try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { }
+        try { const A = chime.a = chime.a || new (window.AudioContext || window.webkitAudioContext)(); [880, 1175].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination); const t = A.currentTime + i * .18; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.start(t); o.stop(t + .36); }); } catch (e) { }
+    }
+    document.addEventListener('click', () => { try { chime.a = chime.a || new (window.AudioContext || window.webkitAudioContext)(); chime.a.resume(); } catch (e) { } }, { once: true });
+
+    const line = o => o.type === 'Coin'
+        ? `<p class="text-sm"><span class="font-bold text-emerald-700">รับแล้ว ${num(o.baht)} บาท</span> <span class="text-gray-600">(${num(o.coins)} Coin)</span></p>`
+        : `<p class="text-sm"><span class="font-bold">${esc(o.item)}</span>${o.val ? `<br><span class="text-gray-600">ซื้อ ${num(o.amount)} · คูปองจ่าย ${num(o.cover)}</span>${o.extra ? ` · <b class="text-red-600">เก็บเพิ่ม ${num(o.extra)} บาท</b>` : ''}` : o.amount ? `<br><span class="text-gray-600">ซื้อ ${num(o.amount)} บาท</span>` : ''}</p>`;
+    function render() {
+        const w = waiting(), ok = orders.filter(o => o.st === 'OK');
+        $('kWait').innerText = num(w.length); $('kToday').innerText = num(ok.length); $('kOwe').innerText = num(sum(ok, o => o.owe)); $('kSale').innerText = num(sum(ok, cpSale));
+        $('doneAll').classList.toggle('hidden', w.length < 2);
+        $('queue').innerHTML = w.length ? w.map(q => { const f = q.list.some(o => fresh[o.id] && Date.now() - fresh[o.id] < 60e3); return `
+            <div class="flex items-stretch gap-3 p-3 rounded-xl border ${f ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200'}">
+                <div class="w-16 shrink-0 rounded-xl bg-red-600 text-white flex flex-col items-center justify-center"><span class="text-[11px]">คิว</span><span class="text-3xl font-extrabold leading-none">${num(q.no)}</span></div>
+                <div class="min-w-0 flex-1 space-y-1"><p class="text-sm text-gray-700 truncate">${esc(q.list[0].name || 'รหัส ' + q.list[0].emp)}${q.list[0].branch ? ' · ' + esc(q.list[0].branch) : ''} · ${esc(q.list[0].at.slice(11, 16))} น.</p>${q.list.map(line).join('')}</div>
+                <button onclick="done(${q.no})" class="shrink-0 self-center px-3 py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold active:scale-95">เสร็จแล้ว</button></div>`; }).join('') : '<p class="text-center text-sm text-gray-500 py-5">ไม่มีคิวที่รอ</p>';
+        renderHistory();
+    }
+    function done(no) { const q = waiting().find(x => x.no === no); if (q) mark(q.list.map(o => o.id), 'Done'); }
+    async function doneAll() {
+        const w = waiting(), r = await Swal.fire({ title: 'ปิดทั้ง ' + w.length + ' คิว?', text: 'พนักงานทุกคนในคิวจะเห็นว่าของเสร็จแล้ว', icon: 'question', showCancelButton: true, confirmButtonText: 'ปิดทั้งหมด', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669' });
+        if (r.isConfirmed) mark([].concat(...w.map(q => q.list.map(o => o.id))), 'Done');
+    }
+    function requeue(id) { mark([id], 'Waiting'); }
+    /** เปลี่ยนบนจอทันที แล้วบันทึกตามหลัง · บันทึกไม่ได้ → เอากลับมา */
+    async function mark(ids, to) {
+        ids.forEach(id => { marks[id] = { to: to }; }); orders.forEach(o => { if (ids.indexOf(o.id) >= 0) o.q = to; }); render();
+        let j = null; try { j = await apiRetry({ wl: 'ms_done', ids: ids, undo: to === 'Waiting' }, 5); } catch (e) { }
+        ids.forEach(id => { delete marks[id]; });
+        if (j && j.ok) return setOrders(j.orders, j);
+        orders.forEach(o => { if (ids.indexOf(o.id) >= 0) o.q = to === 'Done' ? 'Waiting' : 'Done'; }); render();
+        Swal.fire('บันทึกคิวไม่ได้', 'ตรวจอินเทอร์เน็ต แล้วกดใหม่', 'error');
+    }
+    function showPoster() { if (info) ShopPoster.show({ name: info.merchant.name, payCode: info.payCode }); }
+
+    // ---------- ประวัติ ----------
+    function shownRows() {
         const q = $('search').value.trim().toLowerCase(), t = today();
         const since = filter === '7' ? new Date(Date.now() + 7 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10) : null;
-        const rows = (info.history || []).filter(h => {
-            const d = String(h.usedDate).slice(0, 10);
+        return (info.history || []).filter(h => {
+            const d = String(h.day || h.at).slice(0, 10);
             if (filter === 'today' && d !== t) return false;
             if (since && d < since) return false;
-            return !q || [h.empName, h.empId, h.couponId, h.rewardName, h.branch].join(' ').toLowerCase().indexOf(q) >= 0;
+            return !q || [h.name, h.emp, h.couponId, h.item, h.branch].join(' ').toLowerCase().indexOf(q) >= 0;
         });
-        $('history').innerHTML = rows.length ? rows.map(h => `
-            <div class="flex items-center gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50">
-                <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-check"></i></div>
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-bold truncate">${esc(h.rewardName)}</p>
-                    <p class="text-xs text-gray-600 truncate">${esc(h.empName || '-')} · รหัส ${esc(h.empId)}${h.branch ? ' · ' + esc(h.branch) : ''}</p>
-                    <p class="text-[10px] text-gray-400 font-mono truncate">${esc(h.couponId)}</p>
+    }
+    function renderHistory() {
+        if (!info) return;
+        const rows = shownRows(), ok = rows.filter(o => o.st === 'OK'), cp = ok.filter(o => o.type === 'Coupon'), cn = ok.filter(o => o.type === 'Coin'), free = cp.filter(o => !o.val), blank = free.filter(o => !o.amount).length;
+        $('histSum').innerHTML = `<div class="flex justify-between font-bold"><span>ยอดขายจากคูปอง ${num(cp.length)} ใบ</span><span>${num(sum(cp, cpSale))} บาท</span></div>
+            <p class="text-xs text-gray-600">คูปองมีมูลค่า ${num(cp.length - free.length)} ใบ ${num(sum(cp.filter(o => o.val), cpSale))} บาท · คูปองฟรี ${num(free.length)} ใบ ${num(sum(free, cpSale))} บาท</p>
+            ${blank ? `<p class="text-xs font-semibold text-amber-800">คูปองฟรีที่ไม่มียอดซื้อ ${num(blank)} ใบ ยังไม่นับในยอดขาย</p>` : ''}
+            <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between"><span>PBD จ่ายค่าคูปอง</span><b>${num(sum(cp, o => o.owe))} บาท</b></div><div class="flex justify-between"><span>PBD จ่ายค่า Coin ${num(cn.length)} ครั้ง</span><b>${num(sum(cn, o => o.owe))} บาท</b></div>
+            <div class="flex justify-between mt-1 font-bold"><span>PBD ต้องจ่ายร้าน</span><span class="text-red-600">${num(sum(ok, o => o.owe))} บาท</span></div>${free.length ? `<p class="text-xs text-gray-600 mt-1">ยอดที่ PBD ต้องจ่าย ไม่รวมคูปองฟรี ${num(free.length)} ใบ</p>` : ''}${filter === 'all' && info.history.length >= 600 ? '<p class="text-xs text-gray-600 mt-1">คิดจากรายการล่าสุดที่โหลดมา ' + num(info.history.length) + ' รายการ</p>' : ''}`;
+        $('history').innerHTML = rows.length ? rows.slice(0, 200).map(h => `
+            <div class="flex items-start gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50 ${h.st === 'Cancelled' ? 'opacity-60' : ''}">
+                <div class="min-w-0 flex-1">${line(h)}
+                    <p class="text-xs text-gray-600 truncate">${esc(h.name || '-')} · รหัส ${esc(h.emp)}${h.branch ? ' · ' + esc(h.branch) : ''}</p>
+                    ${h.st === 'Cancelled' ? '<p class="text-xs font-bold text-gray-700">แอดมินยกเลิกแล้ว ไม่นับยอด</p>' : h.id && h.day === day && h.q === 'Done' ? `<button onclick="requeue('${esc(h.id)}')" class="text-xs font-semibold text-red-700 underline mt-0.5">เอากลับเข้าคิว</button>` : ''}
                 </div>
-                <div class="text-right text-[11px] text-gray-500 shrink-0">${esc(String(h.usedDate).slice(5, 10).split('-').reverse().join('/'))}<br><strong class="text-gray-800">${esc(String(h.usedDate).slice(11, 16))}</strong></div>
-            </div>`).join('') : '<p class="text-center text-sm text-gray-400 py-6">ไม่มีรายการ</p>';
+                <div class="text-right text-xs text-gray-600 shrink-0">${h.no ? '<b class="text-gray-900">คิว ' + num(h.no) + '</b><br>' : ''}${esc(String(h.at).slice(5, 10).split('-').reverse().join('/'))} ${esc(String(h.at).slice(11, 16))}</div>
+            </div>`).join('') + (rows.length > 200 ? `<p class="text-center text-xs text-gray-500">แสดง 200 จาก ${num(rows.length)} รายการ ดาวน์โหลด CSV เพื่อดูครบ</p>` : '') : '<p class="text-center text-sm text-gray-500 py-6">ไม่มีรายการ</p>';
+    }
+    function exportCsv() {
+        if (!info) return;
+        const q = v => { v = String(v == null ? '' : v); return '"' + (/^[=+@\-]/.test(v) && isNaN(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; };
+        const out = [['เวลา', 'คิว', 'ประเภท', 'รหัสพนักงาน', 'ชื่อ', 'สาขา', 'รายการ', 'รหัสคูปอง', 'ยอดซื้อ', 'มูลค่าคูปอง', 'คูปองจ่ายให้', 'Coin', 'มูลค่า Coin (บาท)', 'ร้านเก็บเพิ่ม', 'PBD ต้องจ่ายร้าน', 'สถานะ', 'เลขที่รายการ', 'ยอดขายจากคูปอง']]
+            .concat(shownRows().map(o => [o.at, o.no || '', o.type === 'Coin' ? 'Coin' : 'คูปอง', o.emp, o.name, o.branch, o.item, o.couponId, o.amount, o.val, o.cover, o.coins, o.baht, o.extra, o.st === 'OK' ? o.owe : 0, o.st === 'OK' ? 'ปกติ' : 'ยกเลิก', o.id, cpSale(o)]));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'รายการร้าน-' + today() + '.csv'; a.click();
     }
     document.querySelectorAll('#filters button').forEach(b => b.onclick = () => {
         filter = b.dataset.f;
@@ -174,32 +282,39 @@
     async function checkCode(code) {
         code = String(code || '').trim();
         if (!code) return;
+        if (/PBDS1\./.test(code) || /[?&]sp=/.test(code)) return Swal.fire('นี่คือ QR ของร้าน', 'ใช้ให้พนักงานสแกนจ่ายด้วย Coin ช่องนี้ใช้สแกนคูปองของพนักงาน', 'info');
         busy = true;
         Swal.fire({ title: 'กำลังตรวจคูปอง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         try {
-            const j = await api({ wl: 'm_check', code: code });
-            if (!j.ok) { busy = false; return Swal.fire('ใช้คูปองนี้ไม่ได้', esc(j.error), 'error'); }
-            const c = j.coupon;
-            if (c.status === 'Used') { busy = false; return Swal.fire('คูปองนี้ใช้ไปแล้ว', `${esc(c.rewardName)}<br>เมื่อ ${esc(c.usedDate)}${c.usedAt ? ' ที่ ' + esc(c.usedAt) : ''}`, 'error'); }
+            const j = await apiRetry({ wl: 'ms_check', code: code }, 3);
+            if (!j.ok) return Swal.fire('ใช้คูปองนี้ไม่ได้', esc(j.error), 'error');
+            const c = j.coupon, v = c.val;
             const r = await Swal.fire({
-                title: 'ยืนยันให้สิทธิ์?',
-                html: `<div class="text-left text-sm space-y-1 bg-gray-50 rounded-xl p-3">
-                        <p class="text-lg font-bold text-red-600">${esc(c.rewardName)}</p>
-                        <p>พนักงาน: <strong>${esc(c.empName || '-')}</strong> (รหัส ${esc(c.empId)}${c.branch ? ' · ' + esc(c.branch) : ''})</p>
-                        <p class="text-xs text-gray-500">แลกเมื่อ ${esc(c.redeemed)} · <span class="font-mono">${esc(c.couponId)}</span></p></div>
-                       <p class="text-xs text-gray-500 mt-2">กดยืนยันเมื่อส่งมอบสินค้า/บริการแล้ว — ใช้ได้ครั้งเดียว</p>`,
-                icon: 'question', showCancelButton: true, confirmButtonText: 'ยืนยันใช้สิทธิ์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#16a34a'
+                title: esc(c.rewardName),
+                html: `<p class="text-sm text-gray-600">${esc(c.empName || '-')} · รหัส ${esc(c.empId)}${c.branch ? ' · ' + esc(c.branch) : ''}</p>
+                    ${v ? `<p class="mt-2 text-lg">คูปองมูลค่า <b class="text-red-600 text-2xl">${num(v)}</b> บาท</p>` : '<p class="mt-2 text-sm bg-amber-50 text-amber-900 rounded-xl p-3">คูปองนี้ไม่ได้ตั้งมูลค่าเป็นบาท ให้ของตามชื่อคูปอง</p>'}
+                    <label for="amt" class="block font-bold mt-3 mb-1">ยอดซื้อ (บาท)</label>${v ? '' : '<p class="text-xs text-gray-600 mb-1">ใช้นับเป็นยอดขายจากคูปองของร้าน</p>'}
+                    <input id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" class="w-full text-center text-3xl font-extrabold border-2 border-red-600 rounded-xl py-2">
+                    <div id="diff" class="mt-3 min-h-[64px]" aria-live="polite"></div>`,
+                showCancelButton: true, confirmButtonText: 'ยืนยันใช้คูปอง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669', allowOutsideClick: false,
+                didOpen: () => { const i = $('amt'); i.oninput = () => { Swal.resetValidationMessage(); const a = Number(i.value); $('diff').innerHTML = !v || !(a > 0) ? '' : a > v ? `<div class="rounded-xl bg-red-600 text-white p-2"><p class="text-sm">เก็บเพิ่มจากพนักงาน</p><p id="extra" class="text-3xl font-extrabold">${num(Math.round((a - v) * 100) / 100)} บาท</p></div>` : `<div class="rounded-xl bg-emerald-50 text-emerald-900 p-2"><p class="font-bold">ไม่ต้องเก็บเพิ่ม</p>${a < v ? `<p class="text-sm">ใช้ ${num(a)} จาก ${num(v)} บาท ส่วนที่เหลือไม่ทอน</p>` : ''}</div>`; }; if (v) i.focus(); },
+                preConfirm: () => { const t = $('amt').value, a = Number(t); if (!t && !v && !$('amt').validity.badInput) { if ($('amt').dataset.skip) return { a: '' }; $('amt').dataset.skip = 1; Swal.showValidationMessage('ยังไม่ได้ใส่ยอดซื้อ ใบนี้จะไม่นับในยอดขาย ถ้าต้องการข้าม กดยืนยันอีกครั้ง'); return false; } if (!(a > 0) || a > 20000 || !/^\d+(\.\d{1,2})?$/.test(t)) { Swal.showValidationMessage('ใส่ยอดซื้อเป็นบาท ไม่เกิน 20,000'); return false; } return { a: a }; }
             });
-            if (!r.isConfirmed) { busy = false; return; }
-            Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            const u = await api({ wl: 'm_use', code: code });
-            busy = false;
-            if (!u.ok) return Swal.fire('บันทึกไม่สำเร็จ', esc(u.error), 'error');
-            $('manualCode').value = '';
-            await Swal.fire({ icon: 'success', title: 'ใช้สิทธิ์สำเร็จ', html: `${esc(u.coupon.rewardName)}<br>${esc(u.coupon.empName || u.coupon.empId)} · ${esc(u.coupon.usedDate)}`, timer: 4000, confirmButtonColor: '#16a34a' });
-            filter = 'today'; document.querySelector('#filters button[data-f="today"]').click();
-            loadInfo();
-        } catch (e) { busy = false; Swal.fire('เชื่อมต่อระบบไม่ได้', 'ลองใหม่อีกครั้ง', 'error'); }
+            if (!r.isConfirmed) return;
+            const body = { wl: 'ms_use', code: code, amount: r.value.a, val: v, rid: newRid() };
+            let u = null;
+            for (;;) {
+                Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                try { u = await apiRetry(body); } catch (e) { u = null; }
+                if (u && !u.retry) break;
+                const again = await Swal.fire({ title: 'ยังไม่รู้ผล', text: 'อย่าเพิ่งส่งของ กดลองอีกครั้งได้เลย ระบบไม่บันทึกซ้ำ', icon: 'warning', showCancelButton: true, confirmButtonText: 'ลองอีกครั้ง', cancelButtonText: 'ปิด', confirmButtonColor: '#dc2626', allowOutsideClick: false });
+                if (!again.isConfirmed) return;
+            }
+            if (!u.ok) return Swal.fire('ยังไม่ได้ใช้คูปอง', esc(u.error), 'error');
+            $('manualCode').value = ''; const o = u.order; lastHot = Date.now(); setOrders(u.orders);
+            await Swal.fire({ icon: 'success', title: 'คิว ' + num(o.no), html: `<p>${esc(o.item)}<br>${esc(o.name || o.emp)}</p>${o.extra ? `<p class="mt-2 text-2xl font-extrabold text-red-600">เก็บเพิ่ม ${num(o.extra)} บาท</p>` : o.val ? '<p class="mt-2 font-bold text-emerald-700">ไม่ต้องเก็บเพิ่ม</p>' : ''}`, confirmButtonText: 'ตกลง', confirmButtonColor: '#059669' });
+        } catch (e) { Swal.fire('เชื่อมต่อระบบไม่ได้', 'ลองใหม่อีกครั้ง', 'error'); }
+        finally { busy = false; }
     }
 
     loadInfo();
