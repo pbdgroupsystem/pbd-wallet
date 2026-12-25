@@ -37,10 +37,11 @@
 
     <main class="max-w-md mx-auto px-4 -mt-12 space-y-4">
         <!-- สรุป -->
-        <section class="bg-white rounded-2xl shadow-md p-4 grid grid-cols-3 gap-2 text-center">
+        <section class="bg-white rounded-2xl shadow-md p-4 grid grid-cols-2 gap-y-4 text-center">
             <div><p class="text-xs text-gray-600">คิวที่รอ</p><p id="kWait" class="text-3xl font-extrabold text-red-600">–</p></div>
-            <div class="border-x border-gray-200"><p class="text-xs text-gray-600">รายการวันนี้</p><p id="kToday" class="text-3xl font-extrabold">–</p></div>
-            <div><p class="text-xs text-gray-600">PBD จ่ายร้านวันนี้</p><p id="kOwe" class="text-3xl font-extrabold">–</p><p class="text-[11px] text-gray-500">บาท</p></div>
+            <div class="border-l border-gray-200"><p class="text-xs text-gray-600">รายการวันนี้</p><p id="kToday" class="text-3xl font-extrabold">–</p></div>
+            <div><p class="text-xs text-gray-600">ยอดขายจากคูปองวันนี้</p><p id="kSale" class="text-3xl font-extrabold">–</p><p class="text-[11px] text-gray-500">บาท</p></div>
+            <div class="border-l border-gray-200"><p class="text-xs text-gray-600">PBD จ่ายร้านวันนี้</p><p id="kOwe" class="text-3xl font-extrabold">–</p><p class="text-[11px] text-gray-500">บาท</p></div>
         </section>
         <div id="offline" class="hidden rounded-2xl bg-amber-100 text-amber-900 text-sm font-semibold p-3" role="status">เชื่อมต่อไม่ได้ ข้อมูลอาจไม่ใช่ล่าสุด กำลังลองใหม่…</div>
 
@@ -116,6 +117,8 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const num = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
     const sum = (a, f) => Math.round(a.reduce((t, o) => t + (Number(f(o)) || 0), 0) * 100) / 100;
+    /** ยอดขายจากคูปอง: คูปองมีมูลค่า = มูลค่าคูปองตอนที่ใช้ (ไม่รวมส่วนต่าง) · คูปองฟรี = ยอดที่ร้านกรอก · ยกเลิก = ไม่นับ */
+    const cpSale = o => o.type === 'Coin' || o.st !== 'OK' ? 0 : Number(o.val ? o.val : o.amount) || 0;
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const newRid = () => window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => x.toString(16).padStart(2, '0')).join('');
     let info = null, filter = 'today', scanner = null, busy = false, orders = [], day = '', seen = null, marks = {}, fresh = {};
@@ -186,7 +189,7 @@
         : `<p class="text-sm"><span class="font-bold">${esc(o.item)}</span>${o.val ? `<br><span class="text-gray-600">ซื้อ ${num(o.amount)} · คูปองจ่าย ${num(o.cover)}</span>${o.extra ? ` · <b class="text-red-600">เก็บเพิ่ม ${num(o.extra)} บาท</b>` : ''}` : o.amount ? `<br><span class="text-gray-600">ซื้อ ${num(o.amount)} บาท</span>` : ''}</p>`;
     function render() {
         const w = waiting(), ok = orders.filter(o => o.st === 'OK');
-        $('kWait').innerText = num(w.length); $('kToday').innerText = num(ok.length); $('kOwe').innerText = num(sum(ok, o => o.owe));
+        $('kWait').innerText = num(w.length); $('kToday').innerText = num(ok.length); $('kOwe').innerText = num(sum(ok, o => o.owe)); $('kSale').innerText = num(sum(ok, cpSale));
         $('doneAll').classList.toggle('hidden', w.length < 2);
         $('queue').innerHTML = w.length ? w.map(q => { const f = q.list.some(o => fresh[o.id] && Date.now() - fresh[o.id] < 60e3); return `
             <div class="flex items-stretch gap-3 p-3 rounded-xl border ${f ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200'}">
@@ -225,9 +228,12 @@
     }
     function renderHistory() {
         if (!info) return;
-        const rows = shownRows(), ok = rows.filter(o => o.st === 'OK'), cp = ok.filter(o => o.type === 'Coupon'), cn = ok.filter(o => o.type === 'Coin'), nv = cp.filter(o => !o.val).length;
-        $('histSum').innerHTML = `<div class="flex justify-between"><span>คูปอง ${num(cp.length)} ใบ</span><b>${num(sum(cp, o => o.owe))} บาท</b></div><div class="flex justify-between"><span>Coin ${num(cn.length)} ครั้ง</span><b>${num(sum(cn, o => o.owe))} บาท</b></div>
-            <div class="flex justify-between border-t border-gray-200 mt-1 pt-1 font-bold"><span>PBD ต้องจ่ายร้าน</span><span class="text-red-600">${num(sum(ok, o => o.owe))} บาท</span></div>${nv ? `<p class="text-xs text-gray-600 mt-1">ไม่รวมคูปองที่ไม่ได้ตั้งมูลค่า ${num(nv)} ใบ</p>` : ''}`;
+        const rows = shownRows(), ok = rows.filter(o => o.st === 'OK'), cp = ok.filter(o => o.type === 'Coupon'), cn = ok.filter(o => o.type === 'Coin'), free = cp.filter(o => !o.val), blank = free.filter(o => !o.amount).length;
+        $('histSum').innerHTML = `<div class="flex justify-between font-bold"><span>ยอดขายจากคูปอง ${num(cp.length)} ใบ</span><span>${num(sum(cp, cpSale))} บาท</span></div>
+            <p class="text-xs text-gray-600">คูปองมีมูลค่า ${num(cp.length - free.length)} ใบ ${num(sum(cp.filter(o => o.val), cpSale))} บาท · คูปองฟรี ${num(free.length)} ใบ ${num(sum(free, cpSale))} บาท</p>
+            ${blank ? `<p class="text-xs font-semibold text-amber-800">คูปองฟรีที่ไม่มียอดซื้อ ${num(blank)} ใบ ยังไม่นับในยอดขาย</p>` : ''}
+            <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between"><span>PBD จ่ายค่าคูปอง</span><b>${num(sum(cp, o => o.owe))} บาท</b></div><div class="flex justify-between"><span>PBD จ่ายค่า Coin ${num(cn.length)} ครั้ง</span><b>${num(sum(cn, o => o.owe))} บาท</b></div>
+            <div class="flex justify-between mt-1 font-bold"><span>PBD ต้องจ่ายร้าน</span><span class="text-red-600">${num(sum(ok, o => o.owe))} บาท</span></div>${free.length ? `<p class="text-xs text-gray-600 mt-1">ยอดที่ PBD ต้องจ่าย ไม่รวมคูปองฟรี ${num(free.length)} ใบ</p>` : ''}${filter === 'all' && info.history.length >= 600 ? '<p class="text-xs text-gray-600 mt-1">คิดจากรายการล่าสุดที่โหลดมา ' + num(info.history.length) + ' รายการ</p>' : ''}`;
         $('history').innerHTML = rows.length ? rows.slice(0, 200).map(h => `
             <div class="flex items-start gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50 ${h.st === 'Cancelled' ? 'opacity-60' : ''}">
                 <div class="min-w-0 flex-1">${line(h)}
@@ -240,8 +246,8 @@
     function exportCsv() {
         if (!info) return;
         const q = v => { v = String(v == null ? '' : v); return '"' + (/^[=+@\-]/.test(v) && isNaN(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; };
-        const out = [['เวลา', 'คิว', 'ประเภท', 'รหัสพนักงาน', 'ชื่อ', 'สาขา', 'รายการ', 'รหัสคูปอง', 'ยอดซื้อ', 'มูลค่าคูปอง', 'คูปองจ่ายให้', 'Coin', 'มูลค่า Coin (บาท)', 'ร้านเก็บเพิ่ม', 'PBD ต้องจ่ายร้าน', 'สถานะ', 'เลขที่รายการ']]
-            .concat(shownRows().map(o => [o.at, o.no || '', o.type === 'Coin' ? 'Coin' : 'คูปอง', o.emp, o.name, o.branch, o.item, o.couponId, o.amount, o.val, o.cover, o.coins, o.baht, o.extra, o.st === 'OK' ? o.owe : 0, o.st === 'OK' ? 'ปกติ' : 'ยกเลิก', o.id]));
+        const out = [['เวลา', 'คิว', 'ประเภท', 'รหัสพนักงาน', 'ชื่อ', 'สาขา', 'รายการ', 'รหัสคูปอง', 'ยอดซื้อ', 'มูลค่าคูปอง', 'คูปองจ่ายให้', 'Coin', 'มูลค่า Coin (บาท)', 'ร้านเก็บเพิ่ม', 'PBD ต้องจ่ายร้าน', 'สถานะ', 'เลขที่รายการ', 'ยอดขายจากคูปอง']]
+            .concat(shownRows().map(o => [o.at, o.no || '', o.type === 'Coin' ? 'Coin' : 'คูปอง', o.emp, o.name, o.branch, o.item, o.couponId, o.amount, o.val, o.cover, o.coins, o.baht, o.extra, o.st === 'OK' ? o.owe : 0, o.st === 'OK' ? 'ปกติ' : 'ยกเลิก', o.id, cpSale(o)]));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'รายการร้าน-' + today() + '.csv'; a.click();
     }
     document.querySelectorAll('#filters button').forEach(b => b.onclick = () => {
@@ -287,12 +293,12 @@
                 title: esc(c.rewardName),
                 html: `<p class="text-sm text-gray-600">${esc(c.empName || '-')} · รหัส ${esc(c.empId)}${c.branch ? ' · ' + esc(c.branch) : ''}</p>
                     ${v ? `<p class="mt-2 text-lg">คูปองมูลค่า <b class="text-red-600 text-2xl">${num(v)}</b> บาท</p>` : '<p class="mt-2 text-sm bg-amber-50 text-amber-900 rounded-xl p-3">คูปองนี้ไม่ได้ตั้งมูลค่าเป็นบาท ให้ของตามชื่อคูปอง</p>'}
-                    <label for="amt" class="block font-bold mt-3 mb-1">ยอดซื้อ (บาท)${v ? '' : ' ไม่บังคับ'}</label>
+                    <label for="amt" class="block font-bold mt-3 mb-1">ยอดซื้อ (บาท)</label>${v ? '' : '<p class="text-xs text-gray-600 mb-1">ใช้นับเป็นยอดขายจากคูปองของร้าน</p>'}
                     <input id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" class="w-full text-center text-3xl font-extrabold border-2 border-red-600 rounded-xl py-2">
                     <div id="diff" class="mt-3 min-h-[64px]" aria-live="polite"></div>`,
                 showCancelButton: true, confirmButtonText: 'ยืนยันใช้คูปอง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669', allowOutsideClick: false,
                 didOpen: () => { const i = $('amt'); i.oninput = () => { Swal.resetValidationMessage(); const a = Number(i.value); $('diff').innerHTML = !v || !(a > 0) ? '' : a > v ? `<div class="rounded-xl bg-red-600 text-white p-2"><p class="text-sm">เก็บเพิ่มจากพนักงาน</p><p id="extra" class="text-3xl font-extrabold">${num(Math.round((a - v) * 100) / 100)} บาท</p></div>` : `<div class="rounded-xl bg-emerald-50 text-emerald-900 p-2"><p class="font-bold">ไม่ต้องเก็บเพิ่ม</p>${a < v ? `<p class="text-sm">ใช้ ${num(a)} จาก ${num(v)} บาท ส่วนที่เหลือไม่ทอน</p>` : ''}</div>`; }; if (v) i.focus(); },
-                preConfirm: () => { const t = $('amt').value, a = Number(t); if (!t && !v) return { a: '' }; if (!(a > 0) || a > 20000 || !/^\d+(\.\d{1,2})?$/.test(t)) { Swal.showValidationMessage('ใส่ยอดซื้อเป็นบาท ไม่เกิน 20,000'); return false; } return { a: a }; }
+                preConfirm: () => { const t = $('amt').value, a = Number(t); if (!t && !v && !$('amt').validity.badInput) { if ($('amt').dataset.skip) return { a: '' }; $('amt').dataset.skip = 1; Swal.showValidationMessage('ยังไม่ได้ใส่ยอดซื้อ ใบนี้จะไม่นับในยอดขาย ถ้าต้องการข้าม กดยืนยันอีกครั้ง'); return false; } if (!(a > 0) || a > 20000 || !/^\d+(\.\d{1,2})?$/.test(t)) { Swal.showValidationMessage('ใส่ยอดซื้อเป็นบาท ไม่เกิน 20,000'); return false; } return { a: a }; }
             });
             if (!r.isConfirmed) return;
             const body = { wl: 'ms_use', code: code, amount: r.value.a, val: v, rid: newRid() };

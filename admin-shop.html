@@ -60,6 +60,8 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const num = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    /** ยอดขายจากคูปอง: คูปองมีมูลค่า = มูลค่าคูปองตอนที่ใช้ (ไม่รวมส่วนต่าง) · คูปองฟรี = ยอดที่ร้านกรอก · ยกเลิก = ไม่นับ */
+    const cpSale = o => o.type === 'Coin' || o.st !== 'OK' ? 0 : Number(o.val ? o.val : o.amount) || 0;
     let AUTH = null, D = null, busy = false;
 
     // ---------- ล็อกอิน ----------
@@ -88,10 +90,18 @@
     const saving = () => Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
     const shopName = id => ((D.shops || []).find(s => s.id === id) || {}).name || id;
 
+    /** ช่วงที่มีรายการเกินที่ระบบส่งได้ในครั้งเดียว: แบ่งครึ่งช่วงวันที่แล้วโหลดจนครบ */
+    async function allRows(from, to) {
+        const j = await api({ wl: 'sa_info', from: from, to: to }); if (!j.ok) throw new Error(j.error);
+        if (j.totalRows <= j.rows.length || from >= to) return j.rows;
+        const a = Date.parse(from), b = Date.parse(to), d = t => new Date(t).toISOString().slice(0, 10), mid = a + Math.floor((b - a) / 864e5 / 2) * 864e5;
+        return (await allRows(d(mid + 864e5), to)).concat(await allRows(from, d(mid)));
+    }
     async function load() {
         try {
             const j = await api({ wl: 'sa_info', from: $('dFrom').value, to: $('dTo').value });
             if (!j.ok) { $('who').innerText = 'เปิดไม่ได้'; Swal.fire('เปิดหน้าไม่ได้', esc(/คำสั่งไม่ถูกต้อง/.test(j.error) ? 'ระบบหลังบ้านยังไม่ได้ deploy เวอร์ชันที่มีหน้านี้' : j.error), 'error'); return; }
+            if (j.totalRows > j.rows.length) j.allRows = await allRows(j.from, j.to);
             D = j; $('who').innerText = j.admin.name; $('dFrom').value = j.from; $('dTo').value = j.to;
             const old = $('fShop').value; $('fShop').innerHTML = '<option value="">ทุกร้าน</option>' + j.shops.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join(''); $('fShop').value = old;
             renderSum(); renderList(); renderVal(); renderQr();
@@ -105,13 +115,19 @@
 
     // ---------- ยอดที่ต้องจ่ายร้าน ----------
     function renderSum() {
-        const tot = D.sum.reduce((a, s) => a + s.owe, 0);
+        const tot = D.sum.reduce((a, s) => a + s.owe, 0), S = {};
+        (D.allRows || D.rows).forEach(o => { if (o.type === 'Coin' || o.st !== 'OK') return; const s = S[o.mid] = S[o.mid] || { v: 0, vn: 0, f: 0, fn: 0, blank: 0 }, b = cpSale(o); if (o.val) { s.v += b; s.vn++; } else { s.f += b; s.fn++; if (!o.amount) s.blank++; } });
+        const sale = Object.keys(S).reduce((a, k) => a + S[k].v + S[k].f, 0), sv = m => S[m] || { v: 0, vn: 0, f: 0, fn: 0, blank: 0 };
         $('pane-sum').innerHTML = `<section class="bg-white rounded-2xl shadow-md p-4">
-            <p class="text-sm text-gray-600">PBD ต้องจ่ายร้านรวม</p><p class="text-4xl font-extrabold text-red-600">${num(tot)} <span class="text-lg">บาท</span></p>
+            <div class="grid grid-cols-2 gap-3"><div><p class="text-sm text-gray-600">PBD ต้องจ่ายร้านรวม</p><p class="text-3xl font-extrabold text-red-600">${num(tot)} <span class="text-base">บาท</span></p></div>
+            <div class="border-l border-gray-200 pl-3"><p class="text-sm text-gray-600">ยอดขายจากคูปองรวม</p><p class="text-3xl font-extrabold">${num(sale)} <span class="text-base">บาท</span></p></div></div>
             <div class="mt-3 divide-y divide-gray-100">${D.sum.map(s => `<div class="py-3"><div class="flex justify-between gap-3"><b>${esc(shopName(s.mid))}</b><b>${num(s.owe)} บาท</b></div>
-                <p class="text-sm text-gray-600">คูปอง ${num(s.coupons)} ใบ ${num(s.couponBaht)} บาท · Coin ${num(s.coinPays)} ครั้ง ${num(s.coins)} Coin = ${num(s.coinBaht)} บาท</p>
+                <p class="text-sm font-semibold flex justify-between gap-3 mt-1"><span>ยอดขายจากคูปอง</span><span>${num(sv(s.mid).v + sv(s.mid).f)} บาท</span></p>
+                <p class="text-xs text-gray-600">คูปองมีมูลค่า ${num(sv(s.mid).vn)} ใบ ${num(sv(s.mid).v)} บาท · คูปองฟรี ${num(sv(s.mid).fn)} ใบ ${num(sv(s.mid).f)} บาท</p>
+                ${sv(s.mid).blank ? `<p class="text-xs font-semibold text-amber-800">คูปองฟรีที่ร้านไม่ได้ใส่ยอดซื้อ ${num(sv(s.mid).blank)} ใบ ยังไม่นับในยอดขาย</p>` : ''}
+                <p class="text-sm text-gray-600 mt-1">PBD จ่ายค่าคูปอง ${num(s.couponBaht)} บาท · Coin ${num(s.coinPays)} ครั้ง ${num(s.coins)} Coin = ${num(s.coinBaht)} บาท</p>
                 <p class="text-xs text-gray-600">พนักงานจ่ายส่วนต่างเอง ${num(s.extra)} บาท${s.cancelled ? ' · ยกเลิก ' + num(s.cancelled) + ' รายการ' : ''}</p>
-                ${s.noVal ? `<p class="text-xs font-semibold text-amber-800">มีคูปองที่ไม่ได้ตั้งมูลค่า ${num(s.noVal)} ใบ ยังไม่รวมในยอดนี้</p>` : ''}</div>`).join('') || '<p class="text-sm text-gray-500 text-center py-6">ไม่มีรายการในช่วงนี้</p>'}</div></section>`;
+                ${s.noVal ? `<p class="text-xs text-gray-600">ยอดที่ PBD ต้องจ่าย ไม่รวมคูปองฟรี ${num(s.noVal)} ใบ</p>` : ''}</div>`).join('') || '<p class="text-sm text-gray-500 text-center py-6">ไม่มีรายการในช่วงนี้</p>'}</div></section>`;
     }
 
     // ---------- รายการ + ยกเลิก ----------
@@ -120,7 +136,7 @@
         const rows = picked();
         $('rows').innerHTML = (D.totalRows > D.rows.length ? `<p class="text-xs text-amber-800 font-semibold">แสดงล่าสุด ${num(D.rows.length)} จาก ${num(D.totalRows)} รายการ เลือกช่วงวันที่ให้สั้นลงเพื่อดูครบ</p>` : '') + (rows.slice(0, 200).map(o => `<div class="bg-white rounded-2xl shadow-sm p-3.5 flex gap-3 ${o.st === 'OK' ? '' : 'opacity-60'}">
             <div class="min-w-0 flex-1"><p class="font-bold">${o.type === 'Coin' ? num(o.coins) + ' Coin = ' + num(o.baht) + ' บาท' : esc(o.item)}</p>
-                ${o.val ? `<p class="text-sm text-gray-700">ซื้อ ${num(o.amount)} · คูปองจ่าย ${num(o.cover)} · พนักงานจ่ายเอง ${num(o.extra)} บาท</p>` : ''}
+                ${o.val ? `<p class="text-sm text-gray-700">ซื้อ ${num(o.amount)} · คูปองจ่าย ${num(o.cover)} · พนักงานจ่ายเอง ${num(o.extra)} บาท</p>` : o.type !== 'Coin' ? `<p class="text-sm text-gray-700">คูปองฟรี · ${o.amount ? 'ซื้อ ' + num(o.amount) + ' บาท' : 'ร้านไม่ได้ใส่ยอดซื้อ'}</p>` : ''}
                 <p class="text-sm text-gray-600">${esc(o.name || '-')} (${esc(o.emp)})${o.branch ? ' · ' + esc(o.branch) : ''} · ${esc(shopName(o.mid))}</p>
                 <p class="text-xs text-gray-500">${esc(o.at.slice(0, 16))} · คิว ${num(o.no)} · ${esc(o.id)}</p>${o.note ? `<p class="text-xs text-gray-700">${esc(o.note)}</p>` : ''}</div>
             ${o.st === 'OK' ? `<button onclick="voidRow('${esc(o.id)}')" class="self-center shrink-0 text-sm px-3 py-2 rounded-xl border border-gray-300">ยกเลิก</button>` : '<span class="self-center text-sm font-semibold">ยกเลิกแล้ว</span>'}</div>`).join('') || '<p class="text-center text-sm text-gray-500 py-8">ไม่มีรายการ</p>') + (rows.length > 200 ? '<p class="text-center text-xs text-gray-500">แสดง 200 รายการแรก</p>' : '');
@@ -138,8 +154,8 @@
     }
     function exportCsv() {
         if (!D) return; const q = v => { v = String(v == null ? '' : v); return '"' + (/^[=+@\-]/.test(v) && isNaN(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; };
-        const out = [['เวลา', 'ร้าน', 'คิว', 'ประเภท', 'รหัสพนักงาน', 'ชื่อ', 'สาขา', 'รายการ', 'รหัสคูปอง', 'ยอดซื้อ', 'มูลค่าคูปอง', 'คูปองจ่ายให้', 'Coin', 'กี่ Coin = 1 บาท', 'มูลค่า Coin (บาท)', 'พนักงานจ่ายเอง', 'PBD ต้องจ่ายร้าน', 'สถานะ', 'หมายเหตุ', 'เลขที่รายการ']]
-            .concat(picked().map(o => [o.at, shopName(o.mid), o.no, o.type === 'Coin' ? 'Coin' : 'คูปอง', o.emp, o.name, o.branch, o.item, o.couponId, o.amount, o.val, o.cover, o.coins, o.per, o.baht, o.extra, o.st === 'OK' ? o.owe : 0, o.st === 'OK' ? 'ปกติ' : 'ยกเลิก', o.note, o.id]));
+        const out = [['เวลา', 'ร้าน', 'คิว', 'ประเภท', 'รหัสพนักงาน', 'ชื่อ', 'สาขา', 'รายการ', 'รหัสคูปอง', 'ยอดซื้อ', 'มูลค่าคูปอง', 'คูปองจ่ายให้', 'Coin', 'กี่ Coin = 1 บาท', 'มูลค่า Coin (บาท)', 'พนักงานจ่ายเอง', 'PBD ต้องจ่ายร้าน', 'สถานะ', 'หมายเหตุ', 'เลขที่รายการ', 'ยอดขายจากคูปอง']]
+            .concat(picked().map(o => [o.at, shopName(o.mid), o.no, o.type === 'Coin' ? 'Coin' : 'คูปอง', o.emp, o.name, o.branch, o.item, o.couponId, o.amount, o.val, o.cover, o.coins, o.per, o.baht, o.extra, o.st === 'OK' ? o.owe : 0, o.st === 'OK' ? 'ปกติ' : 'ยกเลิก', o.note, o.id, cpSale(o)]));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'ยอดร้านค้า-' + D.from + '-ถึง-' + D.to + '.csv'; a.click();
     }
 
