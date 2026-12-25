@@ -183,7 +183,9 @@
                 if (op === 'remove' && !c) return ev('city', C('คืนพื้นที่สาขา'), 'พื้นที่ ' + b);
                 if (op === 'update' && isObj) {
                     const ks = Object.keys(val); if (ks.length === 1 && ks[0] === 'uid') return;
-                    const del = ks.some(k => val[k] === null), house = ks.some(k => /^own\//.test(k)), items = ks.some(k => /^items\//.test(k));
+                    // own/ มี 2 แบบ: เจ้าของบ้าน {e:รหัส} และคนสร้างของในสาขา {e:'+รหัส'} · ห้องบอกมาทาง PBD_LOT_HOME ว่าเป็นเรื่องบ้านไหม (ตอนลบ ค่าเป็น null แยกเองไม่ได้)
+                    const it = ks.filter(k => /^items\//.test(k)), items = it.length > 0, del = (items ? it : ks.filter(k => k !== 'uid')).every(k => val[k] === null);
+                    const hint = window.PBD_LOT_HOME, house = typeof hint === 'boolean' ? hint : ks.some(k => /^own\//.test(k) && !(val[k] && String(val[k].e || '')[0] === '+'));
                     const what = house ? (del ? 'รื้อบ้าน' : 'สร้าง/แก้บ้าน') : items ? (del ? 'ลบสิ่งปลูกสร้าง' : 'สร้าง/ย้าย/หมุนสิ่งปลูกสร้าง') : 'แก้พื้นที่';
                     return ev('city', C(what), 'พื้นที่ ' + b);
                 }
