@@ -1922,6 +1922,7 @@
                 .concat((appState.activities || []).filter(a => a.kind === 'coin' && a.type === 'earn' && /^ได้รับจากกิจกรรม /.test(a.title || '')).slice(0, 10).map(a => ({ key: 'g:' + [a.title, a.amount, a.time].join('|'), html: `<b>ได้รับ PBD Coin:</b> ${esc(a.amount)} · ${esc(a.title.replace(/^ได้รับจาก/, ''))} <span class="text-gray-400">(${esc(a.time)})</span>`, cls: 'bg-amber-50 border-amber-100' })))   // แอดมินมอบ Coin ตามกิจกรรม (25 ธ.ค. 2569)
                 .concat((appState.demoNotices || []).map(d => ({ key: 'd:' + d.key, html: `<b>สาธิตไม่ผ่าน (${esc(d.by)}):</b> ${esc(d.customer)} · ${esc(d.product)} <span class="text-gray-400">(${esc(d.date)})</span><div class="text-gray-600 mt-0.5">${esc(d.reason)}</div>`, cls: 'bg-orange-50 border-orange-100' })))
                 .concat((appState.memoNotices || []).filter(m => /^M\d{6}-[A-Z0-9]{4}$/.test(m.id || '')).map(m => ({ key: 'm:' + m.key, html: `<b>📄 เอกสารจาก HQ รอ${m.type === 'รับทราบ' ? 'รับทราบ' : 'เซ็น'}:</b> ${esc(m.title)} <span class="text-gray-400">(${esc(m.date)}${m.due ? ' · กำหนด ' + esc(m.due) : ''})</span><div class="mt-1"><button type="button" onclick="Swal.close();openMemo('${esc(m.id)}')" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">เปิดเอกสาร</button></div>`, cls: 'bg-red-50 border-red-100' })))   // PBD MEMO (19 ธ.ค. 2569)
+                .concat((appState.owNotices || []).map(o => ({ key: 'o:' + o.key, html: `<b>${o.kind === 'fsr' ? '🧑‍💼' : o.kind === 'miss' ? '🚐' : '⏰'} ${esc(o.title)}${o.who ? ' · ' + esc(o.who) : ''}:</b> <span class="text-gray-400">(${esc(o.date)})</span><div class="text-gray-600 mt-0.5">${esc(o.detail)}</div>${o.kind === 'fsr' ? '<div class="mt-1"><button type="button" onclick="Swal.close();openFsr()" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">ไปตรวจ</button></div>' : /^https:\/\/liff\.line\.me\//.test(o.url || '') ? '<div class="mt-1"><a href="' + esc(o.url) + '" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">' + esc(o.btn || 'เปิดหน้าสแกน') + '</a></div>' : ''}`, cls: 'bg-amber-50 border-amber-100' })))   // สแกนนอกพื้นที่: รอยืนยัน / ยังไม่สแกน / ช่างเตือนเลิกงาน (25 ธ.ค. 2569)
                 .concat((appState.apprNotices || []).map(a => ({ key: 'a:' + a.key, html: `<b>${a.kind === 'leave' ? '📝 ใบลารออนุมัติ' : '📥 ' + esc(a.title) + ' รอดำเนินการ'}:</b> ${esc(a.who)} <span class="text-gray-400">(${esc(a.date)})</span><div class="text-gray-600 mt-0.5">${esc(a.detail)}</div><div class="mt-1"><button type="button" onclick="Swal.close();${a.kind === 'leave' ? 'openAdminPage(\'leave.html#approve\')' : 'openRequests()'}" class="inline-block px-3 py-1 rounded-lg bg-red-600 text-white">${a.kind === 'leave' ? 'ไปอนุมัติ' : 'เปิดดูคำขอ'}</button></div>`, cls: 'bg-amber-50 border-amber-100' })));   // ผู้อนุมัติ: ใบลา/คำขอรอดำเนินการ (21 ธ.ค. 2569)
         }
         const notifSeenKey = () => 'PBD_NOTIF_SEEN_' + (appState.empId || '');
@@ -2422,6 +2423,11 @@
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
                         confirmButtonText: 'เปิดดู', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openFromNotice(/open=coupon/.test(d.url || '') ? 'coupon' : d.kind); }));
                 }
+                else if (d.kind === 'notice' && /open=fsr/.test(d.url || '')) {   // สแกนนอกพื้นที่รอยืนยัน ขณะเปิดแอปอยู่ · 25 ธ.ค. 2569
+                    try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
+                    fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
+                        confirmButtonText: 'ไปตรวจ', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openFsr(); }));
+                }
                 else if (d.kind === 'notice' && /open=requests/.test(d.url || '')) {   // คำขอรอดำเนินการใหม่ (ผู้ดูแลคำขอ) ขณะเปิดแอปอยู่ · 21 ธ.ค. 2569
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
@@ -2498,6 +2504,7 @@
             else if (kind === 'news') { try { openNewsArchive(); } catch (e) { } }
             else if (kind === 'reward') { try { openSection('rewardsModal'); } catch (e) { } }
             else if (kind === 'coupon') { try { openSection('rewardsModal'); switchRewardTab('myCoupons'); } catch (e) { } }   // คูปองของฉัน (ใช้แล้ว / ใกล้หมดอายุ)
+            else if (kind === 'fsr') { try { openFsr(); } catch (e) { } }   // ตรวจสแกนนอกพื้นที่ (ผู้ตรวจ)
             else if (kind === 'requests') { try { openRequests(); } catch (e) { } }   // คำขอรอดำเนินการ (ผู้ดูแลคำขอ)
             else if (kind === 'event') { const b = $id('eventsBox'); if (b && !b.classList.contains('hidden')) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         }
@@ -2505,7 +2512,7 @@
             if (new URLSearchParams(location.search).get('open') === 'demo') { try { history.replaceState(null, '', location.pathname); } catch (e) { }   // กดแจ้งเตือน "สาธิตใหม่รอตรวจ"
                 Swal.fire({ icon: 'info', title: 'มีสาธิตใหม่รอตรวจ', showCancelButton: true, confirmButtonText: 'ไปตรวจ', cancelButtonText: 'ไว้ก่อน', confirmButtonColor: '#dc2626' }).then(r => { if (r.isConfirmed) openDemo(); }); return; }
             const k = new URLSearchParams(location.search).get('open');
-            if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task' || k === 'news' || k === 'requests') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
+            if (k === 'event' || k === 'reward' || k === 'coupon' || k === 'task' || k === 'news' || k === 'requests' || k === 'fsr') { try { history.replaceState(null, '', location.pathname); } catch (e) { } openFromNotice(k); }
         }
         function cashFromUrl() {
             const c = +new URLSearchParams(location.search).get('cash');
