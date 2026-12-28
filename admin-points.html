@@ -11,7 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="sweetalert2-11.26.28.min.js"></script>   <!-- หน้าต่างยืนยัน: ไฟล์ของเราเอง → เว็บภายนอก → กล่องของเครื่อง (swal-box.js) -->
+    <script>window.Swal || document.write('<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.28"><\/script>');</script>
+    <script src="swal-box.js?v=1"></script>
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } };</script>
     <style>
         body { font-family: 'Kanit', sans-serif; background: #f3f4f6; }
