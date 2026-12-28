@@ -10,7 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- หน้าต่างยืนยัน/ข้อความ: ใช้ไฟล์ของเราเอง รุ่นตายตัว (28 ธ.ค. 2569: โหลดจากเว็บอื่นไม่ได้ → กดอนุมัติแล้วเงียบ) · ไม่มีไฟล์ค่อยไปเอาจากเว็บเดิม -->
+    <script src="sweetalert2-11.26.28.min.js"></script>
+    <script>window.Swal || document.write('<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.28"><\/script>');</script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } };</script>
     <style>
@@ -109,6 +111,25 @@
     const range = v => (v.from === v.to ? thd(v.from) : thd(v.from) + ' – ' + thd(v.to)) + ' · ' + (v.days === 0.5 ? v.part : v.days + ' วัน');
     const addDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
     let AUTH = null, D = null, type = '', part = 'เต็มวัน', tab = '', hStatus = '', busy = false;
+
+    // โหลดหน้าต่างยืนยันไม่ได้เลย → ใช้กล่องถามของเครื่องแทน ปุ่มต้องไม่เงียบ
+    if (!window.Swal) window.Swal = {
+        showLoading() { },
+        async fire(a, b) {
+            const o = typeof a === 'object' ? a : { title: a, html: b }, no = { isConfirmed: false };
+            if (o.didOpen) return no;   // "กำลังบันทึก…" ไม่มีปุ่มให้กด
+            const div = new DOMParser().parseFromString(String(o.html || '').replace(/<br>|<\/p>/g, '\n'), 'text/html').body;
+            const msg = [o.title, o.text || div.textContent.trim()].filter(Boolean).join('\n\n');
+            if (!o.showCancelButton) { alert(msg); return { isConfirmed: true }; }
+            if (!o.input) return { isConfirmed: confirm(msg) };
+            for (let err = ''; ;) {
+                const v = prompt(msg + '\n\n' + (err || o.inputPlaceholder || ''), '');
+                if (v === null) return no;
+                err = o.inputValidator && o.inputValidator(v);
+                if (!err) return { isConfirmed: true, value: v };
+            }
+        }
+    };
 
     // ---------- ล็อกอิน: แอปบนเครื่อง (รหัสเครื่อง) หรือ LINE ----------
     const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -255,6 +276,7 @@
     document.querySelectorAll('#hFilter .seg').forEach(b => b.onclick = () => { hStatus = b.dataset.s; document.querySelectorAll('#hFilter .seg').forEach(x => x.setAttribute('aria-pressed', x === b)); renderHistory(); });
 
     async function decide(id, ok) {
+        if (busy) return;   // กำลังบันทึกใบก่อนหน้า
         const v = (D.pending || []).find(x => x.id === id); if (!v) return;
         const r = await Swal.fire({
             title: ok ? 'อนุมัติการลา?' : 'ไม่อนุมัติการลา?', icon: ok ? 'question' : 'warning', showCancelButton: true,
@@ -264,9 +286,11 @@
             inputValidator: x => !ok && !String(x || '').trim() && 'ใส่เหตุผล'
         });
         if (!r.isConfirmed) return;
+        busy = true;
         Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         try {
             const j = await api({ wl: 'lv_decide', id: id, decision: ok ? 'approve' : 'reject', note: r.value || '' });
+            busy = false;
             if (!j.ok) return Swal.fire('บันทึกไม่สำเร็จ', esc(j.error), 'error');
             Swal.fire({ icon: 'success', title: ok ? 'อนุมัติแล้ว' : 'ไม่อนุมัติแล้ว', text: 'ระบบแจ้งเตือน ' + v.name + ' แล้ว', timer: 1800, showConfirmButton: false });
             load();
