@@ -25,7 +25,9 @@
     <!-- QR Code generator (สร้าง QR คูปองในเครื่อง ไม่ส่งรหัสออกไปเว็บอื่น) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <!-- SweetAlert2 -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="sweetalert2-11.26.28.min.js"></script>   <!-- หน้าต่างยืนยัน: ไฟล์ของเราเอง → เว็บภายนอก → กล่องของเครื่อง (swal-box.js) -->
+    <script>window.Swal || document.write('<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.28"><\/script>');</script>
+    <script src="swal-box.js?v=1"></script>
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     

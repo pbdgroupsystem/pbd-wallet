@@ -1,11 +1,11 @@
 /* PBD Wallet — service worker
  * หน้าเว็บ (index.html): ดึงใหม่จากเน็ตก่อนเสมอ (เห็นเวอร์ชันล่าสุดทันทีที่อัปโหลด) · ไม่มีเน็ต → ใช้ฉบับที่เก็บไว้
- * ไอคอน/เสียง/manifest: เก็บไว้ในเครื่อง
+ * ไอคอน/เสียง/manifest/หน้าต่างยืนยัน: เก็บไว้ในเครื่อง
  * ไม่แตะคำขอไปที่อื่น (ระบบหลังบ้าน GAS, LINE, CDN) → ข้อมูลยอดเงิน/คูปองไม่ถูกเก็บโดย service worker
  * แจ้งเตือน "เงินเข้าแล้ว": รับจาก Firebase Cloud Messaging (ข้อความแบบ data) แล้วแสดงเอง · กดแล้วเปิดแอป + เล่นเสียง
  * แก้ไฟล์นี้หรือเปลี่ยนไฟล์เสียงเมื่อไร ให้เปลี่ยน VERSION เพื่อล้างของเก่า */
-const VERSION = 'pbd-wallet-v150';
-const SHELL = ['./', './index.html', './manifest.json', './firebase-config.js', './sounds/cash.mp3', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'pbd-wallet-v151';
+const SHELL = ['./', './index.html', './manifest.json', './firebase-config.js', './sweetalert2-11.26.28.min.js', './swal-box.js?v=1', './sounds/cash.mp3', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 try { importScripts('./firebase-config.js'); } catch (e) { }
 try { importScripts('./wl-sound.js'); } catch (e) { }   // PBD_SND: แจ้งเตือนนี้เป็นเรื่องไหน (เสียงแยกตามเรื่อง)
@@ -57,5 +57,5 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/\/firebase-config\.js$/.test(url.pathname)) { e.respondWith(fetch(req).catch(() => caches.match(req))); return; }   // ค่าตั้งค่า: เอาใหม่ก่อน
-  if (/\/(icons\/|sounds\/cash\.mp3|manifest\.json)/.test(url.pathname)) e.respondWith(caches.match(req).then(hit => hit || fetch(req)));   // เสียงแยกตามเรื่อง (sounds/memo.mp3 ฯลฯ) ไม่ผ่านตรงนี้ เปลี่ยนไฟล์แล้วได้ของใหม่เอง
+  if (/\/(icons\/|sounds\/cash\.mp3|manifest\.json|sweetalert2-[\d.]+min\.js|swal-box\.js)/.test(url.pathname)) e.respondWith(caches.match(req).then(hit => hit || fetch(req)));   // เสียงแยกตามเรื่อง (sounds/memo.mp3 ฯลฯ) ไม่ผ่านตรงนี้ เปลี่ยนไฟล์แล้วได้ของใหม่เอง
 });
