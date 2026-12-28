@@ -50,7 +50,7 @@
         location.href = url;
     }
     window.openStock = () => openExt(STOCK_URL);
-    window.openFsr = () => { if (!appState.fsrUrl) return Swal.fire('ไม่มีสิทธิ์ตรวจ', 'เมนูนี้สำหรับผู้ดูแลระบบและแอดมินสาขาในระบบสแกนหน้า', 'info'); openExt(appState.fsrUrl); };
+    window.openFsr = van => { if (!appState.fsrUrl) return Swal.fire('ไม่มีสิทธิ์ตรวจ', 'เมนูนี้สำหรับผู้ดูแลระบบและแอดมินสาขาในระบบสแกนหน้า', 'info'); openExt(appState.fsrUrl + (van ? (appState.fsrUrl.indexOf('?') < 0 ? '?' : '&') + 'van=1' : '')); };   // van = เปิดที่แท็บ รายการออกแวน (เลือกคนสแกนแทน)
     window.soonMenu = (name, what) => Swal.fire({ icon: 'info', title: name + ' — เร็วๆ นี้', text: what + ' · กำลังพัฒนา จะแจ้งให้ทราบเมื่อเปิดใช้งาน', confirmButtonColor: '#6b7280', confirmButtonText: 'รับทราบ' });
 
     // ---------- เงินเดือนในการ์ดค่าคอม ----------
