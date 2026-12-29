@@ -2658,6 +2658,7 @@
             { id: 'attendees', label: 'ผู้เข้าร่วมกิจกรรม', icon: 'fa-user-check', run: 'openAttendees()', show: R => R.allAdmin || R.aaAdmin || R.mgmt },   // รายชื่อที่สแกน QR ลงทะเบียนหน้างาน
             { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
+            { id: 'pbdtime', label: 'PBD Time', icon: 'fa-business-time', run: "openAdminPage('pbd-time.html')", show: R => R.sysAdmin },   // เวลาทำงานจากระบบสแกนหน้า (แอดมินใหญ่)
             { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
             { id: 'newsadmin', label: 'ประชาสัมพันธ์', icon: 'fa-newspaper', run: 'openNewsAdmin()', show: R => R.allAdmin || R.aaAdmin },   // แอดมินลงข่าวแจ้งพนักงาน
             { id: 'soundadmin', label: 'เสียงแจ้งเตือน', icon: 'fa-volume-high', run: "openAdminPage('admin-sound.html')", show: R => R.allAdmin },   // ไฟล์เสียงแยกตามเรื่องขึ้นครบไหม + ฟัง (ผู้ดูแลระบบ)
@@ -2713,6 +2714,7 @@
                 baAdmin: !!(appState.adminPages && appState.adminPages.branch),     // หน้าแอดมินสาขา
                 aaAdmin: !!(appState.adminPages && appState.adminPages.activity),   // หน้าแอดมินกิจกรรม
                 allAdmin: !!(appState.adminPages && appState.adminPages.all),       // ผู้ดูแลระบบ: นำเข้าไฟล์หักพ้อยเครื่องคืน
+                sysAdmin: !!(appState.adminPages && appState.adminPages.sys),       // แอดมินใหญ่เท่านั้น (ไม่รวมผู้บริหาร): PBD Time
                 lvApprover: !!(appState.leaveRights && appState.leaveRights.approver),   // ผู้จัดการ/หัวหน้าทีม: อนุมัติการลา
                 lvPending: (appState.leaveRights && appState.leaveRights.pending) || 0,
                 mgr: /ผู้จัดการ/.test(String(appState.position || '') + ' ' + String(appState.role || '') + ' ' + (appState.positions || []).join(' '))   // ผู้จัดการสาขา (รวมคนที่มี 2 ตำแหน่ง)
@@ -2733,7 +2735,7 @@
             try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) { }
             location.href = url;
         }
-        const ADMIN_MENU = { soundadmin: 1, attendees: 1, newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, shopadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
+        const ADMIN_MENU = { pbdtime: 1, soundadmin: 1, attendees: 1, newsadmin: 1, evadmin: 1, fsr: 1, users: 1, coinset: 1, dash: 1, requests: 1, pending: 1, coupon: 1, staff: 1, leaveok: 1, baadmin: 1, aaadmin: 1, shopadmin: 1, pdxadmin: 1, ptadmin: 1, team: 1 };
         function fillMenu(box, items, R, v) {
             if (!box) return;
             const IMG = { dash: 1, team: 1, staff: 1, requests: 1, pending: 1, coupon: 1, leave: 1, leaveok: 1, myqr: 1, baadmin: 1, aaadmin: 1, facescan: 1, meowex: 1, pos: 1, award: 1, rewards: 1 };   // icons/menu/<id>.png
