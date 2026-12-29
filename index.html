@@ -1164,7 +1164,7 @@
                 </div>
                 <div class="mt-4 pt-3 border-t border-dashed border-gray-300">
                     <p class="text-sm font-bold text-gray-900"><i class="fa-solid fa-sitemap text-amber-500"></i> Coin ตามตำแหน่ง</p>
-                    <p class="text-[11px] text-gray-500 mt-0.5">เพิ่มจากที่ขายเอง · คิดเมื่อปิดยอดพีเรียด แล้วเข้าให้พนักงานวันถัดไป</p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">เพิ่มจากที่ขายเอง · พ้อยทีมและสาขาเข้าทันทีที่มีบิลขาย (1–2 นาที) · ถึงเป้าเข้า 09:00 ของวันถัดไป · ไม่ขาด ไม่สายเข้าหลังปิดยอด</p>
                     <div id="crRules" class="mt-2 space-y-2 text-xs"></div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-dashed border-red-200">
@@ -1748,24 +1748,25 @@
             catch (e) { $id('crRules').innerHTML = '<p class="text-red-600 py-2">' + esc(/คำสั่งไม่ถูกต้อง/.test(e.message || '') ? 'ระบบหลังบ้านยังไม่อัปเดต (รอ deploy Line-log เวอร์ชันใหม่)' : e.message || 'โหลดไม่สำเร็จ') + '</p>'; }
         }
         function renderCoinRules(d) {
+            if (d.v !== 2) throw new Error('คำสั่งไม่ถูกต้อง');   // หลังบ้านยังเป็นรุ่นเดิม
             crRule = d; const box = (on, h) => '<div class="p-2.5 rounded-lg border ' + (on ? 'border-emerald-300' : 'border-gray-200') + '" style="background:' + (on ? 'rgba(16,185,129,.12)' : 'rgba(148,163,184,.08)') + '">' + h + '</div>';
-            $id('crRules').innerHTML = box(d.live, '<div class="flex items-center justify-between gap-2"><span><b class="text-sm">' + (d.live ? 'เปิดจ่ายอยู่' : 'ยังไม่จ่าย') + '</b><span class="block text-[10px] text-gray-500">เริ่มจาก ' + esc(d.from.label) + '</span></span><button type="button" onclick="coinRulesSwitch()" class="px-2.5 py-1.5 rounded-lg font-bold shrink-0 ' + (d.live ? 'border border-gray-300 text-gray-600' : 'bg-emerald-600 text-white') + '">' + (d.live ? 'หยุดจ่าย' : 'เปิดจ่าย') + '</button></div>')
+            $id('crRules').innerHTML = box(d.live, '<div class="flex items-center justify-between gap-2"><span><b class="text-sm">' + (d.live ? 'เปิดอยู่' : 'หยุดอยู่') + '</b><span class="block text-[10px] text-gray-500">' + (d.live ? 'นับบิลขายตั้งแต่ ' + fxThDate(d.start) : 'บิลขายใหม่ยังไม่ได้ Coin ส่วนนี้') + '</span></span><button type="button" onclick="coinRulesSwitch()" class="px-2.5 py-1.5 rounded-lg font-bold shrink-0 ' + (d.live ? 'border border-gray-300 text-gray-600' : 'bg-emerald-600 text-white') + '">' + (d.live ? 'หยุด' : 'เปิด') + '</button></div>')
                 + CR_F.map(f => '<label class="flex items-center justify-between gap-2"><span class="min-w-0"><b>' + f[1] + '</b><span class="block text-[10px] text-gray-500">' + f[2] + '</span></span><input id="crr_' + f[0] + '" type="number" inputmode="decimal" min="0" step="' + f[3] + '" value="' + d.set[f[0]] + '" class="cr-in w-24 shrink-0 px-2.5 py-2 rounded-xl border border-gray-300 text-sm font-bold text-right bg-white text-gray-900"></label>').join('')
-                + '<select id="crr_when" class="cr-in w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white text-gray-900"><option value="now">เริ่มใช้ ' + esc(d.from.label) + '</option><option value="next">เริ่มใช้ ' + esc(d.next.label) + '</option></select>'
-                + '<div class="grid grid-cols-2 gap-2"><button type="button" onclick="saveCoinRules()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold">บันทึกอัตรา</button><button type="button" onclick="previewCoinRules(\'last\')" class="py-2.5 rounded-xl border border-amber-400 text-amber-700 font-bold">ดูตัวอย่างรายคน</button></div>'
-                + (d.later || []).map(x => '<p class="text-[11px] text-sky-700">ตั้งไว้ล่วงหน้า ' + esc(x.label) + ': ' + CR_F.map(f => f[1] + ' ' + x[f[0]]).join(' · ') + '</p>').join('')
-                + (d.runs || []).map(r => box(false, '<b>' + esc(r.label) + '</b> จ่าย ' + num(r.total) + ' Coin · ' + num(r.people) + ' คน<span class="block text-[10px] text-gray-400">จ่าย ' + esc(r.at) + ' · ตรวจบิลล่าสุด ' + esc(r.checked) + (r.note && r.note !== 'ครบ' ? ' · ' + esc(r.note) : '') + '</span>')).join('');
+                + '<label class="flex items-center justify-between gap-2"><span class="min-w-0"><b>เริ่มใช้วันที่</b><span class="block text-[10px] text-gray-500">มีผลกับบิลตั้งแต่วันนั้น บิลก่อนหน้าไม่เปลี่ยน</span></span><input id="crr_from" type="date" min="' + d.min + '" value="' + d.min + '" class="cr-in shrink-0 px-2.5 py-2 rounded-xl border border-gray-300 text-sm font-bold bg-white text-gray-900"></label>'
+                + '<div class="grid grid-cols-2 gap-2"><button type="button" onclick="saveCoinRules()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold">บันทึกอัตรา</button><button type="button" onclick="previewCoinRules(\'cur\')" class="py-2.5 rounded-xl border border-amber-400 text-amber-700 font-bold">ดูตัวอย่างรายคน</button></div>'
+                + (d.later || []).map(x => '<p class="text-[11px] text-sky-700">ตั้งไว้ล่วงหน้า ตั้งแต่ ' + fxThDate(x.from) + ': ' + CR_F.map(f => f[1] + ' ' + x[f[0]]).join(' · ') + '</p>').join('')
+                + (d.runs || []).map(r => box(false, '<b>' + esc(r.label) + '</b> สรุปแล้ว ' + num(r.total) + ' Coin · ' + num(r.people) + ' คน<span class="block text-[10px] text-gray-400">สรุป ' + esc(r.at) + ' · ตรวจบิลล่าสุด ' + esc(r.checked) + (r.note && r.note !== 'ครบ' ? ' · ' + esc(r.note) : '') + '</span>')).join('');
         }
         async function coinRulesDo(q, done) {
             Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try { const d = await api(q); if (!d || !d.ok) throw new Error((d && d.error) || 'บันทึกไม่สำเร็จ'); renderCoinRules(d); Swal.fire({ icon: 'success', title: done, timer: 1400, showConfirmButton: false }); }
             catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
         }
-        function saveCoinRules() { const q = { wl: 'cr_rsave', when: $id('crr_when').value }; CR_F.forEach(f => q[f[0]] = $id('crr_' + f[0]).value); coinRulesDo(q, 'บันทึกอัตราแล้ว'); }
+        function saveCoinRules() { const q = { wl: 'cr_rsave', from: $id('crr_from').value }; CR_F.forEach(f => q[f[0]] = $id('crr_' + f[0]).value); coinRulesDo(q, 'บันทึกอัตราแล้ว'); }
         async function coinRulesSwitch() {
-            const on = !crRule.live, r = await Swal.fire(on ? { icon: 'question', title: 'เปิดจ่าย Coin ตามตำแหน่ง?', html: '<p class="text-sm">เริ่มจาก ' + esc(crRule.from.label) + '<br>Coin จะเข้าให้พนักงานวันถัดจากวันปิดยอด</p><p class="text-xs mt-3">พิมพ์คำว่า <b>เปิด</b> เพื่อยืนยัน</p>', input: 'text', inputPlaceholder: 'เปิด', inputValidator: v => String(v || '').trim() !== 'เปิด' ? 'พิมพ์คำว่า "เปิด" ให้ถูกต้อง' : undefined, showCancelButton: true, confirmButtonText: 'เปิดจ่าย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669' }
-                : { icon: 'warning', title: 'หยุดจ่าย Coin ตามตำแหน่ง?', text: 'Coin ที่จ่ายไปแล้วยังอยู่เหมือนเดิม', showCancelButton: true, confirmButtonText: 'หยุดจ่าย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
-            if (r.isConfirmed) coinRulesDo(on ? { wl: 'cr_ron', confirm: 'เปิด' } : { wl: 'cr_roff' }, on ? 'เปิดจ่ายแล้ว' : 'หยุดจ่ายแล้ว');
+            const on = !crRule.live, r = await Swal.fire(on ? { icon: 'question', title: 'เปิด Coin ตามตำแหน่ง?', html: '<p class="text-sm">นับบิลขายตั้งแต่ตอนที่เปิด<br>บิลช่วงที่หยุดไว้ไม่ได้ Coin ส่วนนี้</p><p class="text-xs mt-3">พิมพ์คำว่า <b>เปิด</b> เพื่อยืนยัน</p>', input: 'text', inputPlaceholder: 'เปิด', inputValidator: v => String(v || '').trim() !== 'เปิด' ? 'พิมพ์คำว่า "เปิด" ให้ถูกต้อง' : undefined, showCancelButton: true, confirmButtonText: 'เปิด', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669' }
+                : { icon: 'warning', title: 'หยุด Coin ตามตำแหน่ง?', text: 'บิลขายหลังจากนี้จะไม่ได้ Coin ส่วนทีมและสาขา และไม่มีโบนัสถึงเป้า / ไม่ขาด ไม่สาย · Coin ที่ได้ไปแล้วยังอยู่ · Coin ที่ขายเองไม่เปลี่ยน', showCancelButton: true, confirmButtonText: 'หยุด', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
+            if (r.isConfirmed) coinRulesDo(on ? { wl: 'cr_ron', confirm: 'เปิด' } : { wl: 'cr_roff' }, on ? 'เปิดแล้ว' : 'หยุดแล้ว');
         }
         async function previewCoinRules(which) {
             Swal.fire({ title: 'กำลังคิดตัวอย่าง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -2070,7 +2071,14 @@
             if (AW) renderAwards(); else loadAwards();
         }
         function awPick(i) { awCat = i; renderAwards(); }
+        // กลับเข้าแอปหลังออกไปเกิน 1 นาที → ดึงยอดใหม่เอง (Coin จากบิลที่เพิ่งขายขึ้นโดยไม่ต้องกดรีเฟรช)
+        let meAt = 0;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !meAt || Date.now() - meAt < 60e3 || document.querySelector('.swal2-container') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+            fetchUserData();
+        });
         async function fetchUserData(fresh) {
+            meAt = Date.now();
             if (fresh) setSyncing(true);
             try {
                 const d = await api(Object.assign(fresh ? { wl: 'me', fresh: 1 } : { wl: 'me' }, appState.pictureUrl ? { pic: appState.pictureUrl } : {}));   // ส่งรูปโปรไฟล์ LINE ไปเก็บ (ใช้แสดงใน Chart รางวัล)
