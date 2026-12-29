@@ -237,7 +237,7 @@
     };
     /** เติมบรรทัด "ลงทะเบียนแล้วได้" หลังโหลดชุดคูปองเสร็จ */
     function evGiftFill() { EV.list.forEach((e, i) => { const el = $('evg_' + i); if (el) el.innerHTML = evGifts.line(e.id); }); }
-    window.evGiftEdit = i => { const e = EV.list[i]; if (e && window.evGifts) evGifts.edit(e).then(ok => { if (ok) evGiftFill(); }); };   // เลือกคูปองที่ได้ตอนลงทะเบียน · 29 ธ.ค. 2569
+    window.evGiftEdit = i => { const e = EV.list[i]; if (e && window.evGifts) evGifts.edit(e).then(ok => { if (ok) evGiftFill(); }); };   // เลือกคูปอง / ใส่ Coin ที่ได้ตอนลงทะเบียน · 29 ธ.ค. 2569
     function evRender() {
         body('<button type="button" onclick="evEdit()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow"><i class="fa-solid fa-plus"></i> เพิ่มกิจกรรม</button>'
             + (EV.list.length ? EV.list.map((e, i) => { const past = e.date && e.date < EV.today;
@@ -246,7 +246,7 @@
                     + '<p class="text-[11px] text-gray-500">เป้าหมาย: ' + esc(e.target || 'ทุกคน') + (e.branch ? ' · สาขา ' + esc(e.branch) : '') + '</p><p id="evg_' + i + '" class="text-[11px] text-gray-700"></p></div>'
                     + '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full h-fit ' + (e.closed ? 'bg-gray-100 text-gray-600' : past ? 'bg-gray-100 text-gray-500' : 'bg-emerald-100 text-emerald-700') + '">' + (e.closed ? 'ปิด' : past ? 'ผ่านแล้ว' : 'เปิด') + '</span></div>'
                     + '<div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px]"><span><span class="text-emerald-600 font-bold">✓ ' + e.join + '</span> · <span class="text-red-600 font-bold">✗ ' + e.decline + '</span> · <span class="text-sky-600 font-bold"><i class="fa-solid fa-qrcode"></i> ' + e.checkin + '</span></span>'
-                    + '<span class="flex flex-wrap gap-3">' + (!e.closed && !past ? '<button type="button" onclick="evGiftEdit(' + i + ')" class="font-bold text-orange-600"><i class="fa-solid fa-gift"></i> คูปองที่ได้</button><button type="button" onclick="evQr(' + i + ')" class="font-bold text-sky-700"><i class="fa-solid fa-qrcode"></i> QR ลงทะเบียน</button>' : '') + '<button type="button" onclick="evEdit(' + i + ')" class="font-bold text-sky-600">แก้ไข</button><button type="button" onclick="evToggle(' + i + ')" class="font-bold ' + (e.closed ? 'text-emerald-600' : 'text-gray-500') + '">' + (e.closed ? 'เปิดอีกครั้ง' : 'ปิดกิจกรรม') + '</button></span></div></div>'; }).join('')
+                    + '<span class="flex flex-wrap gap-3">' + (!e.closed && !past ? '<button type="button" onclick="evGiftEdit(' + i + ')" class="font-bold text-orange-600"><i class="fa-solid fa-gift"></i> ของที่ได้ (คูปอง/Coin)</button><button type="button" onclick="evQr(' + i + ')" class="font-bold text-sky-700"><i class="fa-solid fa-qrcode"></i> QR ลงทะเบียน</button>' : '') + '<button type="button" onclick="evEdit(' + i + ')" class="font-bold text-sky-600">แก้ไข</button><button type="button" onclick="evToggle(' + i + ')" class="font-bold ' + (e.closed ? 'text-emerald-600' : 'text-gray-500') + '">' + (e.closed ? 'เปิดอีกครั้ง' : 'ปิดกิจกรรม') + '</button></span></div></div>'; }).join('')
             : '<p class="text-center text-gray-400 py-6">ยังไม่มีกิจกรรม</p>')
             + '<p class="text-[10px] text-gray-400">ตอบรับ ✓/✗ และลงทะเบียนหน้างาน (QR) ดูรายชื่อได้ที่การ์ด "กิจกรรม · ตอบรับ / ลงทะเบียน" ในแท็บจัดการ</p>');
     }
