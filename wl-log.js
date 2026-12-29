@@ -14,7 +14,7 @@
     const ROOMS = { lounge: 'PBD City', wian: 'ห้องเวียนเทียน', loy: 'ห้องลอยกระทง', xmas: 'ห้องคริสต์มาส' };
     const PAGES = {
         'index.html': 'Wallet', 'leave.html': 'ขอลา/อนุมัติลา', 'staff.html': 'เมนูพนักงาน', 'admin-activity.html': 'แอดมินกิจกรรม',
-        'admin-branch.html': 'แอดมินสาขา', 'admin-deduct.html': 'รายการหัก', 'admin-points.html': 'ตั้งค่าพ้อย/Coin'
+        'admin-branch.html': 'แอดมินสาขา', 'admin-deduct.html': 'รายการหัก', 'admin-points.html': 'ตั้งค่าพ้อย/Coin', 'pbd-time.html': 'PBD Time'
     };
     const CITY = FILE === 'event-room.html';
     const PAGE = CITY ? (ROOMS[Q.get('type')] || Q.get('title') || 'ห้องกิจกรรม') : (PAGES[FILE] || FILE.replace(/\.html$/, ''));
