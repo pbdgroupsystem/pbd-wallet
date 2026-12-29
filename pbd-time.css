@@ -58,6 +58,9 @@ dialog{border:1px solid var(--line);border-radius:calc(var(--r) + 4px);backgroun
 .dh{display:flex;gap:10px;align-items:start;margin-bottom:12px}.dh div{flex:1}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:13px;margin-block:12px}.cal div{border-radius:6px;padding:4px;min-height:54px;background:color-mix(in srgb,var(--c,transparent) 14%,transparent)}.cal b{display:block;font-weight:600}
 .note{background:var(--soft);border-radius:var(--r);padding:12px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.note div{flex:1 1 240px}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}.tabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px;font-size:15px}.tabs button[aria-selected=true]{border-color:var(--link);color:var(--link);font-weight:600}
+.pick{border:1px solid var(--line);border-radius:var(--r);max-height:232px;overflow:auto;margin-top:8px}.pick label{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:400}.pick label:last-child{border:0}.pick label:hover{background:var(--soft)}.f1 .pick input{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:var(--btn)}
+#sel{margin-top:8px;max-height:104px;overflow:auto}#sel button{min-height:34px}.pb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;font-size:14px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r);z-index:99;max-width:calc(100vw - 32px)}
 body.big nav,body.big .nb{display:none}body.big .kp strong{font-size:clamp(40px,6vw,84px)}body.big .dot{width:18px;height:18px}
 progress{width:100%;height:8px;accent-color:var(--btn)}
