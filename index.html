@@ -1162,6 +1162,11 @@
                     <p class="text-[11px] text-gray-500 mt-0.5">ฝ่ายที่ไม่ได้ตั้ง ใช้ค่ากลางด้านบน · มีผลกับยอดขายตั้งแต่วันที่เริ่มใช้ ไม่ย้อนหลัง</p>
                     <div id="crDepts" class="mt-2 space-y-1.5 text-xs"></div>
                 </div>
+                <div class="mt-4 pt-3 border-t border-dashed border-gray-300">
+                    <p class="text-sm font-bold text-gray-900"><i class="fa-solid fa-sitemap text-amber-500"></i> Coin ตามตำแหน่ง</p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">เพิ่มจากที่ขายเอง · คิดเมื่อปิดยอดพีเรียด แล้วเข้าให้พนักงานวันถัดไป</p>
+                    <div id="crRules" class="mt-2 space-y-2 text-xs"></div>
+                </div>
                 <div class="mt-4 pt-3 border-t border-dashed border-red-200">
                     <p class="text-sm font-bold text-red-600"><i class="fa-solid fa-triangle-exclamation"></i> ล้าง PBD Coin ทุกคนเป็น 0</p>
                     <p class="text-[11px] text-gray-500 mt-0.5">เหรียญคงเหลือของพนักงานทุกคนจะเป็น 0 ทันที แล้วเริ่มสะสมใหม่จากยอดขายหลังจากนี้ · คูปองที่แลกไปแล้วยังใช้ได้ · ไม่ลบข้อมูลในชีต</p>
@@ -1733,7 +1738,44 @@
             try { const d = await api({ wl: 'cr_unreset' }); if (!d || !d.ok) throw new Error((d && d.error) || 'ไม่สำเร็จ'); renderCoinRate(d); fetchUserData(true); Swal.fire({ icon: 'success', title: 'คืนเหรียญแล้ว', timer: 1500, showConfirmButton: false }); }
             catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
         }
-        function openCoinRate() { const m = $id('coinRateModal'); m.classList.remove('hidden'); m.classList.add('flex'); loadCoinRate(true); loadCoinDepts(); }
+        function openCoinRate() { const m = $id('coinRateModal'); m.classList.remove('hidden'); m.classList.add('flex'); loadCoinRate(true); loadCoinDepts(); loadCoinRules(); }
+        // ----- Coin ตามตำแหน่ง: พ้อยทีม / พ้อยสาขา / ไม่ขาดไม่สาย / ถึงเป้า (29 ธ.ค. 2569) -----
+        let crRule = null;
+        const CR_F = [['lead', 'หัวหน้าทีม', 'Coin ต่อ 1 พ้อยของทีม', 0.01], ['mgr', 'ผู้จัดการสาขา', 'Coin ต่อ 1 พ้อยของสาขา', 0.01], ['adm', 'แอดมินสาขา', 'Coin ต่อ 1 พ้อยของสาขาที่ดูแล', 0.01], ['att', 'ไม่ขาด ไม่สาย', 'Coin ต่อพีเรียด · แอดมินสาขาและพนักงานที่ไม่ใช่ฝ่ายขาย', 1], ['hit', 'ถึงเป้า', 'Coin · แอดมินสาขาได้ต่อสาขาที่ถึงเป้า ฝ่ายอื่นได้เมื่อบริษัทถึงเป้า', 1]];
+        async function loadCoinRules() {
+            if (!crRule) $id('crRules').innerHTML = '<p class="text-gray-400 text-center py-3"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด…</p>';
+            try { const d = await api({ wl: 'cr_rule' }); if (!d || !d.ok) throw new Error((d && d.error) || ''); renderCoinRules(d); }
+            catch (e) { $id('crRules').innerHTML = '<p class="text-red-600 py-2">' + esc(/คำสั่งไม่ถูกต้อง/.test(e.message || '') ? 'ระบบหลังบ้านยังไม่อัปเดต (รอ deploy Line-log เวอร์ชันใหม่)' : e.message || 'โหลดไม่สำเร็จ') + '</p>'; }
+        }
+        function renderCoinRules(d) {
+            crRule = d; const box = (on, h) => '<div class="p-2.5 rounded-lg border ' + (on ? 'border-emerald-300' : 'border-gray-200') + '" style="background:' + (on ? 'rgba(16,185,129,.12)' : 'rgba(148,163,184,.08)') + '">' + h + '</div>';
+            $id('crRules').innerHTML = box(d.live, '<div class="flex items-center justify-between gap-2"><span><b class="text-sm">' + (d.live ? 'เปิดจ่ายอยู่' : 'ยังไม่จ่าย') + '</b><span class="block text-[10px] text-gray-500">เริ่มจาก ' + esc(d.from.label) + '</span></span><button type="button" onclick="coinRulesSwitch()" class="px-2.5 py-1.5 rounded-lg font-bold shrink-0 ' + (d.live ? 'border border-gray-300 text-gray-600' : 'bg-emerald-600 text-white') + '">' + (d.live ? 'หยุดจ่าย' : 'เปิดจ่าย') + '</button></div>')
+                + CR_F.map(f => '<label class="flex items-center justify-between gap-2"><span class="min-w-0"><b>' + f[1] + '</b><span class="block text-[10px] text-gray-500">' + f[2] + '</span></span><input id="crr_' + f[0] + '" type="number" inputmode="decimal" min="0" step="' + f[3] + '" value="' + d.set[f[0]] + '" class="cr-in w-24 shrink-0 px-2.5 py-2 rounded-xl border border-gray-300 text-sm font-bold text-right bg-white text-gray-900"></label>').join('')
+                + '<select id="crr_when" class="cr-in w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white text-gray-900"><option value="now">เริ่มใช้ ' + esc(d.from.label) + '</option><option value="next">เริ่มใช้ ' + esc(d.next.label) + '</option></select>'
+                + '<div class="grid grid-cols-2 gap-2"><button type="button" onclick="saveCoinRules()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold">บันทึกอัตรา</button><button type="button" onclick="previewCoinRules(\'last\')" class="py-2.5 rounded-xl border border-amber-400 text-amber-700 font-bold">ดูตัวอย่างรายคน</button></div>'
+                + (d.later || []).map(x => '<p class="text-[11px] text-sky-700">ตั้งไว้ล่วงหน้า ' + esc(x.label) + ': ' + CR_F.map(f => f[1] + ' ' + x[f[0]]).join(' · ') + '</p>').join('')
+                + (d.runs || []).map(r => box(false, '<b>' + esc(r.label) + '</b> จ่าย ' + num(r.total) + ' Coin · ' + num(r.people) + ' คน<span class="block text-[10px] text-gray-400">จ่าย ' + esc(r.at) + ' · ตรวจบิลล่าสุด ' + esc(r.checked) + (r.note && r.note !== 'ครบ' ? ' · ' + esc(r.note) : '') + '</span>')).join('');
+        }
+        async function coinRulesDo(q, done) {
+            Swal.fire({ title: 'กำลังบันทึก…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try { const d = await api(q); if (!d || !d.ok) throw new Error((d && d.error) || 'บันทึกไม่สำเร็จ'); renderCoinRules(d); Swal.fire({ icon: 'success', title: done, timer: 1400, showConfirmButton: false }); }
+            catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
+        }
+        function saveCoinRules() { const q = { wl: 'cr_rsave', when: $id('crr_when').value }; CR_F.forEach(f => q[f[0]] = $id('crr_' + f[0]).value); coinRulesDo(q, 'บันทึกอัตราแล้ว'); }
+        async function coinRulesSwitch() {
+            const on = !crRule.live, r = await Swal.fire(on ? { icon: 'question', title: 'เปิดจ่าย Coin ตามตำแหน่ง?', html: '<p class="text-sm">เริ่มจาก ' + esc(crRule.from.label) + '<br>Coin จะเข้าให้พนักงานวันถัดจากวันปิดยอด</p><p class="text-xs mt-3">พิมพ์คำว่า <b>เปิด</b> เพื่อยืนยัน</p>', input: 'text', inputPlaceholder: 'เปิด', inputValidator: v => String(v || '').trim() !== 'เปิด' ? 'พิมพ์คำว่า "เปิด" ให้ถูกต้อง' : undefined, showCancelButton: true, confirmButtonText: 'เปิดจ่าย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669' }
+                : { icon: 'warning', title: 'หยุดจ่าย Coin ตามตำแหน่ง?', text: 'Coin ที่จ่ายไปแล้วยังอยู่เหมือนเดิม', showCancelButton: true, confirmButtonText: 'หยุดจ่าย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626' });
+            if (r.isConfirmed) coinRulesDo(on ? { wl: 'cr_ron', confirm: 'เปิด' } : { wl: 'cr_roff' }, on ? 'เปิดจ่ายแล้ว' : 'หยุดจ่ายแล้ว');
+        }
+        async function previewCoinRules(which) {
+            Swal.fire({ title: 'กำลังคิดตัวอย่าง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try { const d = await api({ wl: 'cr_rprev', which: which }); if (!d || !d.ok) throw new Error((d && d.error) || 'โหลดไม่สำเร็จ');
+                Swal.fire({ width: 460, title: 'ตัวอย่าง ' + esc(d.label), confirmButtonText: 'ปิด', confirmButtonColor: '#d97706', showDenyButton: true, denyButtonText: which === 'cur' ? 'ดูพีเรียดที่ปิดแล้ว' : 'ดูพีเรียดนี้', denyButtonColor: '#6b7280',
+                    html: '<div class="text-left text-xs space-y-1.5 max-h-[55vh] overflow-y-auto"><p class="text-sm">รวม <b>' + num(d.total) + '</b> Coin · ' + num(d.rows.length) + ' คน' + (d.open ? ' · ยังไม่ปิดยอด' : '') + '</p><p class="text-[11px] text-gray-500">ยังไม่ให้ Coin ใคร · ไม่รวม Coin ที่ขายเอง</p>'
+                        + (d.key < '2027-01-P1' ? '<p class="text-[11px] text-red-600">พ้อยก่อน 4 ม.ค. 2570 นับจาก Loyverse ซึ่งจับคู่คนขายได้ไม่ครบ ตัวเลขทีม/สาขาจึงต่ำกว่าจริง</p>' : '')
+                        + d.rows.map(r => '<div class="p-2 rounded-lg border border-gray-200"><div class="flex justify-between gap-2"><b>' + esc(r.name) + ' · ' + esc(r.branch) + '</b><b class="text-amber-600 shrink-0">+' + num(r.coin) + '</b></div>' + r.lines.map(l => '<p class="text-[11px] text-gray-500">' + esc(l.text) + ' = ' + num(l.coin) + '</p>').join('') + '</div>').join('') + '</div>' }).then(r => { if (r.isDenied) previewCoinRules(which === 'cur' ? 'last' : 'cur'); }); }
+            catch (e) { Swal.fire('ไม่สำเร็จ', e.message || String(e), 'error'); }
+        }
         // ----- อัตราแยกตามฝ่าย (25 ธ.ค. 2569) -----
         let crDept = null;
         async function loadCoinDepts() {
