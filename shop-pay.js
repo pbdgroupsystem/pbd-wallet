@@ -13,8 +13,8 @@
   const RED = '#dc2626';
   let running = false;
 
-  /** รหัสร้านจาก QR (แบบลิงก์ หรือรหัสล้วน) */
-  function codeOf(raw) { let s = String(raw || ''); try { s = decodeURIComponent(s); } catch (e) { } const m = s.match(/PBDS1\.[A-Za-z0-9_\-]+\.[0-9a-f]{16}/); return m ? m[0] : ''; }
+  /** รหัสร้านจาก QR (แบบลิงก์ หรือรหัสล้วน) · PBDS1 = QR ติดหน้าร้าน (ใส่จำนวนเอง) · PBDB1 = QR ตามยอดที่ร้านกรอก */
+  function codeOf(raw) { let s = String(raw || ''); try { s = decodeURIComponent(s); } catch (e) { } const m = s.match(/PBDS1\.[A-Za-z0-9_\-]+\.[0-9a-f]{16}|PBDB1\.[A-Za-z0-9_\-]+\.\d+\.\d+\.[0-9a-z]+\.[0-9a-f]{10}\.[0-9a-f]{16}/); return m ? m[0] : ''; }
 
   // ---------- จ่ายด้วย Coin ----------
   async function payShop(code) {
@@ -29,6 +29,7 @@
     if (j.retry) { await wait(1500); j = await api({ wl: 'sh_shop', code: code }); }
     if (!j.ok) return Swal.fire('จ่ายที่ร้านนี้ไม่ได้', esc(/คำสั่งไม่ถูกต้อง/.test(j.error) ? 'ระบบยังไม่เปิดใช้การจ่ายด้วย Coin' : j.error), 'error');
     if (!j.on) return Swal.fire(esc(j.shop.name), 'ร้านนี้ยังไม่เปิดรับ PBD Coin', 'info');
+    if (/^PBDB1/.test(code)) return payBill(code, j);
     const per = j.per, max = Math.floor(j.balance / per) * per;
     if (max < per) return Swal.fire('เหรียญไม่พอ', `มี ${num(j.balance)} Coin · จ่ายขั้นต่ำ ${num(per)} Coin (1 บาท)`, 'info');
     const coins = await pick(j, per, max); if (!coins) return;
@@ -36,6 +37,15 @@
       html: `<p style="font-size:15px">ให้ร้าน <b>${esc(j.shop.name)}</b></p><p style="font-size:30px;font-weight:800;color:${RED};line-height:1.3">${num(coins / per)} บาท</p><p style="font-size:13px;color:#6b7280">เหลือ ${num(j.balance - coins)} Coin</p>` });
     if (!sure.isConfirmed) return;
     await send({ rid: newRid(), code: code, coins: coins, per: per, shop: j.shop.name, emp: me(), at: Date.now() });
+  }
+  /** QR ตามยอด: ร้านกรอก Coin มาแล้ว → ดูร้าน ยอด แล้วกดยืนยันอย่างเดียว */
+  async function payBill(code, j) {
+    const b = j.bill; if (!b) return Swal.fire('ใช้ QR นี้ไม่ได้', 'ให้ร้านสร้าง QR ใหม่', 'error');
+    if (j.balance < b.coins) return Swal.fire('เหรียญไม่พอ', `ร้าน ${esc(j.shop.name)} เรียกเก็บ ${num(b.coins)} Coin · คุณมี ${num(j.balance)} Coin`, 'info');
+    const sure = await Swal.fire({ title: 'ยืนยันจ่าย?', showCancelButton: true, confirmButtonColor: RED, confirmButtonText: 'จ่าย ' + num(b.coins) + ' Coin', cancelButtonText: 'ยกเลิก', allowOutsideClick: false,
+      html: `<p style="font-size:15px">ให้ร้าน <b>${esc(j.shop.name)}</b></p><p style="font-size:40px;font-weight:800;color:${RED};line-height:1.25;margin-top:6px">${num(b.coins)} Coin</p><p style="font-size:20px;font-weight:700">เท่ากับ ${num(b.baht)} บาท</p><p style="font-size:13px;color:#6b7280;margin-top:8px">มี ${num(j.balance)} Coin · จ่ายแล้วเหลือ ${num(j.balance - b.coins)} Coin</p>` });
+    if (!sure.isConfirmed) return;
+    await send({ rid: 'B' + b.id + '-' + newRid().replace(/[^a-z0-9]/g, '').slice(-20), code: code, coins: b.coins, per: j.per, shop: j.shop.name, emp: me(), at: Date.now() });
   }
   /** เลือกจำนวน Coin (เป็นบาทเต็ม) */
   async function pick(j, per, max) {
@@ -122,7 +132,7 @@
   const same = t => ({ id: t.id, mid: t.mid });
   function ticketHtml(t, shop) {
     const st = t.state, col = st === 'done' ? '#16a34a' : st === 'cancelled' ? '#6b7280' : RED;
-    const sub = st === 'done' ? 'ของเสร็จแล้ว รับได้เลย' : st === 'cancelled' ? 'รายการนี้ถูกยกเลิก' : t.ahead ? 'รออีก ' + num(t.ahead) + ' คิวก่อนถึงคุณ' : 'ถึงคิวของคุณแล้ว ร้านกำลังทำ';
+    const sub = st === 'done' ? 'ถึงคิวของคุณแล้ว รับของได้เลย' : st === 'cancelled' ? 'รายการนี้ถูกยกเลิก' : t.ahead ? 'รออีก ' + num(t.ahead) + ' คิวก่อนถึงคุณ' : 'คิวต่อไปคือคุณ ร้านกำลังทำ';
     const what = t.type === 'Coin' ? `จ่ายแล้ว <b>${num(t.coins)} Coin</b> = ${num(t.baht)} บาท` : `<b>${esc(t.item)}</b>` + (t.val ? `<br>ยอดซื้อ ${num(t.amount)} บาท · คูปองจ่ายให้ ${num(t.cover)} บาท` : '');
     return `<p style="font-size:14px;color:#6b7280">${esc(shop || '')}</p>
       <div style="border-radius:20px;background:${col};color:#fff;padding:14px 10px 18px;margin:8px 0"><p style="font-size:14px">คิวของคุณ</p><p id="tkNo" style="font-size:76px;font-weight:800;line-height:1.05">${num(t.no)}</p><p id="tkSub" style="font-size:18px;font-weight:700">${sub}</p>${st === 'waiting' ? `<p style="font-size:13px;opacity:.9">ร้านมีคิวรอทั้งหมด ${num(t.waiting)} คิว</p>` : ''}</div>
@@ -144,16 +154,18 @@
     if (!j || !j.ok) return;
     if (!j.found) return;
     const t = j.ticket, end = t.state !== 'waiting', box = $id('tkBox');
-    if (openT && openT.t.id === t.id && box) { if (end && openT.t.state === 'waiting') buzz(); openT.t = t; box.innerHTML = ticketHtml(t, j.shopName); }
-    else if (end && !k.told) { buzz(); toast(t.state === 'done' ? 'คิว ' + num(t.no) + ' ร้าน ' + j.shopName + ' เสร็จแล้ว รับของได้เลย' : 'รายการคิว ' + num(t.no) + ' ถูกยกเลิก'); }
+    if (openT && openT.t.id === t.id && box) { if (end && openT.t.state === 'waiting') called(t); openT.t = t; box.innerHTML = ticketHtml(t, j.shopName); }
+    else if (end && !k.told) { called(t); toast(t.state === 'done' ? 'ถึงคิว ' + num(t.no) + ' ร้าน ' + j.shopName + ' แล้ว รับของได้เลย' : 'รายการคิว ' + num(t.no) + ' ถูกยกเลิก'); }
     if (end) { put(QKEY, null); pill(null); stopPoll(); } else if (!openT) pill(t, j.shopName);
   }
+  /** ร้านกด "เสร็จแล้ว" = ถึงคิว → สั่น + เสียง sounds/queue.mp3 (แจ้งเตือนมือถือที่มาพร้อมกันใช้รหัสเดียวกัน ไม่ดังซ้ำ) */
+  function called(t) { buzz(); if (t.state === 'done') try { PBD_SND.ring('queue', 'queue-' + t.mid + '-' + t.day + '-' + t.no); } catch (e) { } }
   function buzz() { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } }
   /** ปุ่มลอย "คิว 12" หลังปิดหน้าคิว */
   function pill(t, shop) {
     let e = $id('shopPill'); if (!t) { if (e) e.remove(); return; }
     if (!e) { e = document.createElement('button'); e.id = 'shopPill'; e.type = 'button'; e.style.cssText = 'position:fixed;left:12px;bottom:104px;z-index:45;background:#dc2626;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.3)'; document.body.appendChild(e); }
-    e.textContent = 'คิว ' + num(t.no) + (t.ahead ? ' · รออีก ' + num(t.ahead) : ' · ถึงคิวแล้ว'); e.onclick = () => { openTicket(t, shop); refresh(); };
+    e.textContent = 'คิว ' + num(t.no) + (t.ahead ? ' · รออีก ' + num(t.ahead) : ' · คิวต่อไป'); e.onclick = () => { openTicket(t, shop); refresh(); };
   }
 
   // ---------- จุดที่ index.html เรียก ----------
@@ -171,11 +183,15 @@
     return c && c.status === 'Used' && String(c.usedDate || '').slice(0, 10) === today() ? `<button type="button" onclick="shopTicketTap('${esc(c.couponId)}')" class="self-start mt-1 bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold">ดูคิว</button>` : '';
   };
   window.shopTicketTap = async function (id) { loading('กำลังดูคิว…'); if (!await window.shopTicketByCoupon(id)) Swal.fire('ไม่มีเลขคิว', 'คูปองนี้ใช้ก่อนมีระบบคิว', 'info'); };
+  window.shopQueuePush = d => { if (get(QKEY)) refresh(); else toast((d.title || '') + ' ' + (d.body || '')); };   // แจ้งเตือน "ถึงคิว" เข้ามาขณะเปิดแอปอยู่
+  /** กดแจ้งเตือน "ถึงคิว" เข้ามา (?open=queue&s=ร้าน&o=รายการ) */
+  async function fromNotice(mid, id) { try { const j = await api({ wl: 'sh_q', s: mid, id: id }); if (j.ok && j.found) { const k = get(QKEY); if (j.ticket.state !== 'waiting' && k && k.t.id === id) put(QKEY, null); openTicket(j.ticket, j.shopName); if (j.ticket.state !== 'waiting') { put(QKEY, null); stopPoll(); } } } catch (e) { } }
   window.shopCodeOf = codeOf;
   window.shopPay = payShop;
   /** เรียกหลังล็อกอินและโหลดข้อมูลแล้ว: เปิดจาก QR (?sp=) · ตรวจรายการค้าง · คิวที่ยังรอ */
   window.shopStartup = function () {
-    const c = codeOf(new URLSearchParams(location.search).get('sp') || '');
+    const qs = new URLSearchParams(location.search), c = codeOf(qs.get('sp') || '');
+    if (qs.get('open') === 'queue') { const s = qs.get('s'), o = qs.get('o'); try { history.replaceState(null, '', location.pathname); } catch (e) { } if (s && o) return fromNotice(s, o); }
     if (c) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => payShop(c), 400); return schedule(); }
     const p = get(PKEY);
     if (p && p.emp === me()) setTimeout(() => { if (!running) settle(p, false); }, 1500);

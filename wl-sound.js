@@ -5,8 +5,9 @@
  * เล่นได้เฉพาะตอนแอปเปิดอยู่บนจอ หรือตอนกดแจ้งเตือนเข้ามา — แอปปิดอยู่ โทรศัพท์ใช้เสียงแจ้งเตือนของเครื่องเอง (เว็บแอปกำหนดไม่ได้) */
 (function (g) {
   'use strict';
-  const ORDER = ['memo', 'request', 'leave', 'task', 'demofail', 'demonew', 'news', 'coupon'];   // มาพร้อมกันหลายเรื่อง เล่นตามลำดับนี้
-  const FILES = { memo: 'memo', request: 'request', leave: 'leave', task: 'task', news: 'news', demonew: 'demo-new', demofail: 'demo-fail', coupon: 'coupon' }, EXT = ['.mp3', '.m4a'];
+  const ORDER = ['queue', 'checkin', 'checkinadmin', 'memo', 'request', 'leave', 'task', 'demofail', 'demonew', 'news', 'coupon'];   // มาพร้อมกันหลายเรื่อง เล่นตามลำดับนี้
+  const FILES = { memo: 'memo', request: 'request', leave: 'leave', task: 'task', news: 'news', demonew: 'demo-new', demofail: 'demo-fail', coupon: 'coupon',
+    checkin: 'checkin', checkinadmin: 'checkin-admin', queue: 'queue' }, EXT = ['.mp3', '.m4a'];
   const MAX_AT_ONCE = 3, MAX_MS = 15e3, WAIT_TAP_MS = 60e3, MUTE_MS = 600e3, CHECK_MS = 600e3, STORE = 'pbd-sounds';
 
   /** ข้อมูลแจ้งเตือน (data ที่ Line-log ส่ง) → เรื่องไหน · '' = ไม่มีเสียงเฉพาะ */
@@ -18,6 +19,7 @@
       case 'task': return t.indexOf('งานใหม่') >= 0 && /^\S+\s*งานใหม่:/.test(t) ? 'task' : '';   // ความคืบหน้างาน ไม่ใช่รายการใหม่
       case 'reward': return /^ได้รับคูปองใหม่/.test(t) ? 'coupon' : '';
       case 'notice':
+        if (/^queue-/.test(id)) return 'queue';   // ถึงคิวที่ร้านค้า (29 ธ.ค. 2569)
         if (/^memo-/.test(id)) return 'memo';
         if (/^demowait-/.test(id)) return 'demonew';
         if (/^demo-/.test(id)) return 'demofail';
@@ -102,7 +104,15 @@
 
   // ---------- มีเรื่องใหม่ ----------
   /** แจ้งเตือนเข้ามาขณะเปิดแอปอยู่ */
-  API.onPush = d => { const c = catOf(d); if (!c) return; mute[c] = Date.now() + MUTE_MS; play([c]); };   // mute = กันเล่นซ้ำตอนข้อมูลรีเฟรชตามมา
+  API.onPush = d => { const c = catOf(d); if (!c) return; if (c === 'queue') return API.ring(c, d.id); mute[c] = Date.now() + MUTE_MS; play([c]); };   // mute = กันเล่นซ้ำตอนข้อมูลรีเฟรชตามมา
+
+  // ---------- เสียงที่หน้าเว็บสั่งเอง: ลงทะเบียนสำเร็จ (พนักงาน / ผู้จัด) · ถึงคิว ----------
+  const rung = {};
+  /** key เดียวกันภายใน 90 วินาที ดังครั้งเดียว (หน้าเว็บถามระบบเอง กับแจ้งเตือนมือถือ มาพร้อมกันได้) */
+  API.ring = (c, key) => { if (mute[c] > Date.now()) return; const k = c + ':' + (key || ''); if (key && Date.now() - (rung[k] || 0) < 90e3) return; rung[k] = Date.now(); play([c]); };
+  API.hush = (c, ms) => { mute[c] = Math.max(mute[c] || 0, Date.now() + ms); };
+  /** เรียกตอนแตะปุ่ม: ปลดล็อกเสียงของเครื่องไว้ก่อน เสียงที่มาทีหลังจะดังได้โดยไม่ต้องแตะ · โหลดไฟล์รอไว้ด้วย */
+  API.arm = c => { if (!open && !busy) { try { el.muted = true; el.src = SILENT; el.play().then(() => { open = true; }).catch(() => { }); } catch (e) { } } if (c) return urlOf(c); };
 
   /** รายการที่นับเป็น "ใหม่" จากข้อมูลหน้าหลัก → [{ c: เรื่อง, k: รหัสรายการ }] */
   function itemsOf(S) {
@@ -133,7 +143,7 @@
     const q = new URLSearchParams(location.search), c = q.get('snd');
     if (c !== null) {
       q.delete('snd'); const s = q.toString(); history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash);
-      if (ORDER.indexOf(c) >= 0) { mute[c] = Date.now() + MUTE_MS; play([c]); }
+      if (ORDER.indexOf(c) >= 0) { mute[c] = Date.now() + (c === 'queue' ? 30e3 : MUTE_MS); play([c]); }
     }
   } catch (e) { }
 })(self);

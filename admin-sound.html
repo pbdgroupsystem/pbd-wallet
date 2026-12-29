@@ -44,7 +44,7 @@
             <a href="https://github.com/pbdgroupsystem/pbd-wallet/tree/main/sounds" target="_blank" rel="noopener" class="block text-center py-3 rounded-xl bg-gray-900 text-white font-bold"><i class="fa-brands fa-github mr-1"></i>เปิดโฟลเดอร์ sounds</a>
         </section>
     </main>
-<script src="wl-sound.js?v=1"></script>
+<script src="wl-sound.js?v=2"></script>
 <script>
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,6 +57,9 @@
         ['demonew', 'PBD Demo', 'มีสาธิตใหม่รอตรวจ', 'fa-person-chalkboard', 'หัวหน้าทีม และแอดมินสาขา'],
         ['demofail', 'PBD Demo', 'มีสาธิตไม่ผ่าน', 'fa-circle-xmark', 'พนักงานที่ส่งสาธิต'],
         ['coupon', 'คูปอง', 'ได้รับคูปองใหม่', 'fa-ticket', 'พนักงานที่ได้รับคูปอง'],
+        ['checkin', 'กิจกรรม', 'ลงทะเบียนสำเร็จ', 'fa-user-check', 'พนักงานที่สแกนลงทะเบียน'],
+        ['checkinadmin', 'กิจกรรม', 'มีคนลงทะเบียน', 'fa-clipboard-check', 'ผู้จัดที่เปิดหน้า QR ลงทะเบียน หรือหน้าผู้เข้าร่วมกิจกรรมค้างไว้'],
+        ['queue', 'ร้านค้า', 'ถึงคิว', 'fa-bell-concierge', 'พนักงานที่รอคิว ตอนร้านกด "เสร็จแล้ว"'],
     ];
     const kb = n => n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
     const F = {}, player = new Audio(); let playing = '', round = 0;   // F[เรื่อง] = { st: wait|none|net|bad|ok, name, size, sec, url }

@@ -77,7 +77,7 @@
         <section class="bg-white rounded-2xl shadow-md p-4">
             <div class="flex items-center justify-between mb-1"><h2 class="font-bold text-base"><i class="fa-solid fa-list-ol text-red-600"></i> คิวที่รอ</h2>
                 <button id="doneAll" onclick="doneAll()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">เสร็จทั้งหมด</button></div>
-            <p class="text-xs text-gray-600 mb-3">เงินที่จ่ายด้วย Coin จะขึ้นที่นี่เอง ส่งของเมื่อเห็นรายการในหน้านี้เท่านั้น อย่าดูจากภาพในมือถือพนักงาน</p>
+            <p class="text-xs text-gray-600 mb-3">เงินที่จ่ายด้วย Coin จะขึ้นที่นี่เอง ส่งของเมื่อเห็นรายการในหน้านี้เท่านั้น อย่าดูจากภาพในมือถือพนักงาน · กด “เสร็จแล้ว” เมื่อของพร้อม มือถือพนักงานจะแจ้งว่าถึงคิว</p>
             <div id="queue" class="space-y-2" aria-live="polite"></div>
         </section>
 
@@ -85,7 +85,12 @@
         <section class="bg-white rounded-2xl shadow-md p-4">
             <h2 class="font-bold text-base"><i class="fa-solid fa-coins text-red-600"></i> รับจ่ายด้วย PBD Coin</h2>
             <p id="coinInfo" class="text-sm text-gray-600 mt-1 mb-3">–</p>
+            <label for="billCoins" class="block text-sm font-bold mb-1">เรียกเก็บกี่ Coin</label>
+            <input id="billCoins" type="number" inputmode="numeric" min="1" step="1" placeholder="0" oninput="billBaht()" onkeydown="if (event.key === 'Enter') billNew()" class="w-full text-center text-3xl font-extrabold border-2 border-red-600 rounded-xl py-2">
+            <p id="billBaht" class="text-center text-sm font-bold min-h-[22px] mt-1 text-gray-700" aria-live="polite"></p>
+            <button onclick="billNew()" class="mt-1 mb-3 w-full py-3.5 rounded-xl bg-red-600 text-white font-bold text-lg active:scale-[.98] transition"><i class="fa-solid fa-qrcode"></i> สร้าง QR ให้พนักงานสแกน</button>
             <button onclick="showPoster()" class="w-full py-3 rounded-xl bg-gray-900 text-white font-bold"><i class="fa-solid fa-print"></i> QR ร้านสำหรับติดหน้าร้าน</button>
+            <p class="text-xs text-gray-600 mt-2">QR ติดหน้าร้าน พนักงานใส่จำนวน Coin เอง</p>
         </section>
 
         <!-- ประวัติ -->
@@ -157,7 +162,7 @@
     let liveBusy = false, lastHot = 0;
     async function live() {
         if (!info || document.hidden || liveBusy || busy) return;
-        const hot = waiting().length || Date.now() - lastHot < 10 * 60e3; live.n = (live.n || 0) + 1;
+        const hot = bill || waiting().length || Date.now() - lastHot < 10 * 60e3; live.n = (live.n || 0) + 1;
         if (!hot && live.n % 2) return;   // ไม่มีคิว ถามห่างขึ้น (ราว 16 วินาที)
         liveBusy = true;
         try { const j = await api({ wl: 'ms_live' }); if (j.ok) { setOrders(j.orders, j); online(true); } else if (!j.retry) online(false); } catch (e) { online(false); }
@@ -169,13 +174,14 @@
     function setOrders(list, j) {
         list = list || [];
         if (j && j.day && j.day !== day) { day = j.day; seen = null; marks = {}; }
-        if (j && j.on !== undefined) { info.on = j.on; info.per = j.per; $('coinInfo').innerHTML = j.on ? `<b>${num(j.per)} Coin = 1 บาท</b> · PBD จ่ายเป็นเงินให้ร้านภายหลัง` : 'ตอนนี้ยังไม่เปิดให้จ่ายด้วย Coin'; }
+        if (j && j.on !== undefined) { info.on = j.on; info.per = j.per; billBaht(); $('coinInfo').innerHTML = j.on ? `<b>${num(j.per)} Coin = 1 บาท</b> · PBD จ่ายเป็นเงินให้ร้านภายหลัง` : 'ตอนนี้ยังไม่เปิดให้จ่ายด้วย Coin'; }
         list.forEach(o => { const m = marks[o.id]; if (m && o.q === m.to) delete marks[o.id]; else if (m) o.q = m.to; });   // ที่กดไว้แต่ระบบยังบันทึกไม่เสร็จ
         const newPay = seen ? list.filter(o => o.type === 'Coin' && o.st === 'OK' && !seen[o.id]) : [];
         seen = seen || {}; list.forEach(o => { seen[o.id] = 1; });
         orders = list;
         const have = {}; orders.forEach(o => { have[o.id] = 1; });
         if (info) info.history = orders.slice().reverse().concat((info.history || []).filter(h => !have[h.id]));   // รายการใหม่อยู่บนสุดเสมอ
+        if (bill) billSeen(list);
         if (newPay.length) { lastHot = Date.now(); newPay.forEach(o => { fresh[o.id] = Date.now(); }); chime(); }
         render();
     }
@@ -216,6 +222,48 @@
         Swal.fire('บันทึกคิวไม่ได้', 'ตรวจอินเทอร์เน็ต แล้วกดใหม่', 'error');
     }
     function showPoster() { if (info) ShopPoster.show({ name: info.merchant.name, payCode: info.payCode }); }
+
+    // ---------- QR ตามยอด: ร้านกรอก Coin → พนักงานสแกนจ่าย (29 ธ.ค. 2569) ----------
+    let bill = null;   // QR ที่เปิดอยู่บนจอ {id, coins, baht, end, timer, fast}
+    function billBaht() { const n = Number($('billCoins').value), p = info && info.per; $('billBaht').textContent = !(n > 0) || !p ? '' : n % p ? 'ใส่ครั้งละ ' + num(p) + ' Coin (1 บาท)' : 'เท่ากับ ' + num(n / p) + ' บาท'; $('billBaht').style.color = n > 0 && p && n % p ? '#b91c1c' : ''; }
+    async function billNew() {
+        if (!info || busy) return;
+        const n = Number($('billCoins').value), p = info.per;
+        if (!info.on) return Swal.fire('ยังไม่เปิดให้จ่ายด้วย Coin', '', 'info');
+        if (!(n > 0) || n !== Math.floor(n)) { $('billCoins').focus(); return Swal.fire('ใส่จำนวน Coin', 'ใส่จำนวนที่จะเรียกเก็บ แล้วกดสร้าง QR', 'info'); }
+        if (p && n % p) return Swal.fire('ใส่ครั้งละ ' + num(p) + ' Coin', 'เพราะ ' + num(p) + ' Coin เท่ากับ 1 บาท', 'info');
+        if (typeof qrcode === 'undefined') return Swal.fire('โหลดตัวสร้าง QR ไม่สำเร็จ', 'ตรวจอินเทอร์เน็ต แล้วเปิดหน้านี้ใหม่', 'warning');
+        busy = true; let j = null;
+        Swal.fire({ title: 'กำลังสร้าง QR…', allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+        try { j = await apiRetry({ wl: 'ms_bill', coins: n }, 3); } catch (e) { } finally { busy = false; }
+        if (!j || j.retry) return Swal.fire('เชื่อมต่อระบบไม่ได้', 'ลองใหม่อีกครั้ง', 'error');
+        if (!j.ok) return Swal.fire('สร้าง QR ไม่ได้', esc(/คำสั่งไม่ถูกต้อง/.test(j.error) ? 'ระบบยังไม่เปิดใช้ QR ตามยอด' : j.error), 'error');
+        billShow(j);
+    }
+    async function billShow(j) {
+        const q = qrcode(0, 'M'); q.addData(ShopPoster.link(j.code)); q.make();
+        const b = bill = { id: j.id, coins: j.coins, baht: j.baht, end: Date.now() + j.left * 1000 };
+        const left = () => { const s = Math.max(0, Math.ceil((b.end - Date.now()) / 1000)), e = $('billLeft'); if (e) e.textContent = 'ใช้ได้อีก ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' นาที · จ่ายได้ครั้งเดียว'; if (!s) billEnd(b, 'expired'); };
+        b.timer = setInterval(left, 1000); b.fast = setInterval(live, 3000);
+        try { b.wake = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { }
+        if (bill !== b) return;
+        const r = await Swal.fire({ title: 'ให้พนักงานสแกน', width: 420, allowOutsideClick: false, showConfirmButton: false, showCancelButton: true, cancelButtonText: 'ยกเลิก QR นี้', cancelButtonColor: '#374151',
+            html: `<p class="text-4xl font-extrabold text-red-600 leading-tight">${num(j.coins)} Coin</p><p class="text-lg font-bold">เท่ากับ ${num(j.baht)} บาท</p>
+                <div id="billQr" class="mx-auto my-3 w-64 max-w-full bg-white p-2 rounded-2xl border border-gray-200">${q.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div>
+                <p class="text-sm text-gray-700">สแกนด้วยกล้องมือถือ หรือปุ่มสแกนใน Wallet</p><p id="billLeft" class="text-sm font-bold text-gray-900 mt-1"></p><p class="text-xs text-gray-600 mt-1">ส่งของเมื่อหน้านี้ขึ้นว่ารับเงินแล้วเท่านั้น</p>`, didOpen: left });
+        if (r.isDismissed && bill === b) {   // ร้านกดยกเลิกเอง
+            billStop(b); let k = null; try { k = await apiRetry({ wl: 'ms_billoff', id: b.id }, 3); } catch (e) { }
+            if (!k || !k.ok) Swal.fire('ยกเลิก QR ไม่สำเร็จ', 'QR นี้อาจยังจ่ายได้จนหมดเวลา ถ้ามีคนจ่าย รายการจะขึ้นในคิว', 'warning');
+        }
+    }
+    function billStop(b) { clearInterval(b.timer); clearInterval(b.fast); try { b.wake && b.wake.release(); } catch (e) { } if (bill === b) bill = null; }
+    function billEnd(b, why) { if (bill !== b) return; billStop(b); if (why === 'expired') Swal.fire('QR หมดเวลาแล้ว', 'ยังไม่มีการจ่ายเข้ามา สร้าง QR ใหม่ได้เลย', 'info'); }
+    /** รายการใหม่เข้ามา: ใช่ QR ที่เปิดอยู่ไหม */
+    function billSeen(list) {
+        const b = bill, o = b && list.find(x => x.bill === b.id && x.st === 'OK'); if (!o) return;
+        billStop(b); $('billCoins').value = ''; billBaht();
+        Swal.fire({ icon: 'success', title: 'รับแล้ว ' + num(o.baht) + ' บาท', html: `<p class="text-lg font-bold">${num(o.coins)} Coin</p><p>${esc(o.name || 'รหัส ' + o.emp)}${o.branch ? ' · ' + esc(o.branch) : ''}</p><p class="mt-2 text-2xl font-extrabold">คิว ${num(o.no)}</p>`, confirmButtonText: 'ตกลง', confirmButtonColor: '#059669' });
+    }
 
     // ---------- ประวัติ ----------
     function shownRows() {
@@ -284,7 +332,7 @@
     async function checkCode(code) {
         code = String(code || '').trim();
         if (!code) return;
-        if (/PBDS1\./.test(code) || /[?&]sp=/.test(code)) return Swal.fire('นี่คือ QR ของร้าน', 'ใช้ให้พนักงานสแกนจ่ายด้วย Coin ช่องนี้ใช้สแกนคูปองของพนักงาน', 'info');
+        if (/PBD[SB]1\./.test(code) || /[?&]sp=/.test(code)) return Swal.fire('นี่คือ QR ของร้าน', 'ใช้ให้พนักงานสแกนจ่ายด้วย Coin ช่องนี้ใช้สแกนคูปองของพนักงาน', 'info');
         busy = true;
         Swal.fire({ title: 'กำลังตรวจคูปอง…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         try {

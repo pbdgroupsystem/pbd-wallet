@@ -1437,7 +1437,9 @@
                 html: `<p class="font-bold text-gray-900">${esc(e.title)}</p><p class="text-xs text-gray-500">${thDate(e.date)} ${esc(e.time || '')}</p>
                        <div id="evQrBox" class="mx-auto my-3 w-72 max-w-full bg-white p-2 rounded-2xl border border-gray-200">${qrSvg(evCkLink(e.qr))}</div>
                        <p class="text-sm text-gray-700">สแกนด้วย<b>กล้องมือถือ</b> หรือ <b>LINE</b> ได้เลย · หรือเปิด <b>PBD Wallet</b> → กด <b>สแกน QR</b> ตรงกลาง</p>
-                       <p class="text-[11px] text-gray-400 mt-1">ลงทะเบียนได้เฉพาะวันงาน · คนละ 1 ครั้ง · QR นี้ปลอมไม่ได้</p>`,
+                       <p class="text-[11px] text-gray-400 mt-1">ลงทะเบียนได้เฉพาะวันงาน · คนละ 1 ครั้ง · QR นี้ปลอมไม่ได้</p>
+                       <div id="evLiveBox"></div>`,
+                didOpen: () => { if (window.evLive) evLive.start(e.id, 'evLiveBox'); }, willClose: () => { if (window.evLive) evLive.stop(); },
                 preDeny: () => { downloadEventQr(e); return false; } })
                 .then(() => showEventResponses(i));
         }
@@ -1477,14 +1479,15 @@
                 if (!j.ok) return apiError(j);
                 if (j.free) return freeCouponDone(j);   // QR รับคูปองฟรี (PBDF1) ใช้คำสั่งเดียวกัน
                 try { navigator.vibrate && navigator.vibrate(j.already ? 60 : [80, 40, 80]); } catch (e) { }
+                try { if (window.PBD_SND) { if (j.giftNew) PBD_SND.hush('coupon', 60e3); if (!j.already) PBD_SND.ring('checkin', j.eventId); } } catch (e) { }   // เสียงลงทะเบียนสำเร็จ (sounds/checkin.mp3)
                 appState.localTickets = (appState.localTickets || []).filter(t => t.eventId !== j.eventId).concat([{ eventId: j.eventId, title: j.title, place: j.place, date: j.date, time: j.time, at: j.at, no: j.no }]);
                 try { renderCouponsAndCatalog(); } catch (e) { }
                 fetchUserData(true).catch(() => { });
-                Swal.fire({ icon: 'success', title: j.already ? 'ลงทะเบียนไว้แล้ว' : 'ลงทะเบียนเข้างานสำเร็จ', showDenyButton: true, denyButtonText: '<i class="fa-solid fa-ticket"></i> ดูบัตรในคูปองของฉัน', denyButtonColor: '#4f46e5',
+                Swal.fire({ icon: 'success', title: j.already ? 'ลงทะเบียนไว้แล้ว' : 'ลงทะเบียนเข้างานสำเร็จ', showDenyButton: true, denyButtonText: '<i class="fa-solid fa-ticket"></i> ' + ((j.gifts || []).length ? 'ดูคูปองของฉัน' : 'ดูบัตรในคูปองของฉัน'), denyButtonColor: '#4f46e5',
                     html: `<div class="text-sm"><p class="font-bold text-gray-900">${esc(j.title)}</p>${j.place ? '<p class="text-xs text-gray-500">' + esc(j.place) + '</p>' : ''}
                         <div class="mt-3 p-3 rounded-xl bg-green-50 border border-green-200 text-green-800"><p class="font-bold">${esc(j.name)}</p><p class="text-xs">รหัส ${esc(j.empId)}${j.branch ? ' · ' + esc(j.branch) : ''}</p>
                         <p class="text-xs mt-1">เวลา <b>${esc(String(j.at || '').slice(11, 16))} น.</b> · ลำดับที่ <b>${num(j.no)}</b></p></div>
-                        ${j.invited ? '' : '<p class="text-[11px] text-amber-600 mt-2">คุณไม่อยู่ในกลุ่มเป้าหมายของงานนี้ — บันทึกไว้แล้ว ผู้จัดงานจะเห็นหมายเหตุ</p>'}</div>`,
+                        ${j.invited ? '' : '<p class="text-[11px] text-amber-600 mt-2">คุณไม่อยู่ในกลุ่มเป้าหมายของงานนี้ — บันทึกไว้แล้ว ผู้จัดงานจะเห็นหมายเหตุ</p>'}${window.evGiftHtml ? evGiftHtml(j) : ''}</div>`,
                     confirmButtonText: 'ตกลง', confirmButtonColor: '#16a34a' }).then(r => { if (r.isDenied) { try { openSection('rewardsModal'); switchRewardTab('myCoupons'); } catch (e) { } } });
             } catch (e) { Swal.fire('ลงทะเบียนไม่สำเร็จ', e.message || String(e), 'error'); }
         }
@@ -2418,6 +2421,7 @@
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
                         confirmButtonText: 'เปิดดู', confirmButtonColor: '#dc2626', showCloseButton: true, timer: 12000 }).then(r => { if (r.isConfirmed) openTasks(); }));
                 }
+                else if (d.kind === 'notice' && /^queue-/.test(d.id || '')) { if (window.shopQueuePush) shopQueuePush(d); }   // ถึงคิวที่ร้านค้า · 29 ธ.ค. 2569
                 else if (d.kind === 'notice' && /open=demo/.test(d.url || '')) {   // สาธิตใหม่รอตรวจ (ผู้ตรวจ) ขณะเปิดแอปอยู่ · 25 ธ.ค. 2569
                     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) { }
                     fetchUserData(true).then(() => Swal.fire({ toast: true, position: 'top', icon: 'info', title: d.title || '', text: d.body || '', showConfirmButton: true,
@@ -3352,9 +3356,10 @@
     loadFestival(); setInterval(loadFestival, 60 * 60e3);
     loadNews(); setInterval(loadNews, 60 * 60e3);
     </script>
-    <script src="wl-sound.js?v=1"></script>   <!-- เสียงแจ้งเตือนแยกตามเรื่อง -->
-    <script src="features.js?v=8"></script>
-    <script src="shop-pay.js?v=1"></script>   <!-- จ่ายร้านด้วย PBD Coin + เลขคิว -->
+    <script src="wl-sound.js?v=2"></script>   <!-- เสียงแจ้งเตือนแยกตามเรื่อง -->
+    <script src="features.js?v=9"></script>
+    <script src="event-live.js?v=1"></script>   <!-- คูปองจากการลงทะเบียนกิจกรรม + จอลงทะเบียนสด -->
+    <script src="shop-pay.js?v=2"></script>   <!-- จ่ายร้านด้วย PBD Coin + เลขคิว -->
     <script src="wl-log.js?v=1"></script>   <!-- บันทึกประวัติการใช้งาน (เปิดหน้า/เมนู/กดปุ่ม/PBD City) -->
 </body>
 </html>
