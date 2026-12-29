@@ -2017,7 +2017,10 @@
                 bd.onclick = () => openAward();
             }
         }
+        // ปิดหน้า PBD Award ชั่วคราว · เปิดเองวันที่ 4 ม.ค. 2570 เวลา 00:00 น. (เวลาไทย)
+        const awardClosed = () => Date.now() < Date.parse('2027-01-04T00:00:00+07:00');
         function openAward() {
+            if (awardClosed()) { Swal.fire({ icon: 'info', title: 'PBD Award ปิดชั่วคราว', text: 'เปิดอีกครั้งวันที่ 4 ม.ค. 2570', confirmButtonText: 'ตกลง' }); return; }
             $id('awardModal').classList.remove('hidden');
             if (AW) renderAwards(); else loadAwards();
         }
@@ -2591,7 +2594,7 @@
             { id: 'newsall', label: 'ประกาศ', icon: 'fa-bullhorn', run: 'openNewsArchive()', show: () => true, sig: () => (typeof allNews === 'function' ? allNews() : []).filter(n => n && n.id && (!n.from || n.from <= fxToday())).map(n => n.id).join('|') },
             { id: 'sop', label: 'คู่มือ/เอกสาร', icon: 'fa-book-open', run: "soonMenu('คู่มือ/เอกสาร', 'เชื่อมกับระบบคู่มือองค์กร PBD SOP')", soon: 1, show: () => true },
             { id: 'demo', label: R => demoReviewer(R) ? 'ตรวจสาธิต' : 'PBD Demo', icon: 'fa-person-chalkboard', run: 'openDemo()', show: R => !R.staff || R.baAdmin || R.mgmt },   // พนักงานขาย: ส่งสาธิต · หัวหน้าทีม/ผู้จัดการ/แอดมินสาขา/ผู้บริหาร: ตรวจสาธิต
-            { id: 'award', label: 'PBD Award', icon: 'fa-trophy', run: 'openAward()', dark: 1, badge: () => ({ t: 'NEW', c: 'bg-amber-400 text-black' }), show: () => true },
+            { id: 'award', label: 'PBD Award', icon: 'fa-trophy', run: 'openAward()', dark: 1, badge: () => ({ t: 'NEW', c: 'bg-amber-400 text-black' }), show: () => !awardClosed() },
             { id: 'rewards', label: 'แลกสิทธิประโยชน์', icon: 'fa-gift', run: "openSection('rewardsModal')", sig: () => (appState.catalog || []).map(c => c.rewardId).join('|'), badge: R => R.mgmt ? null : { t: 'HOT', c: 'bg-amber-500 text-white' }, show: () => true }
         ];
         // สแกนหน้านอกพื้นที่ (LIFF ของระบบสแกนหน้า) — เฉพาะผู้จัดการสาขา/หัวหน้าทีม
