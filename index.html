@@ -436,6 +436,7 @@
                     <div><div id="meCoins" class="text-2xl font-extrabold leading-none">–</div><div class="text-[11px] text-yellow-200 mt-0.5">PBD Coin</div></div>
                 </div>
             </div>
+            <p class="coin-exp hidden relative z-10 mt-2 text-right text-[11px] text-yellow-200"></p>
             <div class="relative z-10 mt-4 grid grid-cols-3 gap-2 text-center">
                 <div class="rounded-2xl bg-white/10 border border-white/15 py-2 px-1"><div id="meEmp" class="text-sm font-extrabold leading-none truncate">–</div><div class="text-[10px] text-gray-200 mt-1">รหัสพนักงาน</div></div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 py-2 px-1"><div id="meBranch" class="text-sm font-extrabold leading-none truncate">–</div><div class="text-[10px] text-gray-200 mt-1">สาขา/สังกัด</div></div>
@@ -457,6 +458,7 @@
                     <div><div id="wkCoins" class="text-2xl sm:text-3xl font-extrabold text-white leading-none drop-shadow">–</div><div class="text-xs font-medium text-yellow-200 mt-0.5">PBD Coin</div></div>
                 </div>
             </div>
+            <p class="coin-exp hidden relative z-10 mt-2 text-right text-[11px] text-yellow-200"></p>
             <div onclick="showWorkDays()" class="relative z-10 mt-4 grid grid-cols-4 gap-2 text-center cursor-pointer">
                 <div class="rounded-2xl bg-white/10 border border-white/15 py-2"><div id="wkScan" class="text-xl font-extrabold leading-none">–</div><div class="text-[10px] text-gray-200 mt-1">สแกนหน้า</div></div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 py-2"><div id="wkLate" class="text-xl font-extrabold leading-none text-yellow-200">–</div><div class="text-[10px] text-gray-200 mt-1">สาย</div></div>
@@ -504,6 +506,7 @@
                     </div>
                 </div>
             </div>
+            <p class="coin-exp hidden relative z-10 mt-2 text-right text-[11px] text-yellow-200"></p>
 
             <div onclick="switchTab('wallet', 'deduct')" class="mt-4 bg-gradient-to-r from-red-900/90 via-red-700/90 to-red-600/90 border border-red-400/40 rounded-full py-1.5 px-3.5 inline-flex items-center gap-2 text-xs sm:text-sm font-medium shadow-md cursor-pointer hover:brightness-110 active:scale-95 transition">
                 <span class="bg-amber-400 text-black w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shadow">
@@ -686,6 +689,7 @@
                     <div><div id="mgCoins" class="text-2xl font-extrabold leading-none">–</div><div class="text-[11px] text-yellow-200 mt-0.5">PBD Coin</div></div>
                 </div>
             </div>
+            <p class="coin-exp hidden relative z-10 mt-2 text-right text-[11px] text-yellow-200"></p>
         </section>
 
         <section data-mode="mgmt" class="hidden relative z-10 mx-4">
@@ -1064,6 +1068,7 @@
                     <div>
                         <p class="text-xs text-gray-500">เหรียญสะสมของฉัน</p>
                         <p class="flex items-center gap-2 mt-1"><span class="rw-p w-7 h-7 text-sm">P</span><strong id="modalCoinBalance" class="text-2xl font-extrabold text-orange-600">–</strong><span class="text-sm font-bold text-orange-600">PBD Coin</span></p>
+                        <p class="coin-exp hidden text-xs text-gray-500 mt-1.5"></p>
                     </div>
                     <i class="fa-solid fa-gift text-4xl text-orange-200"></i>
                 </div>
@@ -1166,6 +1171,11 @@
                     <p class="text-sm font-bold text-gray-900"><i class="fa-solid fa-sitemap text-amber-500"></i> Coin ตามตำแหน่ง</p>
                     <p class="text-[11px] text-gray-500 mt-0.5">เพิ่มจากที่ขายเอง · พ้อยทีมและสาขาเข้าทันทีที่มีบิลขาย (1–2 นาที) · ถึงเป้าเข้า 09:00 ของวันถัดไป · ไม่ขาด ไม่สายเข้าหลังปิดยอด</p>
                     <div id="crRules" class="mt-2 space-y-2 text-xs"></div>
+                </div>
+                <div id="crPlanBox" class="hidden mt-4 pt-3 border-t border-dashed border-gray-300">
+                    <p class="text-sm font-bold text-gray-900"><i class="fa-solid fa-hourglass-half text-amber-500"></i> วันหมดอายุ Coin</p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">ใช้ได้ถึงวันก่อนวันตรุษจีนของปีถัดไป เวลา 23:59 น. · ใช้ก้อนที่หมดก่อนก่อนเสมอ</p>
+                    <div id="crPlan" class="mt-2 space-y-1 text-xs"></div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-dashed border-red-200">
                     <p class="text-sm font-bold text-red-600"><i class="fa-solid fa-triangle-exclamation"></i> ล้าง PBD Coin ทุกคนเป็น 0</p>
@@ -1573,6 +1583,7 @@
         function actStyle(a) {
             if (a.kind === 'sale') return { icon: 'fa-camera', bg: 'bg-green-600', color: 'text-green-600', badge: '' };
             if (a.kind === 'cash') return { icon: 'fa-money-bill-wave', bg: 'bg-emerald-500', color: 'text-emerald-600', badge: '' };   // คอมขายสด
+            if (a.kind === 'coin' && a.badge === 'หมดอายุ') return { icon: 'fa-hourglass-end', bg: 'bg-gray-500', color: 'text-red-600', badge: 'bg-gray-100 text-gray-700' };
             if (a.kind === 'coin') return a.type === 'earn' ? { icon: 'fa-coins', bg: 'bg-amber-500', color: 'text-green-600', badge: '' } : { icon: 'fa-gift', bg: 'bg-gray-700', color: 'text-red-600', badge: 'bg-gray-100 text-gray-700' };
             return { icon: 'fa-receipt', bg: a.badge === 'รอหัก' ? 'bg-amber-500' : 'bg-red-600', color: 'text-red-600', badge: a.badge === 'รอหัก' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' };
         }
@@ -1714,6 +1725,9 @@
                     + '<span class="min-w-0"><b>' + num(x.rate) + ' Coin</b> <span class="text-gray-500">ตั้งแต่ ' + fxThDate(x.from) + '</span><span class="block text-[10px] text-gray-400 truncate">โดย ' + esc(x.by || '-') + ' · ' + esc(String(x.at || '').slice(0, 16)) + '</span></span>'
                     + (fut ? '<button type="button" onclick="delCoinRate(\'' + x.from + '\')" class="text-[11px] font-bold text-red-600 shrink-0">ยกเลิก</button>' : on ? '<span class="text-[10px] font-bold text-amber-700 shrink-0">ใช้อยู่</span>' : '') + '</div>';
             }).join('') + '<p class="text-[10px] text-gray-400">ค่าตั้งต้นของระบบ: ' + num(d.base) + ' Coin / พ้อย</p>';
+            const P = d.plan; $id('crPlanBox').classList.toggle('hidden', !P);
+            if (P) $id('crPlan').innerHTML = '<p class="p-2 rounded-lg border border-sky-300" style="background:rgba(56,189,248,.12)">' + (P.startOff ? 'หยุดการเริ่มนับใหม่ไว้' : (P.started ? 'ทุกคนเริ่มนับจาก 0 เมื่อ ' : 'ทุกคนจะเริ่มนับจาก 0 วันที่ ') + '<b>' + cxDate(P.start) + ' ' + String(P.start).slice(11) + ' น.</b>') + '</p>'
+                + (P.off ? '<p class="text-red-600">หยุดการหมดอายุไว้ Coin ยังไม่หมดอายุ</p>' : (P.years || []).map(y => '<div class="flex justify-between gap-2 px-2 py-1"><span class="text-gray-500">Coin ที่ได้ปี ' + (y.year + 543) + '</span><b>ใช้ได้ถึง ' + cxDate(y.last) + '</b></div>').join(''));
             const rs = (d.resets || []).slice().reverse(), last = rs[0];
             $id('crResetInfo').innerHTML = last ? '<div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-red-200" style="background:rgba(239,68,68,.08)"><span class="min-w-0">ล้างล่าสุด <b>' + esc(String(last.at).slice(0, 16)) + '</b><span class="block text-[10px] text-gray-400">โดย ' + esc(last.by || '-') + (rs.length > 1 ? ' · ล้างมาแล้ว ' + rs.length + ' ครั้ง' : '') + '</span></span><button type="button" onclick="undoResetCoins()" class="text-[11px] font-bold text-sky-600 shrink-0">ยกเลิกการล้าง</button></div>' : '<p class="text-[11px] text-gray-400">ยังไม่เคยล้าง</p>';
         }
@@ -1886,7 +1900,16 @@
         }
 
         // ---------- หน้าหลัก ----------
+        // ----- วันหมดอายุ Coin / วันเริ่มนับใหม่ (29 ธ.ค. 2569) · ข้อมูลจาก CoinExpiry.gs -----
+        const cxDate = d => fxThDate(String(d).slice(0, 10));
+        function renderCoinExp() {
+            const x = appState.coinExp || {}, L = (x.soon || []).filter(g => g.n > 0), t = x.start && String(x.start) > cxNow() ? 'Coin ตอนนี้เป็นยอดทดลอง เริ่มนับใหม่จาก 0 วันที่ ' + cxDate(x.start) + ' เวลา ' + String(x.start).slice(11, 16) + ' น.'
+                : L.length === 1 ? 'ใช้ได้ถึง ' + cxDate(L[0].d) : L.length ? L.map(g => num(g.n) + ' Coin ใช้ได้ถึง ' + cxDate(g.d)).join(' · ') : '';
+            document.querySelectorAll('.coin-exp').forEach(e => { e.textContent = t; const c = e.previousElementSibling && e.previousElementSibling.querySelector('.wk-coin'); e.classList.toggle('hidden', !t || !!(c && c.classList.contains('hidden'))); });
+        }
+        const cxNow = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
         function updateDashboardUI() {
+            try { renderCoinExp(); } catch (e) { }
             $id('userName').innerText = appState.name;
             $id('userRole').innerText = appState.positions && appState.positions.length > 1 ? appState.positions.join(' · ') : (appState.role || '');   // 2 ตำแหน่ง เช่น ผู้จัดการสาขา NT · หัวหน้าทีม NT1
             const svcNet = appState.mode === 'staff' && appState.service;   // ช่าง: ค่าคอมงานช่าง − รอหัก − หักแล้ว − ค่าปรับสแกนหน้าเดือนนี้

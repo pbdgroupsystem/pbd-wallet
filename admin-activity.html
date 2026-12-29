@@ -554,15 +554,21 @@
         return CB.rows.filter(r => cbShow(r) && (!b || r.branch === b) && (!q || [r.id, r.name, r.nick, r.dept].join(' ').toLowerCase().indexOf(q) >= 0))
             .sort((x, y) => so === 'name' ? (x.branch + x.name).localeCompare(y.branch + y.name) : so === 'low' ? x.total - y.total : y.total - x.total);
     }
+    // ก้อนที่จะหมดอายุ รวมทุกคนในรายการ (ได้ปีไหน ใช้ได้ถึงวันก่อนตรุษจีนปีถัดไป)
+    function cbExp(a) {
+        const m = {}; a.forEach(r => ((r.exp && r.exp.soon) || []).forEach(g => { m[g.d] = (m[g.d] || 0) + g.n; }));
+        const st = (a.find(r => r.exp && r.exp.start) || {}).exp, th = d => d.slice(8, 10).replace(/^0/, '') + '/' + (+d.slice(5, 7)) + '/' + (+d.slice(0, 4) + 543);
+        return (st ? '<br>ยอดทดลอง · ทุกคนเริ่มนับใหม่จาก 0 วันที่ ' + th(st.start) + ' เวลา ' + st.start.slice(11) + ' น.' : '') + Object.keys(m).sort().map(d => '<br>' + num(m[d]) + ' Coin ใช้ได้ถึง ' + th(d)).join('');
+    }
     function cbRender() {
         if (!CB) return; const a = cbFiltered();
-        $('cbInfo').innerHTML = `${num(a.length)} คน · รวม <b class="text-red-600">${num(a.reduce((s, r) => s + r.total, 0))} Coin</b> · ข้อมูล ${esc(CB.now.slice(11))} น.` + (CB.salesErr ? '<br><span class="text-red-600">อ่าน Coin จากยอดขายไม่ได้ตอนนี้ ตัวเลขด้านล่างยังไม่ครบ กดโหลดใหม่</span>' : '');
+        $('cbInfo').innerHTML = `${num(a.length)} คน · รวม <b class="text-red-600">${num(a.reduce((s, r) => s + r.total, 0))} Coin</b> · ข้อมูล ${esc(CB.now.slice(11))} น.` + (CB.salesErr ? '<br><span class="text-red-600">อ่าน Coin จากยอดขายไม่ได้ตอนนี้ ตัวเลขด้านล่างยังไม่ครบ กดโหลดใหม่</span>' : '') + cbExp(a);
         $('cbRows').innerHTML = a.map(r => `<div class="flex items-center justify-between gap-3 py-2.5 ${r.active ? '' : 'opacity-60'}"><div class="min-w-0"><p class="text-sm font-semibold truncate">${esc(gvLabel(r))}</p><p class="text-[11px] text-gray-500 truncate">${esc(r.id)} · ${esc(r.branch)} · ${esc(r.dept)}${r.active ? '' : ' · เลิกใช้งานแล้ว'}</p></div>
-            <div class="shrink-0 text-right"><p class="text-base font-extrabold ${r.total < 0 ? 'text-red-600' : 'text-gray-900'}">${num(r.total)}</p><p class="text-[10px] text-gray-400">จากขาย ${num(r.sales)} · แจก/แลก ${num(r.ledger)}</p></div></div>`).join('') || '<p class="text-sm text-gray-400 text-center py-8">ไม่พบรายชื่อ</p>';
+            <div class="shrink-0 text-right"><p class="text-base font-extrabold ${r.total < 0 ? 'text-red-600' : 'text-gray-900'}">${num(r.total)}</p><p class="text-[10px] text-gray-400">จากขาย ${num(r.sales)} · แจก/แลก ${num(r.ledger)}${r.gone ? ' · หมดอายุ ' + num(r.gone) : ''}</p></div></div>`).join('') || '<p class="text-sm text-gray-400 text-center py-8">ไม่พบรายชื่อ</p>';
     }
     function cbCsv() {
         if (!CB) return; const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const L = [['รหัสพนักงาน', 'ชื่อ', 'ชื่อเล่น', 'สาขา', 'ฝ่าย', 'Coin จากยอดขาย', 'Coin จากการแจก/แลก', 'Coin คงเหลือ'].map(q).join(',')].concat(cbFiltered().map(r => [r.id, r.name, r.nick, r.branch, r.dept, r.sales, r.ledger, r.total].map(q).join(',')));
+        const L = [['รหัสพนักงาน', 'ชื่อ', 'ชื่อเล่น', 'สาขา', 'ฝ่าย', 'Coin จากยอดขาย', 'Coin จากการแจก/แลก', 'Coin หมดอายุ', 'Coin คงเหลือ'].map(q).join(',')].concat(cbFiltered().map(r => [r.id, r.name, r.nick, r.branch, r.dept, r.sales, r.ledger, r.gone || 0, r.total].map(q).join(',')));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + L.join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'PBD-Coin-คงเหลือ-' + ymd() + '.csv'; a.click();
     }
 
