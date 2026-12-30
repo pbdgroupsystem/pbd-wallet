@@ -2658,7 +2658,7 @@
             { id: 'attendees', label: 'ผู้เข้าร่วมกิจกรรม', icon: 'fa-user-check', run: 'openAttendees()', show: R => R.allAdmin || R.aaAdmin || R.mgmt },   // รายชื่อที่สแกน QR ลงทะเบียนหน้างาน
             { id: 'evadmin', label: 'จัดการกิจกรรม', icon: 'fa-calendar-plus', run: 'openEventAdmin()', show: R => R.allAdmin || R.aaAdmin, sig: () => (appState.eventsAdmin || []).map(e => e.id + ':' + e.join + ':' + e.decline + ':' + (e.checkins || []).length).join('|') },   // แท็บ Events
             { id: 'fsr', label: 'ตรวจสแกนหน้า', icon: 'fa-user-shield', run: 'openFsr()', show: () => !!appState.fsrUrl },   // ผู้ดูแลระบบ / แอดมินสาขา
-            { id: 'pbdtime', label: 'PBD Time', icon: 'fa-business-time', run: "openAdminPage('pbd-time.html')", show: R => R.sysAdmin },   // เวลาทำงานจากระบบสแกนหน้า (แอดมินใหญ่)
+            { id: 'pbdtime', label: 'PBD Time', icon: 'fa-business-time', run: "openAdminPage('pbd-time.html')", show: R => R.ptAdmin },   // เวลาทำงานจากระบบสแกนหน้า (เฉพาะรหัส 0000 และ 0001)
             { id: 'users', label: 'สิทธิ์ผู้ใช้', icon: 'fa-user-lock', run: 'openUsersAdmin()', show: R => R.mgmt && R.allAdmin },   // PBD Users: สิทธิ์เข้าแต่ละระบบ
             { id: 'newsadmin', label: 'ประชาสัมพันธ์', icon: 'fa-newspaper', run: 'openNewsAdmin()', show: R => R.allAdmin || R.aaAdmin },   // แอดมินลงข่าวแจ้งพนักงาน
             { id: 'soundadmin', label: 'เสียงแจ้งเตือน', icon: 'fa-volume-high', run: "openAdminPage('admin-sound.html')", show: R => R.allAdmin },   // ไฟล์เสียงแยกตามเรื่องขึ้นครบไหม + ฟัง (ผู้ดูแลระบบ)
@@ -2714,7 +2714,7 @@
                 baAdmin: !!(appState.adminPages && appState.adminPages.branch),     // หน้าแอดมินสาขา
                 aaAdmin: !!(appState.adminPages && appState.adminPages.activity),   // หน้าแอดมินกิจกรรม
                 allAdmin: !!(appState.adminPages && appState.adminPages.all),       // ผู้ดูแลระบบ: นำเข้าไฟล์หักพ้อยเครื่องคืน
-                sysAdmin: !!(appState.adminPages && appState.adminPages.sys),       // แอดมินใหญ่เท่านั้น (ไม่รวมผู้บริหาร): PBD Time
+                ptAdmin: !!(appState.adminPages && appState.adminPages.sys) && ['0000', '0001'].includes(String(appState.empId || '').trim()),       // PBD Time: เฉพาะรหัส 0000 และ 0001 (หลังบ้าน PbdTime.gs ตรวจรหัสเดียวกันทุกคำสั่ง)
                 lvApprover: !!(appState.leaveRights && appState.leaveRights.approver),   // ผู้จัดการ/หัวหน้าทีม: อนุมัติการลา
                 lvPending: (appState.leaveRights && appState.leaveRights.pending) || 0,
                 mgr: /ผู้จัดการ/.test(String(appState.position || '') + ' ' + String(appState.role || '') + ' ' + (appState.positions || []).join(' '))   // ผู้จัดการสาขา (รวมคนที่มี 2 ตำแหน่ง)
